@@ -20,7 +20,6 @@ namespace VF.Menu {
             if (originalObject == null || originalObject.GetComponent<VRCAvatarDescriptor>() == null) {
                 throw new ArgumentException("Test copies can only be built for avatars", nameof(originalObject));
             }
-            VRCFPrefabFixer.Fix(new[] {originalObject});
 
             var cloneName = "VRCF Test Copy for " + originalObject.name;
             var exists = originalObject.scene.Roots()
@@ -28,12 +27,8 @@ namespace VF.Menu {
             if (exists != null) {
                 exists.Destroy();
             }
-            var clone = originalObject.Clone();
-            clone.name = originalObject.name + "(Clone)";
-            if (!VRCBuildPipelineCallbacks.OnPreprocessAvatar(clone)) {
-                clone.Destroy();
-                return;
-            }
+            var clone = CreateBuiltClone(originalObject);
+            if (clone == null) return;
 
             clone.active = true;
             if (clone.scene != originalObject.scene) {
@@ -42,6 +37,19 @@ namespace VF.Menu {
             clone.name = cloneName;
             Undo.RegisterCreatedObjectUndo(clone, "Create VRCF Test Copy");
             Selection.SetActiveObjectWithContext(clone, clone);
+        }
+
+        internal static VFGameObject CreateBuiltClone(VFGameObject originalObject) {
+            VRCFPrefabFixer.Fix(new[] { originalObject });
+            var clone = originalObject.Clone();
+            var built = false;
+            try {
+                clone.name = originalObject.name + "(Clone)";
+                built = VRCBuildPipelineCallbacks.OnPreprocessAvatar(clone);
+                return built ? clone : null;
+            } finally {
+                if (!built && clone != null) clone.Destroy();
+            }
         }
 
         public static bool CheckBuildTestCopy() {

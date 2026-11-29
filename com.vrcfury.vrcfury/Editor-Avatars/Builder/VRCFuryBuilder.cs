@@ -67,7 +67,7 @@ namespace VF.Builder {
             AssetDatabase.SaveAssets();
 
             timings.StartStep("Opening the build progress window");
-            var progress = VRCFProgressWindow.Create();
+            var progress = Application.isBatchMode ? null : VRCFProgressWindow.Create();
 
             try {
                 var workLog = ApplyFuryConfigs(
@@ -83,7 +83,7 @@ namespace VF.Builder {
                 return workLog;
             } finally {
                 timings.StartStep("Closing the build progress window");
-                progress.Close();
+                progress?.Close();
             }
         }
 
@@ -164,7 +164,7 @@ namespace VF.Builder {
 
             void UpdateProgress(float percent, string message) {
                 timings.StartStep("Updating the build progress window");
-                progress.Progress(percent, message);
+                progress?.Progress(percent, message);
             }
 
             void ApplyRestingState(FeatureOrder phase) {
