@@ -219,10 +219,9 @@ namespace VF.Tests {
             if (shouldOptimize) return;
 
             // A later tree-size rejection must not mask an unbounded negation.
-            var session = injector.GetService<SaveAssetsService>().Session;
-            var outputDir = (string)typeof(SaveAssetsSession).VFField("outputDir").GetValue(session);
+            var outputDir = injector.GetService<SaveAssetsService>().Session.OutputDir;
             try {
-                session.WriteWorkLogManifest();
+                injector.GetService<WorkLogService>().Write(outputDir);
                 var report = File.ReadAllText(Directory.GetFiles(outputDir, "*.txt").Single());
                 Assert.That(report, Does.Contain("LayerToTree Optimizer:"));
                 Assert.That(report, Does.Contain("Contains more than six conditions before negation"));

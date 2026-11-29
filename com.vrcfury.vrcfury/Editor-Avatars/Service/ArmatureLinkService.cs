@@ -26,10 +26,12 @@ namespace VF.Service {
         [VFAutowired] private readonly ControllersService controllers;
         [VFAutowired] private readonly VRCFObjectPathCache objectPaths;
         [VFAutowired] private readonly VRCFArmatureCache armatureCache;
+        [VFAutowired] private readonly WorkLogService workLog;
 
         [FeatureBuilderAction(FeatureOrder.ArmatureLinkForceMergedNames)]
         public void ApplyForceMergedNamesEarly() {
             var appliedAny = false;
+            var report = new List<string>();
             foreach (var builder in globals.allBuildersInRun.OfType<ArmatureLinkBuilder>()) {
                 var model = builder.model;
                 if (!IsForceMergedNameLink(model)) continue;
@@ -46,14 +48,19 @@ namespace VF.Service {
                             $" '{exists.GetPath(avatarObject)}', but that object already exists at the destination.");
                     }
                     if (propBone.parent != avatarObject || propBone.name != model.forceMergedName) {
+                        var source = propBone.GetPath(avatarObject, true);
                         mover.Move(propBone, avatarObject, model.forceMergedName);
+                        report.Add($"* Moved {source} to {propBone.GetPath(avatarObject, true)} using the configured merge name.");
                         appliedAny = true;
                     }
                 } catch (Exception e) {
                     throw new ExceptionWithCause($"Failed to build Armature Link: {builder.featureBaseObject.GetDebugPath()}", e);
                 }
             }
-            if (appliedAny) objectPaths.Capture();
+            if (appliedAny) {
+                objectPaths.Capture();
+                workLog.AddSection("Armature Link Forced Names", report.Join('\n'));
+            }
         }
 
         [FeatureBuilderAction(FeatureOrder.ArmatureLink)]
@@ -82,6 +89,7 @@ namespace VF.Service {
             var physbones = new Lazy<VRCPhysBone[]>(avatarObject.GetComponentsInUploadRoot<VRCPhysBone>);
             var constraintsByTarget = new Lazy<ILookup<VFGameObject, VFConstraint>>(avatarObject.GetConstraintsByTarget);
 
+            var report = new List<string>();
             foreach (var builder in builders) {
                 try {
                     ApplyOne(
@@ -98,12 +106,14 @@ namespace VF.Service {
                         physbones,
                         objectPaths,
                         armatureCache,
-                        constraintsByTarget
+                        constraintsByTarget,
+                        report
                     );
                 } catch (Exception e) {
                     throw new ExceptionWithCause($"Failed to build Armature Link: {builder.featureBaseObject.GetDebugPath()}", e);
                 }
             }
+            if (report.Count > 0) workLog.AddSection("Armature Link Report", report.Join('\n'));
 
             // Clean up objects that don't need to exist anymore
             // (this should happen before toggle rewrites, so we don't have to add toggles for a ton of things that won't exist anymore)
@@ -158,7 +168,8 @@ namespace VF.Service {
             Lazy<VRCPhysBone[]> physbones,
             VRCFObjectPathCache objectPaths,
             VRCFArmatureCache armatureCache,
-            Lazy<ILookup<VFGameObject, VFConstraint>> constraintsByTarget
+            Lazy<ILookup<VFGameObject, VFConstraint>> constraintsByTarget,
+            List<string> report
         ) {
             if (model.onlyIf != null && !model.onlyIf.Invoke()) return;
 
@@ -170,6 +181,11 @@ namespace VF.Service {
             var links = GetLinks(model, avatarObject, objectPaths, armatureCache);
             if (links == null) {
                 return;
+            }
+
+            report.Add($"* {links.propMain.GetPath(avatarObject, true)} → {links.avatarMain.GetPath(avatarObject, true)}");
+            foreach (var (child, parent) in links.unmergedChildren) {
+                report.Add($"  No matching child for {child.GetPath(avatarObject, true)} under {parent.GetPath(avatarObject, true)}.");
             }
 
             var (_, _, scalingFactor) = GetScalingFactor(model, links);
@@ -227,6 +243,7 @@ namespace VF.Service {
                 }
 
                 if (!ShouldReparent()) {
+                    report.Add($"  Kept {propBone.GetPath(avatarObject, true)} in its original branch to preserve animation or PhysBone behavior.");
                     continue;
                 }
 

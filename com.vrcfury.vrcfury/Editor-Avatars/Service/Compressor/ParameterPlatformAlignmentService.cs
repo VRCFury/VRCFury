@@ -18,8 +18,10 @@ namespace VF.Service.Compressor {
     internal class ParameterPlatformAlignmentService {
         [VFAutowired] private readonly PipelineIdService pipelineId;
         [VFAutowired] private readonly GlobalsService globals;
+        [VFAutowired] private readonly WorkLogService workLog;
         private Lazy<SavedData> desktopUpload;
         private FullControllerPathAlignment.Controller[] fullControllers = Array.Empty<FullControllerPathAlignment.Controller>();
+        internal const string MissingDesktopParameterPrefix = "__missing_param_from_desktop_";
 
 #if VRCSDK_HAS_NAME_BASED_PARAMETER_SYNC
         private const int SaveVersion = 12;
@@ -85,14 +87,40 @@ namespace VF.Service.Compressor {
                     fullControllers = FullControllerPathAlignment.Capture(globals.avatarObject, builders, toggles);
                 }
             } else if (AlignMobileParamsMenuItem.Get() && GetDesktopUpload() is SavedData desktop) {
-                FullControllerPathAlignment.Align(globals.avatarObject, builders, desktop.fullControllers, toggles);
+                var decisions = new List<string>();
+                FullControllerPathAlignment.Align(
+                    globals.avatarObject,
+                    builders,
+                    desktop.fullControllers,
+                    toggles,
+                    decision => decisions.Add($"* {decision}")
+                );
+                if (decisions.Count > 0) {
+                    workLog.AddSection("Desktop/Mobile Object Alignment", decisions.Join('\n'));
+                }
             }
         }
 
         public ParameterCompressorSolverOutput AlignForMobile(List<Parameter> parameters) {
-            if (!AlignMobileParamsMenuItem.Get()) return null;
+            if (!AlignMobileParamsMenuItem.Get()) {
+                workLog.AddSection("Desktop/Mobile Parameter Alignment", "Mobile alignment is disabled.");
+                return null;
+            }
             var desktop = GetDesktopUpload();
-            return desktop == null ? null : AlignForMobile(parameters, desktop, Warn);
+            if (desktop == null) {
+                workLog.AddSection("Desktop/Mobile Parameter Alignment", "No desktop upload data was available.");
+                return null;
+            }
+            var syncedNames = parameters.Where(p => p.IsNetworkSynced()).Select(p => p.name).ToHashSet();
+            var result = AlignForMobile(parameters, desktop, Warn);
+            var disabled = parameters.Where(p => !p.IsNetworkSynced() && syncedNames.Contains(p.name))
+                .Select(p => $"* {p.name}").Distinct().OrderBy(name => name).ToArray();
+            workLog.AddSection(
+                "Desktop/Mobile Parameter Alignment",
+                $"Matched {desktop.parameters.Count(p => p.IsNetworkSynced() && syncedNames.Contains(p.name))} synced parameter names."
+                + (disabled.Length == 0 ? "" : "\n\nDisabled sync for mobile-only parameters:\n" + disabled.Join('\n'))
+            );
+            return result;
         }
 
         internal static ParameterCompressorSolverOutput AlignForMobile(
@@ -108,7 +136,7 @@ namespace VF.Service.Compressor {
                 if (byName.TryGetValue(p.name, out var local) && (!p.IsNetworkSynced() || local.IsNetworkSynced())) {
                     matched.Add(p.name);
                 } else {
-                    slot.name = "__missing_param_from_desktop_" + Guid.NewGuid().ToString("N");
+                    slot.name = MissingDesktopParameterPrefix + Guid.NewGuid().ToString("N");
                 }
                 slots.Add(p.name, slot);
             }

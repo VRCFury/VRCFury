@@ -1,7 +1,7 @@
 namespace VF.Feature.Base {
     internal enum FeatureOrder {
 
-        CleanTmpDir,
+        BackupBefore,
         CollectExistingComponents,
         FixHumanoidHips,
 
@@ -23,7 +23,6 @@ namespace VF.Feature.Base {
         ResetAnimatorBefore,
         
         LoadAllControllers,
-        BackupBefore,
         
         EnsureAnimationSafeNames,
         

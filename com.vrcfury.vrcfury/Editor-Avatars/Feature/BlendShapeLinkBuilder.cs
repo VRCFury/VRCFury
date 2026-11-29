@@ -27,7 +27,7 @@ namespace VF.Feature {
         [VFAutowired] private readonly VFGameObject avatarObject;
         [VFAutowired] private readonly ControllersService controllers;
         [VFAutowired] private readonly GlobalsService globals;
-        [VFAutowired] private readonly SaveAssetsService saveAssets;
+        [VFAutowired] private readonly WorkLogService workLog;
 #if VRCSDK_HAS_FACE_TRACKING
         [VFAutowired] private readonly VRCAvatarDescriptor avatar;
         [VFAutowired] private readonly FaceTrackingService faceTracking;
@@ -278,7 +278,7 @@ namespace VF.Feature {
         public void Apply() {
             var baseSkin = GetBaseSkin(avatarObject, model);
             if (baseSkin == null) {
-                saveAssets.Session.AddNote("Blendshape Link could not find the base skinned mesh renderer on the avatar.");
+                workLog.AddNote("Blendshape Link could not find the base skinned mesh renderer on the avatar.");
                 return;
             }
             var linkSkins = GetLinkSkins(model);

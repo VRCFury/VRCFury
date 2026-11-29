@@ -18,6 +18,7 @@ namespace VF.Service.Compressor {
         [VFAutowired] private readonly ParameterCompressorLayerService layerService;
         [VFAutowired] private readonly ParameterPlatformAlignmentService platformAlignmentService;
         [VFAutowired] private readonly SaveAssetsService saveAssetsService;
+        [VFAutowired] private readonly WorkLogService workLog;
 
         public const float BATCH_TIME = 0.1f;
 
@@ -64,19 +65,16 @@ namespace VF.Service.Compressor {
             expressionParams.WorkLog(
                 $"Compressed {decision.compress.Count} expression parameters to fit VRChat limits ({originalCost} bits to {newCost} bits)"
             );
-
             actionController.UpgradeWrongParamTypes();
             expressionParams.Dirty();
-            CreateDebugInfo(decisionWithInfo, originalCost, newCost);
+            ReportCompression(decisionWithInfo, originalCost, newCost);
             saveAssetsService.Run(new[] { actionController });
         }
 
-        private void CreateDebugInfo(ParameterCompressorSolverOutput decisionWithInfo, int originalCost, int newCost) {
+        private void ReportCompression(ParameterCompressorSolverOutput decisionWithInfo, int originalCost, int newCost) {
             var options = decisionWithInfo.options;
             var decision = decisionWithInfo.decision;
             var types = options.FormatTypes();
-
-            var paramWarnings = decisionWithInfo.FormatWarnings(100);
 
             var batchCount = decision.GetBatchCount();
             // account for the extra frame hack needed in the layer generator, which can add half a frame per batch. Assume 30fps.
@@ -84,9 +82,7 @@ namespace VF.Service.Compressor {
             // Assume we just missed to the batch, so it has to do 2 full loops
             var maxSyncTime = minSyncTime * 2;
 
-            var debug = avatarObject.AddComponent<VRCFuryDebugInfo>();
-            debug.title = "Parameter Compressor";
-            debug.debugInfo =
+            var summary =
                 "VRCFury compressed the parameters on this avatar to make them fit VRC's limit."
                 + $"\n\nOld Total: {FormatBitsPlural(originalCost)}"
                 + $"\nNew Total: {FormatBitsPlural(newCost)}"
@@ -94,9 +90,25 @@ namespace VF.Service.Compressor {
                 + $"\nSync delay: {minSyncTime.ToString("N1")} - {maxSyncTime.ToString("N1")} seconds"
                 + $"\nBools per batch: {decision.boolSlots}"
                 + $"\nNumbers per batch: {decision.numberSlots}"
-                + $"\nBatches per sync: {batchCount}"
-                + (string.IsNullOrEmpty(paramWarnings) ? "" : $"\n\n{paramWarnings}");
+                + $"\nBatches per sync: {batchCount}";
+
+            string IncludeWarnings(int? maxCount = null) {
+                var warnings = decisionWithInfo.FormatWarnings(maxCount);
+                return string.IsNullOrEmpty(warnings) ? summary : $"{summary}\n\n{warnings}";
+            }
+
+            var debug = avatarObject.AddComponent<VRCFuryDebugInfo>();
+            debug.title = "Parameter Compressor";
+            debug.debugInfo = IncludeWarnings(100);
             debug.warn = true;
+
+            workLog.AddSection(
+                "Parameter Compression",
+                IncludeWarnings()
+                + "\n\nParameters sent through the compressor:\n"
+                + decision.compress.Where(p => !p.name.StartsWith(ParameterPlatformAlignmentService.MissingDesktopParameterPrefix, System.StringComparison.Ordinal))
+                    .Select(p => $"* {p.name} ({p.valueType}, {p.TypeCost()} bits)").Join('\n')
+            );
         }
 
         public static string FormatBitsPlural(int numBits) {

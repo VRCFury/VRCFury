@@ -45,6 +45,7 @@ namespace VF.Service {
         [VFAutowired] private readonly SpsChannelsService channels;
         [VFAutowired] private readonly SpsAutoChannelGenerator autoChannelGenerator;
         [VFAutowired] private readonly ParameterInjectService parameterInjectService;
+        [VFAutowired] private readonly WorkLogService workLog;
         private VFAvatarController fx => controllers.GetFx();
         private VFAvatarController actionController => controllers.GetAction();
         [VFAutowired] private readonly MenuService menuService;
@@ -94,6 +95,7 @@ namespace VF.Service {
             var usedToggleParameters = new HashSet<string>();
             var usedMenuNames = new HashSet<string>();
             var usedOscIds = new HashSet<string>();
+            var bakedSockets = new List<(string path, VRCFuryHapticSocketEditor.BakeResult baked)>();
             foreach (var socket in avatarObject.GetComponentsInSelfAndChildren<VRCFuryHapticSocket>()) {
                 try {
                     VFGameObject obj = socket.owner();
@@ -121,11 +123,13 @@ namespace VF.Service {
                     }
 
                     if (!BuildTargetUtils.IsDesktop()) {
+                        bakedSockets.Add((obj.GetPath(avatarObject, true), null));
                         continue;
                     }
 
                     var bakeResult = socketBaker.Bake(socket, legacyPlugCompatibility: options.legacyModeAvailable,
                         tpsDepthAnimationCompatibility: options.tpsDepthAnimationCompatibility, avatarRoot: avatarObject);
+                    bakedSockets.Add((obj.GetPath(avatarObject, true), bakeResult));
                     var receiverSpace = bakeResult.plugReceivers.request.frame;
                     channels.Register(socket, new Lazy<VFBlendTreeDirect>(() => objectTrees.Get(receiverSpace)));
                     foreach (var limit in bakeResult.radiusOffsetLimits) {
@@ -284,6 +288,10 @@ namespace VF.Service {
                 }
             }
 
+            if (bakedSockets.Count > 0) {
+                workLog.AddSection("SPS Socket Bake Report", () => FormatBakeReport(bakedSockets, options.legacyModeAvailable));
+            }
+
             if (legacyOn != null && exclusiveTriggers.Count >= 2) {
                 var exclusiveLayer = actionController.NewLayer("SPS - Socket Exclusivity");
                 exclusiveLayer.NewState("Start");
@@ -379,6 +387,35 @@ namespace VF.Service {
 
                 if (addNext != null) addNext(active);
             }
+        }
+
+        // Legacy lights and TPS senders are created when the socket's final channel sets are known.
+        private static string FormatBakeReport(
+            IEnumerable<(string path, VRCFuryHapticSocketEditor.BakeResult baked)> bakedSockets,
+            bool legacyModeAvailable
+        ) {
+            var report = new List<string>();
+            foreach (var (path, baked) in bakedSockets) {
+                if (baked == null) {
+                    report.Add($"* {path}: Socket contacts and deformation skipped on this platform.");
+                    continue;
+                }
+                report.Add($"* {path}");
+                if (baked.mainSender is null) {
+                    report.Add("  Deformation and legacy plug lights disabled for this socket.");
+                    continue;
+                }
+                report.Add($"  Deformation enabled. Guided path nodes after entrance: {baked.pathRoots.Length}.");
+                if (baked.legacyLights is not null) {
+                    report.Add("  Legacy plug lights baked.");
+                } else {
+                    report.Add(legacyModeAvailable
+                        ? "  Legacy plug lights skipped because the socket has no public channel."
+                        : "  Legacy plug compatibility disabled in SPS Options.");
+                }
+                if (baked.legacyFrontSender is not null) report.Add("  TPS depth animation compatibility baked.");
+            }
+            return report.Join('\n');
         }
     }
 }

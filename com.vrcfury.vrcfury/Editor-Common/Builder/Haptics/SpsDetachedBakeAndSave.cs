@@ -28,7 +28,8 @@ namespace VF.Builder.Haptics {
             injector.ImportScan(typeof(VFServiceAttribute));
             var plugBaker = injector.GetService<VRCFuryHapticPlugBaker>();
             var socketBaker = injector.GetService<VRCFuryHapticSocketBaker>();
-            var saveSession = new SaveAssetsSession("SPS");
+            var workLog = injector.GetService<WorkLogService>();
+            var saveSession = new SaveAssetsSession("SPS", workLog.RecordSavedAsset);
 
             foreach (var socket in sockets) {
                 try {
@@ -66,7 +67,7 @@ namespace VF.Builder.Haptics {
             }
 
             saveSession.FlushAssets();
-            saveSession.WriteWorkLogManifest();
+            workLog.Write(saveSession.OutputDir);
         }
     }
 }

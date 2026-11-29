@@ -14,6 +14,7 @@ namespace VF.Utils.Controller {
         // One save uses a fixed binding root and does not move or rename any objects.
         public Dictionary<VFGameObject, string> BindingPaths { get; } = new();
         public bool ReuseSourceAssets { get; }
+        public System.Action<VFClip, string> ReportBindingChange { get; set; }
         public IEnumerable<Object> NewAssets => newAssets;
         public IEnumerable<Object> OtherAssets => otherAssets;
         public long NewClipKeyCount { get; private set; }

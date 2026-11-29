@@ -24,7 +24,8 @@
         "VRC.SDK3.Dynamics.Constraint.dll",
         "VRCSDKBase-Editor.dll",
         "VRCCore-Editor.dll",
-        "0Harmony.dll"
+        "0Harmony.dll",
+        "Newtonsoft.Json.dll"
     ],
     "autoReferenced": false,
     "defineConstraints": [

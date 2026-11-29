@@ -33,7 +33,7 @@ namespace VF.Feature {
         [VFAutowired] private readonly MenuService menuService;
         private MenuManager menu => menuService.GetMenu();
         [VFAutowired] private readonly GlobalsService globals;
-        [VFAutowired] private readonly SaveAssetsService saveAssets;
+        [VFAutowired] private readonly WorkLogService workLog;
 
         private VFCondition isOn;
         private VFAParam exclusiveParam;
@@ -321,7 +321,7 @@ namespace VF.Feature {
                 if (securityLockUnlocked != null) {
                     onCase = onCase.And(securityLockUnlocked.IsTrue());
                 } else {
-                    saveAssets.Session.AddNote($"Security PIN is unset. Disabled the restriction for {model.name}.");
+                    workLog.AddNote($"Security PIN is unset. Disabled the restriction for {model.name}.");
                 }
             }
 

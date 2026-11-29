@@ -16,6 +16,7 @@ namespace VF.Service {
     internal class FixHumanoidHipsService {
         [VFAutowired] private readonly VFGameObject avatarObject;
         [VFAutowired] private readonly VRCFArmatureCache armatureCache;
+        [VFAutowired] private readonly WorkLogService workLog;
 
         [FeatureBuilderAction(FeatureOrder.FixHumanoidHips)]
         public void Apply() {
@@ -40,6 +41,11 @@ namespace VF.Service {
                 if (repaired != null) Object.DestroyImmediate(repaired);
                 throw new Exception(correction.FailureMessage, e);
             }
+            workLog.AddSection(
+                "Humanoid Hips Correction",
+                $"Original Hip bone: {correction.OriginalHipsName}\n"
+                + $"Corrected Hip bone: {correction.hips.GetPath(avatarObject, true)}"
+            );
         }
     }
 }

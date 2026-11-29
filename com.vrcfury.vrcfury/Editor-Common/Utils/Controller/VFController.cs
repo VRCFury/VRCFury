@@ -350,10 +350,12 @@ namespace VF.Utils.Controller {
         public AnimatorController Save(
             VFGameObject bindingRoot,
             SaveAssetsSession saveSession,
-            bool reuseSourceAssets = true
+            bool reuseSourceAssets = true,
+            Action<VFClip, string> reportBindingChange = null,
+            bool allowSeparateClipFile = true
         ) {
             if (bindingRoot == null) throw new ArgumentNullException(nameof(bindingRoot));
-            var context = new VFSaveContext(bindingRoot, reuseSourceAssets);
+            var context = new VFSaveContext(bindingRoot, reuseSourceAssets) { ReportBindingChange = reportBindingChange };
 
             var finalizedRaw = new AnimatorController();
             finalizedRaw.name = _name;
@@ -368,7 +370,8 @@ namespace VF.Utils.Controller {
                 finalizedRaw,
                 context.NewAssets,
                 context.OtherAssets,
-                context.NewClipKeyCount
+                context.NewClipKeyCount,
+                allowSeparateClipFile
             );
             return finalizedRaw;
         }

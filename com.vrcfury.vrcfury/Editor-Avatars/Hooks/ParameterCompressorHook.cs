@@ -15,10 +15,15 @@ namespace VF.Hooks {
                 VRCFuryAssetDatabase.WithAssetEditing(() => {
                     var injector = VRCFuryInjectorBuilder.GetInjector(avatarObject.GetComponent<VRCAvatarDescriptor>());
                     injector.GetService<ControllersService>().ClearCache(applyBaseMask: false);
-                    injector.GetService<ExpressionParamsService>().ClearCache();
+                    var expressionParams = injector.GetService<ExpressionParamsService>();
+                    expressionParams.ClearCache();
                     injector.GetService<ParameterCompressorService>().Apply();
+                    injector.GetService<SaveDebugCopiesService>().SaveEnd();
                     // This is the last VRCFury pass that saves avatar assets.
-                    injector.GetService<SaveAssetsService>().Session.WriteWorkLogManifest();
+                    var workLog = injector.GetService<WorkLogService>();
+                    expressionParams.WriteBuildReport(workLog);
+                    injector.GetService<AnimationBindingReportService>().WriteTo(workLog);
+                    workLog.Write(injector.GetService<SaveAssetsService>().Session.OutputDir);
                 });
             }
         }

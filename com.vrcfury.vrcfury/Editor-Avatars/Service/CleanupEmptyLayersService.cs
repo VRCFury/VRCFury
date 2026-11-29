@@ -20,7 +20,7 @@ namespace VF.Service {
         [VFAutowired] private readonly ControllersService controllers;
         [VFAutowired] private readonly AnimatorHolderService animators;
         [VFAutowired] private readonly ValidateBindingsService validateBindingsService;
-        [VFAutowired] private readonly SaveAssetsService saveAssets;
+        [VFAutowired] private readonly WorkLogService workLog;
         private readonly HashSet<VFLayer> layersToRemove = new HashSet<VFLayer>();
 
         public bool WouldRemove(VFLayer layer) {
@@ -108,7 +108,7 @@ namespace VF.Service {
 
             if (prunedContent.Count > 0) {
                 var body = string.Join(Environment.NewLine, prunedContent.Select(message => $"* {message}"));
-                saveAssets.Session.AddWorkLogSection("Pruned controller content", body);
+                workLog.AddSection("Pruned controller content", body);
             }
         }
     }

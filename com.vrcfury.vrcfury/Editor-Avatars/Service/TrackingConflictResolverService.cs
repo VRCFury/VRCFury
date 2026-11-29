@@ -15,7 +15,7 @@ namespace VF.Service {
     [VFService]
     internal class TrackingConflictResolverService {
         [VFAutowired] private readonly ControllersService controllers;
-        [VFAutowired] private readonly SaveAssetsService saveAssets;
+        [VFAutowired] private readonly WorkLogService workLog;
         private VFAvatarController fx => controllers.GetFx();
         [VFAutowired] private readonly FrameTimeService frameTimeService;
         [VFAutowired] private readonly DbtLayerService dbtLayerService;
@@ -54,11 +54,14 @@ namespace VF.Service {
             }
 
             var useMerger = whenCollected.Any() || inhibitors.GetKeys().Any() || usedOwners.Count > 1;
-            saveAssets.Session.AddWorkLogSection(
+            workLog.AddSection(
                 "Tracking Control Conflict Report",
                 "Consumers (vrcf blink / visemes): " + (whenCollected.Any() ? "Yes" : "No")
                 + "\nInhibitors (vrcf actions affecting tracking control): " + (inhibitors.GetKeys().Any() ? "Yes" : "No")
-                + "\nTracking Control Contributors: " + usedOwners.Join(',')
+                + "\nTracking Control Contributors:"
+                + (usedOwners.Count > 0
+                    ? "\n" + usedOwners.OrderBy(owner => owner).Select(owner => $"* {owner}").Join('\n')
+                    : " None")
             );
             if (!useMerger) {
                 return;

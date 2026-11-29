@@ -33,6 +33,8 @@ namespace VF.Utils {
             $"Your avatar's Hip bone is incorrectly set to '{mappedHipsName}' in its rig definition instead of '{hipsName}',"
             + " and VRCFury failed to patch it automatically.";
 
+        public string OriginalHipsName => mappedHipsName;
+
         public static HumanoidHipsCorrection Find(
             SerializedObject avatar,
             VFGameObject root,

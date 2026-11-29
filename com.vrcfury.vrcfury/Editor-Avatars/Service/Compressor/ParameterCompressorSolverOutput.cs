@@ -13,7 +13,7 @@ namespace VF.Service.Compressor {
         public IList<VRCExpressionParameters.Parameter> warnButtonParams = new List<VRCExpressionParameters.Parameter>();
         public IList<VRCExpressionParameters.Parameter> warnOscOnlyParams = new List<VRCExpressionParameters.Parameter>();
 
-        public string FormatWarnings(int maxCount) {
+        public string FormatWarnings(int? maxCount = null) {
             var lines = new [] {
                 FormatWarnings("These params are totally unused in all controllers:", warnUnusedParams, maxCount),
                 FormatWarnings("These params are generated from a contact or physbone, which usually should happen on each remote, NOT synced:", warnContactParams, maxCount),
@@ -27,9 +27,10 @@ namespace VF.Service.Compressor {
         }
 
         [CanBeNull]
-        private static string FormatWarnings(string title, IList<VRCExpressionParameters.Parameter> list, int maxCount) {
+        private static string FormatWarnings(string title, IList<VRCExpressionParameters.Parameter> list, int? maxCount) {
             if (list.Count == 0) return null;
-            return title + "\n" + list.Select(p => $"{p.name} ({ParameterCompressorService.FormatBitsPlural(VRCExpressionParameterExtensions.TypeCost(p))})").JoinWithMore(maxCount);
+            var entries = list.Select(p => $"{p.name} ({ParameterCompressorService.FormatBitsPlural(p.TypeCost())})");
+            return title + "\n" + (maxCount.HasValue ? entries.JoinWithMore(maxCount.Value) : entries.Join('\n'));
         }
     }
 }

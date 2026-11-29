@@ -26,7 +26,7 @@ namespace VF.Service {
         [VFAutowired] private readonly FullBodyEmoteService fullBodyEmoteService;
         [VFAutowired] private readonly ClipFactoryService clipFactory;
         [VFAutowired] private readonly ControllersService controllers;
-        [VFAutowired] private readonly SaveAssetsService saveAssets;
+        [VFAutowired] private readonly WorkLogService workLog;
         private VFAvatarController fx => controllers.GetFx();
 
         public void RecordDefaultNow(VFBinding binding, bool isFloat, bool force = false) {
@@ -200,13 +200,19 @@ namespace VF.Service {
                 useWriteDefaults = analysis.shouldBeOnIfWeAreNotInControl;
             }
             
-            saveAssets.Session.AddWorkLogSection(
+            workLog.AddSection(
                 "Write Defaults Report",
-                (applyToUnmanagedLayers ? "All layers" : "Only managed layers") + " -> "
-                + (useWriteDefaults ? "ON" : "OFF")
-                + $" counts ({analysis.debugInfo})"
-                + $" mode ({mode})"
-                + (analysis.weirdStates.Count > 0 ? ("\n\nWeird states: " + analysis.weirdStates.Join(',')) : "")
+                $"Mode: {mode}\n"
+                + $"Set Write Defaults {(useWriteDefaults ? "ON" : "OFF")} on "
+                + (applyToUnmanagedLayers ? "all layers." : "VRCFury-managed layers.")
+                + (analysis.controllerCounts.Count > 0
+                    ? "\n\nOriginal state counts by playable layer:\n"
+                      + analysis.controllerCounts.Select(count => $"* {count}").Join('\n')
+                    : "")
+                + (analysis.weirdStates.Count > 0
+                    ? "\n\nStates with inconsistent Write Defaults:\n"
+                      + analysis.weirdStates.Select(state => $"* {state}").Join('\n')
+                    : "")
             );
 
             _buildSettings = new BuildSettings {
@@ -242,7 +248,8 @@ namespace VF.Service {
             public bool isBroken;
             public bool shouldBeOnIfWeAreInControl;
             public bool shouldBeOnIfWeAreNotInControl;
-            public string debugInfo;
+            public string debugInfo => controllerCounts.Join(", ");
+            public IList<string> controllerCounts;
             public IList<string> weirdStates;
         }
 
@@ -276,10 +283,9 @@ namespace VF.Service {
                 if (info.additiveOnStates.Count > 0) entries.Add(info.additiveOnStates.Count + " additive-on");
                 if (info.additiveOffStates.Count > 0) entries.Add(info.additiveOffStates.Count + " additive-off");
                 if (entries.Count > 0) {
-                    debugList.Add($"{info.type}:{entries.Join('|')}");
+                    debugList.Add($"{info.type}: {entries.Join(", ")}");
                 }
             }
-            var debugInfo = debugList.Join(", ");
 
             IList<string> Collect(Func<ControllerInfo, IEnumerable<string>> fn) {
                 return controllerInfos.SelectMany(info => fn(info).Select(s => $"{info.type} | {s}")).ToList();
@@ -307,7 +313,7 @@ namespace VF.Service {
                 isBroken = weirdStates.Count > 0,
                 shouldBeOnIfWeAreInControl = shouldBeOnIfWeAreInControl,
                 shouldBeOnIfWeAreNotInControl = shouldBeOnIfWeAreNotInControl,
-                debugInfo = debugInfo,
+                controllerCounts = debugList,
                 weirdStates = weirdStates
             };
         }

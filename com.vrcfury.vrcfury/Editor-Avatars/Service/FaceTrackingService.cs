@@ -18,7 +18,7 @@ namespace VF.Service {
     internal class FaceTrackingService {
         [VFAutowired] private readonly VRCAvatarDescriptor avatar;
         [VFAutowired] private readonly ControllersService controllers;
-        [VFAutowired] private readonly SaveAssetsService saveAssets;
+        [VFAutowired] private readonly WorkLogService workLog;
 
         internal readonly struct FtBlendshapeRef : IEquatable<FtBlendshapeRef> {
             public readonly SkinnedMeshRenderer skin;
@@ -312,7 +312,10 @@ namespace VF.Service {
             if (plan == null) return;
             ApplyPlan(plan);
             if (plan.warnings.Count > 0) {
-                saveAssets.Session.AddWorkLogSection("Unresolved Face Tracking mappings", plan.warnings.JoinWithMore(10));
+                workLog.AddSection(
+                    "Unresolved Face Tracking mappings",
+                    plan.warnings.Select(warning => $"* {warning}").Join('\n')
+                );
             }
         }
 

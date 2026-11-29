@@ -29,7 +29,7 @@ namespace VF.Service {
         [VFAutowired] private readonly ActionClipService actionClipService;
         [VFAutowired] private readonly AvatarBindingStateService bindingstateService;
         [VFAutowired] private readonly AllClipsService allClipsService;
-        [VFAutowired] private readonly SaveAssetsService saveAssets;
+        [VFAutowired] private readonly WorkLogService workLog;
         private readonly List<PendingClip> pendingClips = new List<PendingClip>();
 
         public class PendingClip {
@@ -58,7 +58,7 @@ namespace VF.Service {
             stored.Clear();
 
             if (report.Count > 0) {
-                saveAssets.Session.AddWorkLogSection($"Resting state after {finishedPhase}", report.Join('\n'));
+                workLog.AddSection($"Resting state after {finishedPhase}", report.Join('\n'));
             }
         }
 

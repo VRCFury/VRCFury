@@ -5,6 +5,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using VF.Builder;
+using VF.Model;
 using VF.Service;
 using VF.Service.Compressor;
 using VF.Utils;
@@ -69,6 +70,11 @@ namespace VF.Tests {
                     .Single(asset => asset == avatar.expressionParameters);
                 Assert.That(saved.CalcTotalCost(), Is.LessThanOrEqualTo(ExpressionParamsService.GetMaxCost()));
                 Assert.That(saved.parameters.Any(parameter => !parameter.IsNetworkSynced()), Is.True);
+                injector.GetService<WorkLogService>().Write(outputDir);
+                var report = File.ReadAllText(Directory.GetFiles(outputDir, "*.txt").Single());
+                Assert.That(report, Does.Contain("Parameter Compression:"));
+                Assert.That(report, Does.Contain(root.GetComponent<VRCFuryDebugInfo>().debugInfo));
+                Assert.That(report, Does.Contain("Parameters sent through the compressor:"));
             } finally {
                 Object.DestroyImmediate(root);
                 Object.DestroyImmediate(menu);

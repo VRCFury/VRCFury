@@ -35,7 +35,7 @@ namespace VF.Feature {
         private const string InhibitHandControlsParam = "_VRCF_InhibitHandControls";
         [VFAutowired] private readonly UniqueParamService uniqueParams;
         [VFAutowired] private readonly GlobalsService globals;
-        [VFAutowired] private readonly SaveAssetsService saveAssets;
+        [VFAutowired] private readonly WorkLogService workLog;
         [VFAutowired] private readonly AnimatorLayerControlOffsetService animatorLayerControlManager;
         [VFAutowired] private readonly SmoothingService smoothingService;
         [VFAutowired] private readonly LayerSourceService layerSourceService;
@@ -238,15 +238,17 @@ namespace VF.Feature {
             }
 
             if (missingAssets.Count > 0) {
+                var missingPaths = missingAssets.Select(asset => VrcfObjectId.FromId(asset.id).Pretty());
                 if (model.allowMissingAssets) {
-                    var list = missingAssets.Select(w => VrcfObjectId.FromId(w.id).Pretty()).Join(", ");
-                        saveAssets.Session.AddNote($"Missing Full Controller assets: {list}");
+                    workLog.AddNote(
+                        $"Skipped missing Full Controller assets on {featureBaseObject.GetDebugPath()}:\n"
+                        + missingPaths.Select(path => $"- {path}").Join('\n')
+                    );
                 } else {
-                    var list = missingAssets.Select(w => VrcfObjectId.FromId(w.id).Pretty()).Join("\n");
                     throw new Exception(
                         "You're missing some files needed for this VRCFury asset. " +
                         "Are you sure you've imported all the packages needed? Here are the files that are missing:\n\n" +
-                        list);
+                        missingPaths.Join('\n'));
                 }
             }
         }

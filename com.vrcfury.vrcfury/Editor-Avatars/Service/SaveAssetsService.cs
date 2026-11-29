@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEngine;
 using VF.Builder;
 using VF.Feature.Base;
 using VF.Injector;
 using VF.Utils;
+using VF.Utils.Controller;
 using VRC.SDK3.Avatars.Components;
 using VRC.SDK3.Avatars.ScriptableObjects;
 
@@ -18,12 +20,14 @@ namespace VF.Service {
         [VFAutowired] private readonly ControllersService controllers;
         [VFAutowired] private readonly VFGameObject avatarObject;
         [VFAutowired] private readonly OriginalAvatarService originalAvatarService;
+        [VFAutowired] private readonly AnimationBindingReportService bindingReport;
+        [VFAutowired] private readonly WorkLogService workLog;
         private readonly Lazy<SaveAssetsSession> session;
 
         public SaveAssetsService() {
             session = new Lazy<SaveAssetsSession>(() => {
                 var outputDirName = originalAvatarService.GetOriginalName() ?? avatarObject.name;
-                return new SaveAssetsSession(outputDirName);
+                return new SaveAssetsSession(outputDirName, workLog.RecordSavedAsset);
             });
         }
 
@@ -34,11 +38,19 @@ namespace VF.Service {
 
         public SaveAssetsSession Session => session.Value;
 
+        public AnimatorController SaveController(VFController controller, VFGameObject bindingRoot) {
+            return controller.Save(
+                bindingRoot,
+                Session,
+                reportBindingChange: bindingReport.AddChange
+            );
+        }
+
         public void Run(IEnumerable<VFAvatarController> controllersToSave) {
             var controllersToSaveArray = controllersToSave.ToArray();
             foreach (var controller in controllersToSaveArray) {
                 controller.name = $"VRCFury {controller.GetType()}";
-                var saved = controller.Save(avatarObject, Session);
+                var saved = SaveController(controller, avatarObject);
                 VRCAvatarUtils.SetAvatarController(avatar, controller.GetType(), saved);
             }
             if (controllersToSaveArray.Any(controller => controller.GetType() == VRCAvatarDescriptor.AnimLayerType.FX)) {

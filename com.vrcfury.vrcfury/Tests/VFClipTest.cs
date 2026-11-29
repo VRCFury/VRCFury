@@ -171,8 +171,14 @@ namespace VF.Tests {
             var deleted = new GameObject("Deleted");
             moving.transform.SetParent(root.transform, false);
             deleted.transform.SetParent(root.transform, false);
-            var source = new AnimationClip();
-            var saving = new VFSaveContext(root, reuseSourceAssets: false);
+            var source = new AnimationClip { name = "Source Clip" };
+            var changes = new List<string>();
+            var saving = new VFSaveContext(root, reuseSourceAssets: false) {
+                ReportBindingChange = (clip, change) => {
+                    Assert.That(clip.GetSourceAsset(), Is.SameAs(source));
+                    changes.Add(change);
+                }
+            };
             try {
                 foreach (var path in new[] { "Moving", "Deleted", "Unresolved" }) {
                     AnimationUtility.SetEditorCurve(
@@ -193,6 +199,9 @@ namespace VF.Tests {
                 var bindings = AnimationUtility.GetCurveBindings(saved);
                 Assert.That(bindings, Has.Length.EqualTo(1));
                 Assert.That(bindings[0].path, Is.EqualTo("Unresolved"));
+                Assert.That(changes, Has.Count.EqualTo(2));
+                Assert.That(changes, Has.Some.StartsWith("Dropped 'Moving' / Transform.m_LocalPosition.x"));
+                Assert.That(changes, Has.Some.StartsWith("Dropped 'Deleted' / Transform.m_LocalPosition.x"));
             } finally {
                 foreach (var asset in saving.NewAssets) Object.DestroyImmediate(asset);
                 Object.DestroyImmediate(source);

@@ -4,6 +4,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using VF.Feature.Base;
 using VF.Injector;
 using VF.Utils;
 using VRC.SDK3.Avatars.Components;
@@ -16,6 +17,7 @@ namespace VF.Service {
         [VFAutowired] private readonly GlobalsService globals;
         
         private VRCExpressionParameters _asset;
+        private (int cost, VRCExpressionParameters.Parameter[] parameters)? beforeBuild;
         private VRCExpressionParameters asset => _asset != null ? _asset : (_asset = MakeParams());
 
         public VRCExpressionParameters.Parameter AddOrMerge(VRCExpressionParameters.Parameter parameter) {
@@ -65,6 +67,50 @@ namespace VF.Service {
                 .SequenceEqual(other.Select(p => JsonUtility.ToJson(p)));
 
         public int CalcTotalCost() => VRCAvatarUtils.GetAvatarParams(avatar)?.CalcTotalCost() ?? 0;
+
+        [FeatureBuilderAction(FeatureOrder.CaptureInitialState)]
+        public void CaptureBeforeBuild() {
+            beforeBuild ??= (CalcTotalCost(), GetSnapshot());
+        }
+
+        public void WriteBuildReport(WorkLogService workLog) {
+            if (beforeBuild == null) return;
+            var (beforeCost, before) = beforeBuild.Value;
+            beforeBuild = null;
+            var after = ReadOnlyParameters.ToArray();
+            if (before.Length == 0 && after.Length == 0) return;
+
+            var lines = new List<string> {
+                $"Before processing: {beforeCost} synced bits",
+                $"After processing: {CalcTotalCost()} synced bits",
+                $"Available budget: {GetMaxCost()} bits"
+            };
+            var byName = after.ToLookup(p => p.name);
+            foreach (var original in before.GroupBy(p => p.name).Select(group => group.First()).OrderBy(p => p.name)) {
+                var final = byName[original.name].FirstOrDefault();
+                if (final == null) {
+                    if (original.IsNetworkSynced()) lines.Add($"* {original.name}: Removed (was synced)");
+                    continue;
+                }
+                if (original.IsNetworkSynced() == final.IsNetworkSynced()
+                    && original.HasSameNetworkEncoding(final)) continue;
+                lines.Add($"* {original.name}: {Describe(original)} → {Describe(final)}");
+            }
+            workLog.AddSection("Expression Parameters", lines.Join('\n'));
+
+            static string Describe(VRCExpressionParameters.Parameter parameter) {
+                var sync = parameter.IsNetworkSynced() ? "synced" : "local";
+#if VRCSDK_HAS_DYNAMIC_PARAMETER_BIT_WIDTH
+                if (parameter.valueType != VRCExpressionParameters.ValueType.Bool) {
+                    var representation = parameter.flippedRepresentation ? "flipped representation" : "standard representation";
+                    return $"{parameter.valueType}, {sync} ({parameter.TypeCost()} bits, {representation})";
+                }
+#endif
+                return parameter.IsNetworkSynced()
+                    ? $"{parameter.valueType}, {sync} ({parameter.TypeCost()} bits)"
+                    : $"{parameter.valueType}, {sync}";
+            }
+        }
 
         public static int GetMaxCost() {
             var maxBits = VRCExpressionParameters.MAX_PARAMETER_COST;

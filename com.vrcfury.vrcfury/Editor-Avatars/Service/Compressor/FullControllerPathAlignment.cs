@@ -55,20 +55,28 @@ namespace VF.Service.Compressor {
             VFGameObject root,
             IEnumerable<FullControllerBuilder> builders,
             Controller[] desktop,
-            IEnumerable<ToggleBuilder> toggles = null
+            IEnumerable<ToggleBuilder> toggles = null,
+            Action<string> report = null
         ) {
             var desktopParameters = desktop.SelectMany(d => d.parameters).ToHashSet();
             var mobile = Collect(root, builders, toggles?.Where(b => desktopParameters.Contains(MenuPathKey(b))));
             var unmatched = desktop.Where(d => !mobile.Values.Any(m => m.path.SequenceEqual(d.path))).ToArray();
             var proposals = new Dictionary<VFGameObject, (VFGameObject obj, string name)>();
             foreach (var (owner, controller) in mobile) {
-                if (desktop.Any(d => d.path.SequenceEqual(controller.path))) continue;
+                if (desktop.Any(d => d.path.SequenceEqual(controller.path))) {
+                    report?.Invoke($"Matched {owner.GetPath(root, true)} by object path.");
+                    continue;
+                }
                 var matches = unmatched.Where(d =>
                     d.path.Length == controller.path.Length
                     && d.path.Where((name, i) => name != controller.path[i]).Count() == 1
                     && !controller.parameters.Except(d.parameters).Any()
                 ).Take(2).ToArray();
-                if (matches.Length != 1) continue;
+                if (matches.Length != 1) {
+                    var reason = matches.Length == 0 ? "no matching desktop path" : "multiple matching desktop paths";
+                    report?.Invoke($"Could not align {owner.GetPath(root, true)}: {reason}.");
+                    continue;
+                }
 
                 var target = matches[0].path;
                 var obj = owner;
@@ -88,7 +96,14 @@ namespace VF.Service.Compressor {
                 && mobile.Where(pair => pair.Key.IsSameOrChildOf(rename.obj))
                     .All(pair => proposals.TryGetValue(pair.Key, out var other) && other == rename)
             ).ToArray();
-            foreach (var (obj, name) in renames) obj.name = name;
+            foreach (var (obj, name) in proposals.Values.Distinct().Except(renames)) {
+                report?.Invoke($"Could not rename {obj.GetPath(root, true)} to '{name}' because the rename would conflict with another object or component.");
+            }
+            foreach (var (obj, name) in renames) {
+                var oldPath = report == null ? null : obj.GetPath(root, true);
+                obj.name = name;
+                report?.Invoke($"Renamed {oldPath} to {obj.GetPath(root, true)} to match the desktop upload.");
+            }
         }
     }
 }

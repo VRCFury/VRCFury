@@ -8,6 +8,7 @@ using UnityEngine;
 using VF.Component;
 using VF.Exceptions;
 using VF.Feature.Base;
+using VF.Hooks;
 using VF.Inspector;
 using VF.Model;
 using VF.Model.Feature;
@@ -24,7 +25,7 @@ namespace VF.Builder {
             var timings = new StepTimings();
             timings.StartStep("Entering build context");
             var context = new VRCFuryBuildContext();
-            SaveAssetsSession workLog;
+            WorkLogService workLog;
             try {
                 MaterialLocker.injectedAvatarObject = avatarObject;
                 workLog = Run(avatarObject, timings);
@@ -46,7 +47,7 @@ namespace VF.Builder {
             return false;
         }
 
-        private static SaveAssetsSession Run(VFGameObject avatarObject, StepTimings timings) {
+        private static WorkLogService Run(VFGameObject avatarObject, StepTimings timings) {
             timings.StartStep("Preparing the avatar");
             EditorOnlyUtils.RemoveEditorOnlyObjects(avatarObject);
 
@@ -86,7 +87,7 @@ namespace VF.Builder {
             }
         }
 
-        private static SaveAssetsSession ApplyFuryConfigs(
+        private static WorkLogService ApplyFuryConfigs(
             VFGameObject avatarObject,
             VRCFProgressWindow progress,
             StepTimings timings
@@ -276,7 +277,7 @@ namespace VF.Builder {
                 ApplyRestingState(lastPriority.Value);
             }
 
-            return injector.GetService<SaveAssetsService>().Session;
+            return injector.GetService<WorkLogService>();
         }
 
         internal sealed class StepTimings {
@@ -294,11 +295,21 @@ namespace VF.Builder {
                 started = now;
             }
 
-            public void WriteTo(SaveAssetsSession workLog) {
+            public void WriteTo(WorkLogService workLog) {
                 StartStep(null);
+                workLog.AddSection("Packages", VRCFPackageUtils.GetInstalledPackageVersions().Join('\n'));
+                var callbacks = LogAvatarPreprocessorsHook.GetRegisteredCallbacks().ToArray();
+                workLog.AddSection(
+                    "VRChat Avatar Preprocessors",
+                    callbacks.Length == 0 ? "The SDK callback list is unavailable." : callbacks.Join('\n')
+                );
                 var lines = elapsedTicks.OrderByDescending(step => step.Value)
                     .Select(step => $"* {step.Value * 1000.0 / Stopwatch.Frequency:F1} ms  {step.Key}");
-                workLog.AddWorkLogSection("Build Step Timing", string.Join(Environment.NewLine, lines));
+                workLog.AddSection(
+                    "Build Step Timing",
+                    string.Join(Environment.NewLine, lines)
+                    + $"\n\nMain VRCFury build time: {elapsedTicks.Values.Sum() * 1000.0 / Stopwatch.Frequency:F1} ms"
+                );
             }
         }
     }

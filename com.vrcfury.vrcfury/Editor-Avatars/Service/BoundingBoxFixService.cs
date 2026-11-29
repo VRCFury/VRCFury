@@ -13,7 +13,7 @@ namespace VF.Service {
     internal class BoundingBoxFixService {
         private const float MaxStepSizeInMeters = 1f;
         [VFAutowired] private readonly GlobalsService globals;
-        [VFAutowired] private readonly SaveAssetsService saveAssets;
+        [VFAutowired] private readonly WorkLogService workLog;
         private VFGameObject avatarObject => globals.avatarObject;
 
         [FeatureBuilderAction(FeatureOrder.BoundingBoxFix)]
@@ -23,21 +23,30 @@ namespace VF.Service {
             // The VRCSDK only counts bounds if the renderer has a mesh assigned
             var renderers = avatarObject.GetComponentsInSelfAndChildren<Renderer>()
                 .Where(r => r.GetMesh() != null)
-                .ToList();
+                .Select(renderer => (renderer, before: renderer.bounds))
+                .ToArray();
 
-            ReportLargestBox(renderers);
-
-            foreach (var skin in renderers.OfType<SkinnedMeshRenderer>()) {
-                AdjustBoundingBox(skin);
+            foreach (var (renderer, _) in renderers) {
+                if (renderer is SkinnedMeshRenderer skin) AdjustBoundingBox(skin);
             }
+
+            ReportBounds(renderers);
         }
 
-        private void ReportLargestBox(IList<Renderer> renderers) {
+        private void ReportBounds(IList<(Renderer renderer, Bounds before)> renderers) {
+            if (renderers.Count == 0) return;
+
             float maxLinear = 0;
             Renderer maxRenderer = null;
-            foreach (var renderer in renderers) {
-                var bounds = renderer.bounds;
-                bounds.Encapsulate(avatarObject.worldPosition);
+            var lines = new List<string>();
+            var avatarPosition = avatarObject.worldPosition;
+            foreach (var (renderer, before) in renderers) {
+                lines.Add($"* {renderer.owner().GetPath(avatarObject, true)}");
+                lines.Add($"  Before: {FormatBounds(before, avatarPosition)}");
+                lines.Add($"  After:  {FormatBounds(renderer.bounds, avatarPosition)}");
+
+                var bounds = before;
+                bounds.Encapsulate(avatarPosition);
                 var extents = bounds.extents;
                 var linear = extents.x + extents.y + extents.z;
                 if (linear > maxLinear) {
@@ -46,13 +55,18 @@ namespace VF.Service {
                 }
             }
 
-            if (maxRenderer != null) {
-                saveAssets.Session.AddWorkLogSection(
-                    "Bounding Box Report",
-                    $"Largest renderer is {maxRenderer.owner().GetPath(avatarObject)} with linear size of {maxLinear}"
-                );
-            }
+            var summary = maxRenderer != null
+                ? $"Largest renderer before adjustment: {maxRenderer.owner().GetPath(avatarObject, true)}\n"
+                  + $"Sum of bounds extents after including the avatar root: {maxLinear} m\n\n"
+                : "";
+            workLog.AddSection(
+                "Bounding Box Report",
+                summary + "Bounds in world axes (meters, centers relative to avatar root):\n" + lines.Join('\n')
+            );
         }
+
+        private static string FormatBounds(Bounds bounds, Vector3 avatarPosition) =>
+            $"center {(bounds.center - avatarPosition).ToString("G6")}, size {bounds.size.ToString("G6")}";
 
         private void AdjustBoundingBox(Renderer renderer) {
             if (renderer == null) return;

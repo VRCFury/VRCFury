@@ -29,7 +29,7 @@ namespace VF.Service {
         [VFAutowired] private readonly ValidateBindingsService validateBindingsService;
         [VFAutowired] private readonly LayerSourceService layerSourceService;
         [VFAutowired] private readonly CleanupEmptyLayersService cleanupEmptyLayers;
-        [VFAutowired] private readonly SaveAssetsService saveAssets;
+        [VFAutowired] private readonly WorkLogService workLog;
 
         private VFAParam GetExistingParameter(string name) {
             if (!fx.TryGetParam(name, out var parameter)) throw new DoNotOptimizeException($"Uses undeclared parameter {name}");
@@ -63,15 +63,15 @@ namespace VF.Service {
             foreach (var layer in applyToLayers) {
                 try {
                     OptimizeLayer(layer, bindingsByLayer, layersByBinding, directTree);
-                    report.Add($"{layer.name} - OPTIMIZED");
+                    report.Add($"* {layer.name}: Optimized");
                     layer.Remove();
                 } catch (DoNotOptimizeException e) {
-                    report.Add($"{layer.name} - Not Optimizing ({e.Message})");
+                    report.Add($"* {layer.name}: Kept as a layer\n  {e.Message}");
                 }
             }
             
             if (report.Count > 0) {
-                saveAssets.Session.AddWorkLogSection("LayerToTree Optimizer", string.Join(Environment.NewLine, report));
+                workLog.AddSection("LayerToTree Optimizer", string.Join(Environment.NewLine, report));
             }
         }
 
@@ -167,8 +167,8 @@ namespace VF.Service {
                 .Where(otherLayer => otherLayer.TryGetLayerId(out var otherLayerId) && otherLayerId >= layerId)
                 .ToArray();
             if (otherLayersAnimateTheSameThing.Length > 0) {
-                var names = otherLayersAnimateTheSameThing.Select(l => l.name).Join(", ");
-                throw new DoNotOptimizeException($"Shares animations with other layers: {names}");
+                var names = otherLayersAnimateTheSameThing.Select(l => $"  - {l.name}").Join('\n');
+                throw new DoNotOptimizeException($"Shares animated properties with these layers:\n{names}");
             }
 
             if (states.Length == 1) {

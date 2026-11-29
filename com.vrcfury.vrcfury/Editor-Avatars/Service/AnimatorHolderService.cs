@@ -93,7 +93,7 @@ namespace VF.Service {
                 } else {
                     if (saved.clone != null) {
                         saved.clone.name = $"VRCFury {saved.clone.name} - {obj.name}";
-                        animator.runtimeAnimatorController = saved.clone.Save(obj, saveAssetsService.Session);
+                        animator.runtimeAnimatorController = saveAssetsService.SaveController(saved.clone, obj);
                     } else {
                         animator.runtimeAnimatorController = saved.controller;
                     }

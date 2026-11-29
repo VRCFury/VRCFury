@@ -68,14 +68,40 @@ namespace VF.Tests {
                 string outputFolder = null;
                 try {
                     var timings = new VRCFuryBuilder.StepTimings();
-                    var session = (SaveAssetsSession)typeof(VRCFuryBuilder)
+                    var workLogService = (WorkLogService)typeof(VRCFuryBuilder)
                         .GetMethod("ApplyFuryConfigs", BindingFlags.Static | BindingFlags.NonPublic)
                         .Invoke(null, new object[] { (VFGameObject)root, progress, timings });
-                    timings.WriteTo(session);
+                    timings.WriteTo(workLogService);
                     var fx = (UnityEditor.Animations.AnimatorController)VRCAvatarUtils.GetAvatarController(avatar, VRCAvatarDescriptor.AnimLayerType.FX).Item2;
                     outputFolder = VRCFuryAssetDatabase.GetDirectoryName(AssetDatabase.GetAssetPath(fx));
-                    VRCFuryInjectorBuilder.GetInjector(avatar).GetService<SaveAssetsService>().Session.WriteWorkLogManifest();
+                    VRCFuryInjectorBuilder.GetInjector(avatar).GetService<ExpressionParamsService>().WriteBuildReport(workLogService);
+                    workLogService.Write(outputFolder);
                     var workLog = System.IO.File.ReadAllLines(System.IO.Directory.GetFiles(outputFolder, "*.txt").Single());
+                    Assert.That(workLog, Does.Contain("Build Info:"));
+                    Assert.That(workLog, Does.Contain($"Unity: {Application.unityVersion}"));
+                    Assert.That(workLog, Does.Contain($"Target: {EditorUserBuildSettings.activeBuildTarget}"));
+                    Assert.That(workLog, Does.Contain("Packages:"));
+                    Assert.That(workLog, Does.Contain($"com.vrcfury.vrcfury {VRCFPackageUtils.Version}"));
+                    Assert.That(workLog, Does.Contain($"com.vrchat.avatars {VRCFPackageUtils.GetVersionFromId("com.vrchat.avatars")}"));
+                    Assert.That(workLog.Any(line => line.StartsWith("com.unity.test-framework ")), Is.True);
+                    Assert.That(workLog, Does.Contain("VRChat Avatar Preprocessors:"));
+                    Assert.That(workLog.Any(line => line.EndsWith("VF.Hooks.VrcPreuploadHook")), Is.True);
+                    Assert.That(workLog, Does.Not.Contain("Debug Line:"));
+                    Assert.That(workLog, Does.Contain("Write Defaults still inconsistent: No"));
+                    Assert.That(workLog, Does.Contain("VPM manifest missing: " + (System.IO.File.Exists("Packages/vpm-manifest.json") ? "No" : "Yes")));
+                    Assert.That(workLog.Any(line => line.StartsWith("Main VRCFury build time: ")), Is.True);
+                    if (VF.Menu.BoundingBoxMenuItem.Get()) {
+                        var boundsHeader = System.Array.IndexOf(workLog, "Bounds in world axes (meters, centers relative to avatar root):");
+                        Assert.That(boundsHeader, Is.GreaterThanOrEqualTo(0));
+                        foreach (var path in new[] { "Base", "Accessory" }) {
+                            var entry = System.Array.IndexOf(workLog, "* " + path, boundsHeader + 1);
+                            Assert.That(entry, Is.GreaterThan(boundsHeader));
+                            Assert.That(workLog[entry + 1], Does.StartWith("  Before: center "));
+                            Assert.That(workLog[entry + 2], Does.StartWith("  After:  center "));
+                        }
+                    }
+                    Assert.That(workLog, Does.Contain("Expression Parameters:"));
+                    Assert.That(workLog, Does.Contain("Before processing: 0 synced bits"));
                     var restingHeader = System.Array.IndexOf(workLog, "Resting state after ApplyImplicitRestingStates:");
                     Assert.That(restingHeader, Is.GreaterThanOrEqualTo(0));
                     var restingChanges = workLog.Skip(restingHeader + 1).TakeWhile(line => line.Length > 0);
