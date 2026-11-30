@@ -12,8 +12,14 @@ using VRC.SDK3A.Editor;
 
 namespace VF.Inspector {
     internal static class FaceTrackingEditor {
-        public static VisualElement Create(SerializedProperty meshes, SerializedProperty sets, SerializedProperty behaviors,
-            SerializedProperty dampenMode = null, SerializedProperty dampenAmount = null) {
+        public static VisualElement Create(
+            SerializedProperty meshes,
+            SerializedProperty sets,
+            SerializedProperty behaviors,
+            SerializedProperty dampenMode = null,
+            SerializedProperty dampenAmount = null,
+            SerializedProperty disableEyeBoneRotation = null
+        ) {
             var output = new Foldout {
                 text = "Face Tracking",
                 value = meshes.arraySize > 0 || sets.arraySize > 0 || behaviors.arraySize > 0
@@ -28,9 +34,10 @@ namespace VF.Inspector {
                 componentType = typeof(SkinnedMeshRenderer)
             }));
             if (dampenMode != null && dampenAmount != null) {
-                var dampening = new VisualElement();
-                dampening.Add(VRCFuryEditorUtils.RefreshOnTrigger(() => {
+                var rootOptions = new VisualElement();
+                rootOptions.Add(VRCFuryEditorUtils.RefreshOnTrigger(() => {
                     if (!CanConfigureVisemeDampening(meshes)) return new VisualElement();
+                    var options = new VisualElement();
                     var section = VRCFuryEditorUtils.Section("Viseme Dampening");
                     section.Add(VRCFuryEditorUtils.BetterProp(dampenMode, "Viseme Dampen",
                         tooltip: "None: No dampening. Dampen Tracking: Active visemes dampen mouth-related tracking. Dampen Visemes: Tracking dampens visemes."));
@@ -39,11 +46,15 @@ namespace VF.Inspector {
                         return VRCFuryEditorUtils.BetterProp(dampenAmount, "Dampen Amount",
                             tooltip: "Amount (0-1) for the selected dampening mode.");
                     }, dampenMode));
-                    return section;
-                }, meshes.serializedObject, out var refreshDampening));
+                    options.Add(section);
+                    if (disableEyeBoneRotation != null) {
+                        options.Add(VRCFuryEditorUtils.BetterProp(disableEyeBoneRotation, "Disable Avatar Descriptor Eye Bone Rotation"));
+                    }
+                    return options;
+                }, meshes.serializedObject, out var refreshRootOptions));
                 // RefreshOnChange only watches array size; assignments within mesh rows matter here too.
-                dampening.TrackPropertyValue(meshes, _ => refreshDampening());
-                output.Add(dampening);
+                rootOptions.TrackPropertyValue(meshes, _ => refreshRootOptions());
+                output.Add(rootOptions);
             }
             var setsSection = VRCFuryEditorUtils.Section("Face Tracking Blendshape Sets").AddTo(output);
             setsSection.Add(new BlendshapeSetsEditor(sets, meshes));

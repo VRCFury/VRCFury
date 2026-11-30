@@ -265,7 +265,12 @@ namespace VF.Feature {
                     }
                 }).Distinct().ToArray();
             faceTracking.RegisterFullControllerMeshes(skins);
-            faceTracking.ConfigureVisemeDampening(skins, model.visemeDampenMode, model.visemeDampenAmount);
+            faceTracking.ConfigureRootSettings(
+                skins,
+                model.visemeDampenMode,
+                model.visemeDampenAmount,
+                model.disableAvatarDescriptorEyeBoneRotation
+            );
             if (skins.Contains(avatar.VisemeSkinnedMesh) && avatar.VisemeSkinnedMesh != null
                 && (avatar.lipSync == VRC_AvatarDescriptor.LipSyncStyle.VisemeBlendShape
                     || avatar.lipSync == VRC_AvatarDescriptor.LipSyncStyle.JawFlapBlendShape))
@@ -743,7 +748,9 @@ namespace VF.Feature {
                 prop.FindPropertyRelative("faceTrackingBlendshapeSets"),
                 prop.FindPropertyRelative("faceTrackingParameterBehaviors"),
                 prop.FindPropertyRelative("visemeDampenMode"),
-                prop.FindPropertyRelative("visemeDampenAmount")));
+                prop.FindPropertyRelative("visemeDampenAmount"),
+                prop.FindPropertyRelative("disableAvatarDescriptorEyeBoneRotation")
+            ));
 #endif
 
             var adv = new Foldout {

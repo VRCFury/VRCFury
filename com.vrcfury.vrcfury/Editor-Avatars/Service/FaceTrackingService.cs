@@ -66,11 +66,17 @@ namespace VF.Service {
         private readonly Dictionary<SkinnedMeshRenderer, string> meshOwners = new();
         private bool captured;
         private (VRCAvatarDescriptor.VisemeDampenMode mode, float amount)? visemeDampening;
+        private bool disableEyeBoneRotation;
 
-        public void ConfigureVisemeDampening(IEnumerable<SkinnedMeshRenderer> skins,
-            VRCAvatarDescriptor.VisemeDampenMode mode, float amount) {
-            if (visemeDampening != null || !skins.Any(skin => skin != null && skin.transform.parent == avatar.transform)) return;
-            visemeDampening = (mode, Mathf.Clamp01(amount));
+        public void ConfigureRootSettings(
+            IEnumerable<SkinnedMeshRenderer> skins,
+            VRCAvatarDescriptor.VisemeDampenMode mode,
+            float amount,
+            bool disableEyeBoneRotation
+        ) {
+            if (!skins.Any(skin => skin != null && skin.transform.parent == avatar.transform)) return;
+            visemeDampening ??= (mode, Mathf.Clamp01(amount));
+            this.disableEyeBoneRotation |= disableEyeBoneRotation;
         }
 
         private static string NameAt(string[] names, int index) => names != null && index < names.Length ? names[index] ?? "" : "";
@@ -306,9 +312,13 @@ namespace VF.Service {
         }
 
         // All features and ordinary link animation copies have finished using original shape names.
-        [FeatureBuilderAction(FeatureOrder.BlendShapeLinkFixAnimations, 1)]
+        [FeatureBuilderAction(FeatureOrder.FinalizeFaceTracking)]
         public void Apply() {
             var plan = CreatePlan();
+            if (disableEyeBoneRotation && avatar.enableEyeLook) {
+                avatar.customEyeLookSettings.eyeGazeMode = VRCAvatarDescriptor.CustomEyeLookSettings.EyeGazeMode.FaceTracking;
+                avatar.Dirty();
+            }
             if (plan == null) return;
             ApplyPlan(plan);
             if (plan.warnings.Count > 0) {

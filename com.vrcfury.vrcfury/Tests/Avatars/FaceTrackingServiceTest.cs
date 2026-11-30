@@ -1338,6 +1338,32 @@ namespace VF.Tests {
             }
         }
 
+        [TestCase(true, true)]
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        public void RootEyeBoneRotationOverridePreservesGazeInputs(bool rootMesh, bool disableRotation) {
+            using (var build = new Build()) {
+                var skin = build.Skin("Face");
+                if (!rootMesh) skin.transform.SetParent(build.Skin("Accessory").transform);
+
+                build.avatar.enableEyeLook = true;
+                build.avatar.customEyeLookSettings.eyelidType = VRCAvatarDescriptor.EyelidType.None;
+                build.avatar.customEyeLookSettings.eyeGazeMode = VRCAvatarDescriptor.CustomEyeLookSettings.EyeGazeMode.BoneRotation;
+                var gaze = VRCAvatarDescriptor.FaceTrackingKey.EyeLookUpLeft;
+
+                build.faceTracking.ConfigureRootSettings(new[] { skin }, VRCAvatarDescriptor.VisemeDampenMode.None, 1, disableRotation);
+                build.Full(skin.gameObject, gaze);
+                build.Run();
+
+                Assert.That(build.avatar.enableEyeLook, Is.True);
+                Assert.That(build.avatar.customEyeLookSettings.eyelidType, Is.EqualTo(VRCAvatarDescriptor.EyelidType.None));
+                Assert.That(build.avatar.customEyeLookSettings.eyeGazeMode, Is.EqualTo(rootMesh && disableRotation
+                    ? VRCAvatarDescriptor.CustomEyeLookSettings.EyeGazeMode.FaceTracking
+                    : VRCAvatarDescriptor.CustomEyeLookSettings.EyeGazeMode.Both));
+                Assert.That(build.avatar.faceTrackingBlendshapesSetList.Single().faceTrackingBlendshapeNames[(int)gaze], Is.Not.Empty);
+            }
+        }
+
         [Test, Combinatorial]
         public void ImportsOnlyPreserveAlreadyActiveVisemeDampening(
             [Values] bool faceTrackingEnabled,
