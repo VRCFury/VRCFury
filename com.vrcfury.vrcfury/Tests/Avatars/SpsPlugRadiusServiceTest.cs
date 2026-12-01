@@ -11,6 +11,7 @@ namespace VF.Tests {
     using UnityEngine.Playables;
     using VF.Builder;
     using VF.Builder.Haptics;
+    using VF.Builder.Haptics.Patcher;
     using VF.Component;
     using VF.Injector;
     using VF.Inspector;

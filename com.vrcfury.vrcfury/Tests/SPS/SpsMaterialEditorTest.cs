@@ -9,6 +9,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
 using VF.Builder.Haptics;
+using VF.Builder.Haptics.Patcher;
 using VF.Inspector;
 using Object = UnityEngine.Object;
 

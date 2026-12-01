@@ -10,6 +10,7 @@ namespace VF.Tests {
     using VF.Actions;
     using VF.Builder;
     using VF.Builder.Haptics;
+    using VF.Builder.Haptics.Patcher;
     using VF.Component;
     using VF.Injector;
     using VF.Inspector;

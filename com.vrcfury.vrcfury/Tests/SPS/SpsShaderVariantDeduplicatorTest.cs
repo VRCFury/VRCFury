@@ -8,7 +8,7 @@ using UnityEditor.Build;
 using UnityEditor.Rendering;
 using UnityEngine;
 using UnityEngine.Rendering;
-using VF.Builder.Haptics;
+using VF.Builder.Haptics.Patcher;
 
 namespace VF.Tests {
     public class SpsShaderVariantDeduplicatorTest : IPreprocessShaders {

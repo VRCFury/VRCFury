@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using JetBrains.Annotations;
 using UnityEngine;
+using VF.Builder.Haptics.Patcher;
 using VF.Component;
 using VF.Hooks;
 using VF.Injector;

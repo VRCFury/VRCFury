@@ -6,7 +6,7 @@ using UnityEditor.Build;
 using UnityEditor.Rendering;
 using UnityEngine;
 
-namespace VF.Builder.Haptics {
+namespace VF.Builder.Haptics.Patcher {
     /**
      * Unity can schedule identical compile jobs when keyword declarations overlap. Older Poiyomi
      * shaders declare VERTEXLIGHT_ON both explicitly and through multi_compile_fwdbase.

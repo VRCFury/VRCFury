@@ -7,7 +7,7 @@ using JetBrains.Annotations;
 using UnityEditor;
 using UnityEditor.PackageManager;
 using VF.Builder;
-using VF.Builder.Haptics;
+using VF.Builder.Haptics.Patcher;
 using VF.Utils;
 
 namespace VF {

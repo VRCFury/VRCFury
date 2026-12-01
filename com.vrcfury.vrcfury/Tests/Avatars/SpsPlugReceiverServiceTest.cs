@@ -1,3 +1,5 @@
+using VF.Builder.Haptics.Patcher;
+
 #if VRCSDK_HAS_CONTACT_PARAMETER_FLAGS
 namespace VF.Tests {
     using static VF.Inspector.VRCFuryHapticPlugEditor;
