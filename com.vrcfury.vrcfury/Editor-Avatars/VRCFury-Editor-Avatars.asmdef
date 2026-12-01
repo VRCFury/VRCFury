@@ -4,6 +4,7 @@
     "references": [
         "VRCFury",
         "VRCFury-Editor-Common",
+        "Unity.Collections",
         "VRC.SDKBase.Editor.BuildPipeline",
         "VRC.SDKBase.Editor",
         "VRC.SDK3A.Editor"
