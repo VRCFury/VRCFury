@@ -1,4 +1,4 @@
-#if !VRCSDK_HAS_DEFERRED_CONTACT_REGISTRATION
+#if VRCSDK_NEEDS_OVERLAPPING_CONTACT_RECEIVER_FIX
 using System.Collections;
 using System.Reflection;
 using VF.Utils;
