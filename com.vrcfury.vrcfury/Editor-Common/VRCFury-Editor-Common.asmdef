@@ -34,6 +34,11 @@
     },
     {
       "name": "com.vrchat.base",
+      "expression": "3.11.0-beta.2",
+      "define": "VRCSDK_HAS_FIXED_NULL_TRANSFORM_WARNINGS"
+    },
+    {
+      "name": "com.vrchat.base",
       "expression": "3.10.0",
       "define": "VRCSDK_HAS_CONTACT_CONTENT_TYPES"
     },

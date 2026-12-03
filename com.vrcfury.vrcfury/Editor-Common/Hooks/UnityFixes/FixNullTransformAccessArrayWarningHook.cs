@@ -1,4 +1,4 @@
-#if UNITY_6000_0_OR_NEWER
+#if UNITY_6000_0_OR_NEWER && !VRCSDK_HAS_FIXED_NULL_TRANSFORM_WARNINGS
 using System.Threading;
 using UnityEditor;
 using UnityEngine;
