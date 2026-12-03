@@ -212,6 +212,11 @@ namespace VF.Tests {
                 var service = new RemoveLegacyFaceTrackingService();
                 Inject(service, "globals", globals);
                 Inject(service, "avatar", avatar);
+                foreach (var model in globals.allFeaturesInRun.OfType<FullController>()) {
+                    var builder = new FullControllerBuilder { model = model, featureBaseObject = root };
+                    Inject(builder, "avatar", avatar);
+                    globals.allBuildersInRun.Add(builder);
+                }
                 service.Apply();
                 return service;
             }

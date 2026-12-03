@@ -23,6 +23,33 @@ namespace VF.Tests {
     using Toggle = VF.Model.Feature.Toggle;
 
     internal class VRCFuryBuilderTest : FaceTrackingTestBase {
+        [TestCase(false, "Object reference is missing.")]
+        [TestCase(true, "Failed to find object at path 'MissingFace'.")]
+        public void InvalidFaceTrackingMeshReportsTheFullControllerPath(bool usePath, string reason) {
+            using (var fixture = new Build()) {
+                fixture.avatar.VisemeSkinnedMesh = fixture.Skin("Body");
+                var owner = new GameObject("FaceTrackingAddon");
+                owner.transform.SetParent(fixture.root.transform);
+                owner.AddComponent<VRCFury>().content = new FullController {
+                    faceTrackingMeshes = {
+                        new ObjectReference<SkinnedMeshRenderer> {
+                            useBone = false,
+                            useObj = !usePath,
+                            offset = usePath ? "MissingFace" : ""
+                        }
+                    }
+                };
+
+                var error = Assert.Throws<TargetInvocationException>(() => typeof(VRCFuryBuilder)
+                    .GetMethod("ApplyFuryConfigs", BindingFlags.Static | BindingFlags.NonPublic)
+                    .Invoke(null, new object[] { (VFGameObject)fixture.root, null, new VRCFuryBuilder.StepTimings() }));
+
+                Assert.That(error.InnerException.Message,
+                    Does.Contain("Full Controller on Avatar/FaceTrackingAddon"));
+                Assert.That(error.InnerException.Message, Does.Contain("Face Tracking mesh could not be resolved: " + reason));
+            }
+        }
+
         [Test]
         public void FullBuildKeepsFaceTrackingAndToggleCurvesThroughLinkingAndOptimization() {
             using (var fixture = new Build()) {

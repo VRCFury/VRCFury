@@ -254,16 +254,21 @@ namespace VF.Feature {
         }
 
 #if VRCSDK_HAS_FACE_TRACKING
-        private Dictionary<string, string> RegisterFaceTrackingSets() {
-            var rewrites = new Dictionary<string, string>();
-            var skins = (model.faceTrackingMeshes ?? new())
+        internal SkinnedMeshRenderer[] ResolveFaceTrackingMeshes() {
+            return (model.faceTrackingMeshes ?? new())
                 .Select(entry => {
                     try {
                         return entry.Resolve(avatar.gameObject, objectPaths, armatureCache);
                     } catch (Exception e) {
-                        throw new VRCFBuilderException("Face Tracking mesh could not be resolved: " + e.Message);
+                        throw new VRCFBuilderException(
+                            $"Face Tracking mesh could not be resolved: {e.Message}\nFull Controller on {featureBaseObject.GetDebugPath()}");
                     }
                 }).Distinct().ToArray();
+        }
+
+        private Dictionary<string, string> RegisterFaceTrackingSets() {
+            var rewrites = new Dictionary<string, string>();
+            var skins = ResolveFaceTrackingMeshes();
             faceTracking.RegisterFullControllerMeshes(skins);
             faceTracking.ConfigureRootSettings(
                 skins,
