@@ -45,8 +45,18 @@
         },
         {
             "name": "com.vrchat.base",
-            "expression": "3.11.0-beta.1",
-            "define": "VRCSDK_HAS_TMP_IMPORT"
+            "expression": "[3.11.0-beta.1,3.11.0-beta.2)",
+            "define": "VRCSDK_NEEDS_TMP_IMPORT_PROMPT_FIX"
+        },
+        {
+            "name": "com.vrchat.base",
+            "expression": "3.11.0-beta.2",
+            "define": "VRCSDK_HAS_FIXED_CONTACT_PERFORMANCE_FILTER"
+        },
+        {
+            "name": "com.vrchat.avatars",
+            "expression": "[3.11.0-beta.1,3.11.0-beta.2)",
+            "define": "VRCSDK_NEEDS_EXPRESSION_PARAMETER_INSPECTOR_FIX"
         },
         {
             "name": "com.vrchat.avatars",
@@ -105,8 +115,8 @@
         },
         {
             "name": "com.vrchat.base",
-            "expression": "3.11.0-beta.1",
-            "define": "VRCSDK_HAS_DEFERRED_CONTACT_REGISTRATION"
+            "expression": "[3.11.0-beta.1,3.11.0-beta.2)",
+            "define": "VRCSDK_NEEDS_PENDING_CONTACT_RECEIVER_FIX"
         },
         {
             "name": "com.vrchat.base",

@@ -1,7 +1,7 @@
 using NUnit.Framework;
 using UnityEngine;
-using VRC.SDK3.Dynamics.Contact;
 using VRC.SDK3.Dynamics.Contact.Components;
+using VRC.SDKBase.Validation.Performance;
 using VRC.SDKBase.Validation.Performance.Stats;
 
 namespace VF.Tests {
@@ -22,7 +22,7 @@ namespace VF.Tests {
                 child.AddComponent<VRCContactReceiver>();
 
                 var stats = new AvatarPerformanceStats(false);
-                new ContactPerformanceScanner().RunPerformanceScan(avatar, stats, _ => false);
+                AvatarPerformance.CalculatePerformanceStats(avatar.name, avatar, stats, false);
 
                 var completeCount = typeof(AvatarPerformanceStats).GetField("contactCompleteCount");
                 Assert.That(stats.contactCount, Is.EqualTo(completeCount == null ? 2 : 1));

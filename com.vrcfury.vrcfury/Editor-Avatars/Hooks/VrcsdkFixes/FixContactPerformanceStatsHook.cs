@@ -1,19 +1,17 @@
+#if !VRCSDK_HAS_FIXED_CONTACT_PERFORMANCE_FILTER
 using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
-using UnityEngine;
 using VF.Utils;
 using VRC.Dynamics;
 using VRC.SDK3.Dynamics.Contact;
-using VRC.SDK3.Dynamics.Contact.Components;
 
 namespace VF.Hooks.VrcsdkFixes {
     /**
-     * The SDK's contact scanner skips the EditorOnly filter used by the other component scanners.
-     * Apply it before counting contacts, and exclude unsaved emulator senders in Play Mode.
+     * Apply the EditorOnly filter on SDKs whose contact scanner skips it.
      *
      * https://feedback.vrchat.com/sdk-bug-reports/p/sdk-3110-beta1-performance-rank-improperly-includes-editoronly-dontsaveinbuild-c
      */
@@ -55,11 +53,9 @@ namespace VF.Hooks.VrcsdkFixes {
         }
 
         private static int FilterAndCountContacts<T>(List<T> contacts) where T : UnityEngine.Component {
-            var playing = Application.isPlaying;
-            contacts.RemoveAll(contact => contact == null
-                || PerformanceScanner.IsEditorOnly(contact)
-                || (playing && contact is VRCContactSender && (contact.hideFlags & HideFlags.DontSaveInBuild) != 0));
+            contacts.RemoveAll(contact => contact == null || PerformanceScanner.IsEditorOnly(contact));
             return contacts.Count;
         }
     }
 }
+#endif

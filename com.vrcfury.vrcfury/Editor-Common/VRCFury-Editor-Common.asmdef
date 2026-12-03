@@ -29,6 +29,11 @@
   "versionDefines": [
     {
       "name": "com.vrchat.base",
+      "expression": "3.11.0-beta.2",
+      "define": "VRCSDK_HAS_CONTROL_PANEL_IN_PLAY_MODE"
+    },
+    {
+      "name": "com.vrchat.base",
       "expression": "3.10.0",
       "define": "VRCSDK_HAS_CONTACT_CONTENT_TYPES"
     },

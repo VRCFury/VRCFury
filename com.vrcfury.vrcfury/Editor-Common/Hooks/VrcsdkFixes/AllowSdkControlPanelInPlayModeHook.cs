@@ -1,3 +1,4 @@
+#if !VRCSDK_HAS_CONTROL_PANEL_IN_PLAY_MODE
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -114,3 +115,4 @@ namespace VF.Hooks.VrcsdkFixes {
         }
     }
 }
+#endif

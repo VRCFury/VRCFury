@@ -1,4 +1,4 @@
-#if VRCSDK_HAS_TMP_IMPORT
+#if VRCSDK_NEEDS_TMP_IMPORT_PROMPT_FIX
 using VF.Utils;
 
 namespace VF.Hooks.VrcsdkFixes {
