@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
-using VF.Hooks.UnityFixes;
 
 namespace VF.Utils {
     internal static class MaterialExtensions {
@@ -19,52 +18,38 @@ namespace VF.Utils {
             value = 0;
             if (!mat.HasPropertyFast(propertyName)) return false;
 
-            using (SuppressMaterialPropertyDrawersHook.Suppress()) {
-                value = mat.GetFloat(propertyName);
-            }
+            value = mat.GetFloat(propertyName);
             return true;
         }
 
         public static void SetFloatFast(this Material mat, string propertyName, float value) {
             if (!mat.HasPropertyFast(propertyName)) return;
-            using (SuppressMaterialPropertyDrawersHook.Suppress()) {
-                mat.SetFloat(propertyName, value);
-            }
+            mat.SetFloat(propertyName, value);
         }
 
         public static void SetColorFast(this Material mat, string propertyName, Color value) {
             if (!mat.HasPropertyFast(propertyName)) return;
-            using (SuppressMaterialPropertyDrawersHook.Suppress()) {
-                mat.SetColor(propertyName, value);
-            }
+            mat.SetColor(propertyName, value);
         }
 
         public static void SetVectorFast(this Material mat, string propertyName, Vector4 value) {
             if (!mat.HasPropertyFast(propertyName)) return;
-            using (SuppressMaterialPropertyDrawersHook.Suppress()) {
-                mat.SetVector(propertyName, value);
-            }
+            mat.SetVector(propertyName, value);
         }
 
         public static void SetTextureFast(this Material mat, string propertyName, Texture value) {
             if (!mat.HasPropertyFast(propertyName)) return;
-            using (SuppressMaterialPropertyDrawersHook.Suppress()) {
-                mat.SetTexture(propertyName, value);
-            }
+            mat.SetTexture(propertyName, value);
         }
 
         public static void SetTextureScaleFast(this Material mat, string propertyName, Vector2 value) {
             if (!mat.HasPropertyFast(propertyName)) return;
-            using (SuppressMaterialPropertyDrawersHook.Suppress()) {
-                mat.SetTextureScale(propertyName, value);
-            }
+            mat.SetTextureScale(propertyName, value);
         }
 
         public static void SetTextureOffsetFast(this Material mat, string propertyName, Vector2 value) {
             if (!mat.HasPropertyFast(propertyName)) return;
-            using (SuppressMaterialPropertyDrawersHook.Suppress()) {
-                mat.SetTextureOffset(propertyName, value);
-            }
+            mat.SetTextureOffset(propertyName, value);
         }
 
         public static Material ApplyProperty(this Material mat, string propName, float val, string reason) {
@@ -136,9 +121,7 @@ namespace VF.Utils {
             value = Color.clear;
             if (!mat.HasPropertyFast(propertyName)) return false;
 
-            using (SuppressMaterialPropertyDrawersHook.Suppress()) {
-                value = mat.GetColor(propertyName);
-            }
+            value = mat.GetColor(propertyName);
             return true;
         }
 
@@ -146,9 +129,7 @@ namespace VF.Utils {
             value = Vector4.zero;
             if (!mat.HasPropertyFast(propertyName)) return false;
 
-            using (SuppressMaterialPropertyDrawersHook.Suppress()) {
-                value = mat.GetVector(propertyName);
-            }
+            value = mat.GetVector(propertyName);
             return true;
         }
 
@@ -156,9 +137,7 @@ namespace VF.Utils {
             value = null;
             if (!mat.HasPropertyFast(propertyName)) return false;
             try {
-                using (SuppressMaterialPropertyDrawersHook.Suppress()) {
-                    value = mat.GetTexture(propertyName);
-                }
+                value = mat.GetTexture(propertyName);
             } catch (UnityException) {
                 return false;
             }
@@ -209,16 +188,12 @@ namespace VF.Utils {
 
         public static Vector2 GetTextureScaleFast(this Material mat, string propertyName) {
             if (!mat.HasPropertyFast(propertyName)) return Vector2.one;
-            using (SuppressMaterialPropertyDrawersHook.Suppress()) {
-                return mat.GetTextureScale(propertyName);
-            }
+            return mat.GetTextureScale(propertyName);
         }
 
         public static Vector2 GetTextureOffsetFast(this Material mat, string propertyName) {
             if (!mat.HasPropertyFast(propertyName)) return Vector2.zero;
-            using (SuppressMaterialPropertyDrawersHook.Suppress()) {
-                return mat.GetTextureOffset(propertyName);
-            }
+            return mat.GetTextureOffset(propertyName);
         }
 
     }

@@ -4,7 +4,6 @@ using JetBrains.Annotations;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Animations;
-using VF.Hooks.UnityFixes;
 
 namespace VF.Utils {
     internal readonly struct VFBinding : IEquatable<VFBinding> {
@@ -179,12 +178,8 @@ namespace VF.Utils {
                 return false;
             }
 
-            // Material property bindings internally delegate into Material.GetFloat, which may apply material
-            // property drawers. Suppress that path here so AnimationUtility.GetFloatValue stays fast.
             try {
-                using (SuppressMaterialPropertyDrawersHook.Suppress()) {
-                    return AnimationUtility.GetFloatValue((GameObject)animatorObject, ToEditorCurveBinding(animatorObject), out data);
-                }
+                return AnimationUtility.GetFloatValue((GameObject)animatorObject, ToEditorCurveBinding(animatorObject), out data);
             } catch (Exception) {
                 // Unity throws a `UnityException: Invalid type` if you request an object that is actually a float or vice versa.
                 data = 0;

@@ -419,7 +419,7 @@ namespace VF.Builder.Haptics.Patcher {
          */
         private static void CreateShaderAssets(List<PatchResult> pending) {
             foreach (var patch in pending) {
-                var shader = ShaderUtil.CreateShaderAsset(patch.contents, compileInitialShaderVariants: true);
+                var shader = ShaderUtil.CreateShaderAsset(patch.contents, compileInitialShaderVariants: false);
                 BinaryContainer container = null;
                 try {
                     ValidatePatchedShader(patch, shader);
