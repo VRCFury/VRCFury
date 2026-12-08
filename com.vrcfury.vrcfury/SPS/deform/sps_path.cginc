@@ -332,10 +332,8 @@ bool sps_try_get_path(out SpsDeformPathInfo path) {
 
     SpsSocketCandidate sockets[SPS_CONTACT_COUNT + 4];
     [fastopt]
-    for (uint contactIndex = 0; contactIndex < SPS_CONTACT_COUNT; contactIndex++) {
-        // Store guides first, then self and other entrances, followed by lights.
-        uint slot = contactIndex < 2 * VRC_CONTACT_MAX_TARGETS
-            ? VRC_CONTACT_MAX_TARGETS + contactIndex : contactIndex - 2 * VRC_CONTACT_MAX_TARGETS;
+    for (uint slot = 0; slot < SPS_CONTACT_COUNT; slot++) {
+        uint contactIndex = (slot + 2 * VRC_CONTACT_MAX_TARGETS) % SPS_CONTACT_COUNT;
         sockets[slot] = sps_read_contact(contactIndex);
     }
     [fastopt]
