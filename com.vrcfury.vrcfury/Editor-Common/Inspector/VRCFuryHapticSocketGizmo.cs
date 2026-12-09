@@ -341,7 +341,7 @@ namespace VF.Inspector {
             if (EditorGUI.EndChangeCheck()) {
                 Undo.RecordObject(socket, "Move SPS Legacy Light Offset");
                 socket.legacyOffsetLocal = socketTransformWorld.InverseTransformPoint(newOffsetWorld);
-                EditorUtility.SetDirty(socket);
+                socket.Dirty();
             }
         }
 

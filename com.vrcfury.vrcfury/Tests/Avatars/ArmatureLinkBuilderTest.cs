@@ -2,6 +2,7 @@ namespace VF.Tests {
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using System.Reflection;
     using NUnit.Framework;
     using UnityEditor;
     using UnityEditor.UIElements;
@@ -17,6 +18,57 @@ namespace VF.Tests {
     using Object = UnityEngine.Object;
 
     internal class ArmatureLinkBuilderTest : ObjectReferenceTestBase {
+        [Test]
+        public void LinkFromAndAutomaticSettingsApplyTogether() {
+            var root = new GameObject("Avatar");
+            var panelOwner = ScriptableObject.CreateInstance<PanelSettings>();
+            IPanel panel = null;
+            VRCFury component = null;
+            try {
+                var prop = new GameObject("Prop");
+                prop.transform.SetParent(root.transform);
+                var clothing = new GameObject("Clothing bone");
+                clothing.transform.SetParent(root.transform);
+                root.AddComponent<SkinnedMeshRenderer>().rootBone = clothing.transform;
+                component = root.AddComponent<VRCFury>();
+
+                using var serialized = new SerializedObject(component);
+                var content = serialized.FindProperty(nameof(VRCFury.content));
+                content.managedReferenceValue = new ArmatureLink { skinRewriteScalingFactor = 9 };
+                ArmatureLinkBuilder.SetLinkFrom(content, clothing);
+                Assert.That(serialized.ApplyModifiedPropertiesWithoutUndo(), Is.True);
+                var link = (ArmatureLink)component.content;
+                Assert.That(link.propBone, Is.SameAs(clothing));
+                Assert.That(link.recursive && link.alignPosition && link.alignRotation && link.alignScale, Is.True);
+                Assert.That(link.skinRewriteScalingFactor, Is.EqualTo(1));
+
+                content.FindPropertyRelative(nameof(ArmatureLink.skinRewriteScalingFactor)).floatValue = 9;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                var gui = ArmatureLinkBuilder.Editor(content, link, null);
+                var panelType = typeof(VisualElement).Assembly.GetType("UnityEngine.UIElements.Panel");
+                panel = (IPanel)panelType.GetMethod("CreateEditorPanel", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
+                    .Invoke(null, new object[] { panelOwner });
+                panel.visualTree.Add(gui);
+                Undo.IncrementCurrentGroup();
+                gui.Q<ObjectField>("LinkFrom").value = prop;
+                link = (ArmatureLink)component.content;
+                Assert.That(link.propBone, Is.SameAs(prop));
+                Assert.That(link.recursive || link.alignPosition || link.alignRotation || link.alignScale, Is.False);
+                Assert.That(link.skinRewriteScalingFactor, Is.EqualTo(1));
+
+                Undo.FlushUndoRecordObjects();
+                Undo.PerformUndo();
+                link = (ArmatureLink)component.content;
+                Assert.That(link.propBone, Is.SameAs(clothing));
+                Assert.That(link.skinRewriteScalingFactor, Is.EqualTo(9));
+            } finally {
+                (panel as IDisposable)?.Dispose();
+                if (component != null) Undo.ClearUndo(component);
+                Object.DestroyImmediate(panelOwner);
+                Object.DestroyImmediate(root);
+            }
+        }
+
         [TestCase(false, false)]
         [TestCase(true, false)]
         [TestCase(false, true)]

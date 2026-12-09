@@ -47,21 +47,21 @@ namespace VF.Feature {
             Action UpdateVisibleSettings = null;
             
             var propBoneProp = prop.FindPropertyRelative("propBone");
-            var lastPropBone = propBoneProp.objectReferenceValue as GameObject;
+            var propBoneField = new ObjectField { objectType = typeof(GameObject), name = "LinkFrom" };
+            propBoneField.SetValueWithoutNotify(propBoneProp.objectReferenceValue);
+            propBoneField.RegisterValueChangedCallback(evt => {
+                SetLinkFrom(prop, evt.newValue as GameObject);
+                prop.serializedObject.ApplyModifiedProperties();
+                UpdateVisibleSettings();
+            });
+            propBoneField.TrackProperty(propBoneProp, p => propBoneField.SetValueWithoutNotify(p.objectReferenceValue));
             container.Add(VRCFuryEditorUtils.Prop(
-                propBoneProp,
+                null,
                 label: "Link From (Prop / Clothing)",
                 tooltip: "For clothing, this should be the Hips bone in the clothing's Armature (or the 'main' bone if it doesn't have Hips).\n" +
-                         "For non-clothing objects (things that you just want to re-parent), this should be the object you want moved."
+                         "For non-clothing objects (things that you just want to re-parent), this should be the object you want moved.",
+                fieldOverride: propBoneField
             ).MarginBottom(10));
-            container.Add(VRCFuryEditorUtils.OnChange(propBoneProp, () => {
-                var newValue = propBoneProp.objectReferenceValue as GameObject;
-                if (lastPropBone != newValue) {
-                    UpdateOnLinkFromChange(model, lastPropBone, newValue);
-                    prop.serializedObject.Update();
-                    lastPropBone = newValue;
-                }
-            }));
 
             container.Add(VRCFuryEditorUtils.WrappedLabel("Link To:"));
             var linkToList = prop.FindPropertyRelative("linkTo");
@@ -295,16 +295,23 @@ namespace VF.Feature {
             return componentObject;
         }
 
-        public static void UpdateOnLinkFromChange(ArmatureLink model, [CanBeNull] VFGameObject before, [CanBeNull] VFGameObject after) {
-            if (after == null) return;
-            var skinAfter = ArmatureLink.HasExternalSkinBoneReference(after);
-            if (before == null || ArmatureLink.HasExternalSkinBoneReference(before) != skinAfter) {
-                model.alignPosition = model.alignRotation = model.alignScale = skinAfter;
-                model.recursive = skinAfter;
-                model.autoScaleFactor = true;
-                model.scalingFactorPowersOf10Only = true;
-                model.skinRewriteScalingFactor = 1;
-            }
+        internal static void SetLinkFrom(SerializedProperty link, GameObject target) {
+            var propBone = link.FindPropertyRelative(nameof(ArmatureLink.propBone));
+            var previous = propBone.objectReferenceValue as GameObject;
+            if (previous == target) return;
+            propBone.objectReferenceValue = target;
+            if (target == null) return;
+
+            var hasSkin = ArmatureLink.HasExternalSkinBoneReference(target.transform);
+            if (previous != null && ArmatureLink.HasExternalSkinBoneReference(previous.transform) == hasSkin) return;
+
+            link.FindPropertyRelative(nameof(ArmatureLink.alignPosition)).boolValue = hasSkin;
+            link.FindPropertyRelative(nameof(ArmatureLink.alignRotation)).boolValue = hasSkin;
+            link.FindPropertyRelative(nameof(ArmatureLink.alignScale)).boolValue = hasSkin;
+            link.FindPropertyRelative(nameof(ArmatureLink.recursive)).boolValue = hasSkin;
+            link.FindPropertyRelative(nameof(ArmatureLink.autoScaleFactor)).boolValue = true;
+            link.FindPropertyRelative(nameof(ArmatureLink.scalingFactorPowersOf10Only)).boolValue = true;
+            link.FindPropertyRelative(nameof(ArmatureLink.skinRewriteScalingFactor)).floatValue = 1;
         }
     }
 }

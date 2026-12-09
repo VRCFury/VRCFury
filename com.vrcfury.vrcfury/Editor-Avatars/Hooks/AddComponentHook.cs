@@ -116,14 +116,13 @@ namespace VF.Hooks {
                             if (obj == null) continue;
                             var modelInst = Activator.CreateInstance(menuItem.modelType) as FeatureModel;
                             if (modelInst == null) continue;
-                            if (modelInst is ArmatureLink al) {
-                                al.propBone = ArmatureLinkBuilder.GuessLinkFrom(obj);
-                                ArmatureLinkBuilder.UpdateOnLinkFromChange(al, null, al.propBone);
-                            }
-
                             var c = Undo.AddComponent<VRCFury>(obj);
                             using var so = new SerializedObject(c);
-                            so.FindProperty("content").managedReferenceValue = modelInst;
+                            var content = so.FindProperty("content");
+                            content.managedReferenceValue = modelInst;
+                            if (modelInst is ArmatureLink) {
+                                ArmatureLinkBuilder.SetLinkFrom(content, ArmatureLinkBuilder.GuessLinkFrom(obj));
+                            }
                             so.ApplyModifiedPropertiesWithoutUndo();
                         }
                     },
