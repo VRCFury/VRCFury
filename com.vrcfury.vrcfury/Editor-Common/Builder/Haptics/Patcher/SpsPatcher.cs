@@ -443,16 +443,20 @@ namespace VF.Builder.Haptics.Patcher {
             foreach (var folder in AssetDatabase.GetSubFolders(tmpDir)) {
                 var name = Path.GetFileName(folder);
                 if (name == ShaderCacheDirectory) continue;
-                if (name == "SPS" || name.StartsWith("SPS-", StringComparison.Ordinal)) {
+                if (IsShaderCacheDirectory(name)) {
                     VRCFuryAssetDatabase.Delete(folder);
                 }
             }
         }
 
+        private static bool IsShaderCacheDirectory(string name) {
+            return name == "SPS" || name.StartsWith("SPS-", StringComparison.Ordinal);
+        }
+
         private sealed class ShaderCacheSaveProcessor : AssetModificationProcessor {
             /**
-             * Cache entries are written in full when created. Unity can mark a loaded native Shader
-             * dirty after importing it. Saving it again reimports it and restarts the cycle.
+             * Cache entries are written in full when created. Unity can mark them dirty each time
+             * it resolves shader fallbacks. Skip old caches too, since they remain until the next build.
              */
             private static string[] OnWillSaveAssets(string[] paths) {
                 return paths.Where(path => !IsShaderCacheAsset(path)).ToArray();
@@ -460,8 +464,13 @@ namespace VF.Builder.Haptics.Patcher {
         }
 
         private static bool IsShaderCacheAsset(string path) {
-            return path.StartsWith(ShaderCacheFolder, StringComparison.Ordinal)
-                && path.EndsWith(".asset", StringComparison.Ordinal);
+            const string prefix = TmpFilePackage.TmpDirPath + "/";
+            if (!path.StartsWith(prefix, StringComparison.Ordinal) || !path.EndsWith(".asset", StringComparison.Ordinal)) {
+                return false;
+            }
+
+            var folderEnd = path.IndexOf('/', prefix.Length);
+            return folderEnd >= 0 && IsShaderCacheDirectory(path.Substring(prefix.Length, folderEnd - prefix.Length));
         }
 
         /**
