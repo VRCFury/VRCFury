@@ -33,7 +33,7 @@ namespace VF.Builder.Haptics.Patcher {
 
         internal const string ShaderNamePrefix = "Hidden/SPSPatched/";
         internal const string LockedShaderNamePrefix = "Hidden/Locked/SPSPatched/";
-        private const string HashBuster = "79";
+        private const string HashBuster = "80";
         internal const string ShaderCacheDirectory = "SPS-" + HashBuster;
         internal const string ShaderCacheFolder = TmpFilePackage.TmpDirPath + "/" + ShaderCacheDirectory + "/";
         // Leave fallback selection to Unity until SPS needs to rewrite a fallback pass.

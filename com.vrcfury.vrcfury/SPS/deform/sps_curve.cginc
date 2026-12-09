@@ -121,11 +121,14 @@ inline void sps_deform_walk_chain(
             remainingDistance = 0;
             break;
         }
+        bool isRing = sps_path_hole_weights[sampleIndex] < 0;
         // Once the vertex is sampled, finish measuring its enclosed span to locate the exit taper.
+        // Let intermediate holes reach the loop increment normally. The RX 550 driver can
+        // increment sampleIndex on a nested continue and then run the ring check in the same iteration.
         if (measureToRing && remainingDistance < 0) {
             float distanceToNode = -remainingDistance;
-            if (distanceToNode <= distanceFromJoin) {
-                if (sps_path_hole_weights[sampleIndex] >= 0) continue;
+            bool inReopeningHalf = distanceToNode <= distanceFromJoin;
+            if (inReopeningHalf && isRing) {
                 // Measure the reopening profile backward from the ring.
                 bool instantOpening = sps_instant_taper(
                     sps_path_flags[sampleIndex],
@@ -139,10 +142,11 @@ inline void sps_deform_walk_chain(
                 vertex = pathSample;
                 if (instantOpening) vertex = frame;
             }
-            remainingDistance = 0;
-            break;
-        }
-        if (sps_path_hole_weights[sampleIndex] < 0) {
+            if (!inReopeningHalf || isRing) {
+                remainingDistance = 0;
+                break;
+            }
+        } else if (isRing) {
             if (measureToRing) vertex = frame;
             inHole = false;
         } else if (!inHole) {
