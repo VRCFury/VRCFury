@@ -199,6 +199,7 @@ namespace VF.Inspector {
         public static void DrawGizmo(VFGameObject owner, VRCFurySocketGizmo.SocketGizmoData data) {
             var socket = owner.GetComponent<VRCFuryHapticSocket>();
             var drawCross = owner.IsSelected() && !Tools.hidden && socket != null
+                && !PrefabUtility.IsPartOfPrefabInstance(socket)
                 && (socket.plugEntryRadiusActions.Count > 0 || socket.depthActions2.Any(action =>
                     action.units != VRCFuryHapticSocket.DepthActionUnits.Plugs));
             var guidedPathStops = (data.guidedPathStops ?? new List<VRCFurySocketGizmo.GuidedPathStopData>())

@@ -14,6 +14,38 @@ namespace VF.Tests {
 
     internal class DepthActionSliderTest : InspectorTestBase {
         [Test]
+        public void SceneHandlesRespectDisabledInspector([Values] bool radius) {
+            var obj = new GameObject("Socket");
+            try {
+                var socket = obj.AddComponent<VRCFuryHapticSocket>();
+                socket.depthActions2.Add(new VRCFuryHapticSocket.DepthActionNew());
+                socket.plugEntryRadiusActions.Add(new VRCFuryHapticSocket.PlugEntryRadiusAction());
+                using var serialized = new SerializedObject(socket);
+                using var actions = serialized.FindProperty(radius ? "plugEntryRadiusActions" : "depthActions2");
+                using var action = actions.GetArrayElementAtIndex(0);
+                using var range = action.FindPropertyRelative("range");
+                var original = range.vector2Value;
+                var control = new DepthActionSlider(range, VRCFuryHapticSocket.DepthActionUnits.Local, radius);
+                var inspector = new VisualElement();
+                inspector.Add(control);
+
+                float DragMaximum(Vector3 center, Quaternion rotation, float value, bool minimum) {
+                    return minimum ? value : value + 0.25f;
+                }
+
+                inspector.SetEnabled(false);
+                control.EditRangeVisually(DragMaximum);
+                Assert.That(range.vector2Value, Is.EqualTo(original));
+
+                inspector.SetEnabled(true);
+                control.EditRangeVisually(DragMaximum);
+                Assert.That(range.vector2Value, Is.EqualTo(original + new Vector2(0, 0.25f)));
+            } finally {
+                Object.DestroyImmediate(obj);
+            }
+        }
+
+        [Test]
         public void AnimationMeterLabelsRefreshFromEditorChangesInsteadOfPolling() {
             var panelOwner = ScriptableObject.CreateInstance<Fields>();
             var parent = new GameObject("Scale parent");

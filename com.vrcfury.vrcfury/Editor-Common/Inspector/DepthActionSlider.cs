@@ -204,6 +204,7 @@ namespace VF.Inspector {
         }
 
         internal void EditRangeVisually(Func<Vector3, Quaternion, float, bool, float> draw) {
+            if (!enabledInHierarchy) return;
             if (singleValue) {
                 for (VisualElement element = this; element != null; element = element.parent) {
                     if (element.resolvedStyle.display == DisplayStyle.None) return;
