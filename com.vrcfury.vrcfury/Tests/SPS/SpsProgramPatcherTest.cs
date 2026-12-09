@@ -45,6 +45,17 @@ VertexOutput vert(AppData input) {
         Assert.That(patched, Does.Contain("#pragma multi_compile _ _SHADOWS_SOFT"));
     }
 
+    [TestCase("TPS_Penetrator")]
+    [TestCase("RALIV_PENETRATION")]
+    public void DisablesIndentedLegacyDefinitionsAndPreservesKeywordTests(string keyword) {
+        var definition = "\t#define\t " + keyword + " 1\n";
+        var checks = "#ifdef " + keyword + "\n#endif\n#define " + keyword + "_EXTRA 1\n";
+        Assert.That(
+            SpsProgramPatcher.DisableLegacyDeformation(definition + checks),
+            Is.EqualTo("#undef " + keyword + "\n" + checks)
+        );
+    }
+
     [TestCase("PenetratorReshape")]
     [TestCase("applyRalivDynamicPenetrationSystem")]
     [TestCase("ApplyTPSPenetrator")]

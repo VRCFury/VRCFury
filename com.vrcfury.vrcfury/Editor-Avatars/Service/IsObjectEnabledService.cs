@@ -48,14 +48,14 @@ namespace VF.Service {
 
             var animatedActiveObjects = new HashSet<VFGameObject>();
             var animatedOnObjects = new HashSet<VFGameObject>();
+            var activeCurves = new List<(VFClip clip, VFGameObject target, AnimationCurve curve)>();
             foreach (var clip in allClipsService.GetAllClips()) {
-                foreach (var pair in clip.GetFloatCurves()) {
-                    var binding = pair.Item1;
-                    var curve = pair.Item2;
-                    if (binding.type != typeof(GameObject)) continue;
-                    if (binding.propertyName != "m_IsActive") continue;
+                foreach (var (binding, curve) in clip.GetFloatCurves(
+                    b => b.type == typeof(GameObject) && b.propertyName == "m_IsActive"
+                )) {
                     var animatedObject = binding.target;
                     if (animatedObject == null) continue;
+                    activeCurves.Add((clip, animatedObject, curve));
                     animatedActiveObjects.Add(animatedObject);
                     if (curve.keys.Any(key => key.value > 0)) {
                         animatedOnObjects.Add(animatedObject);
@@ -114,29 +114,20 @@ namespace VF.Service {
                 );
             }
 
-            var byObject = selfEnabled.ToDictionary(pair => pair.Key, pair => pair.Value);
-            foreach (var clip in allClipsService.GetAllClips()) {
-                foreach (var pair in clip.GetFloatCurves()) {
-                    var binding = pair.Item1;
-                    var curve = pair.Item2;
-                    if (binding.type != typeof(GameObject)) continue;
-                    if (binding.propertyName != "m_IsActive") continue;
-                    var animatedObject = binding.target;
-                    if (animatedObject == null) continue;
-                    if (!byObject.TryGetValue(animatedObject, out var enabled)) continue;
+            foreach (var (clip, animatedObject, curve) in activeCurves) {
+                if (!selfEnabled.TryGetValue(animatedObject, out var enabled)) continue;
 
-                    // Store changes from the initial state, so a zero-weight animation means
-                    // "unchanged" even after AAP weight protection adds its zero setter.
-                    // In particular, an inactive PhysBone reset must not disable an initially-on object.
-                    var delta = curve.Clone();
-                    if (animatedObject.active) {
-                        delta.MutateKeys(key => {
-                            key.value -= 1;
-                            return key;
-                        });
-                    }
-                    clip.SetAap(enabled.name, delta);
+                // Store changes from the initial state, so a zero-weight animation means
+                // "unchanged" even after AAP weight protection adds its zero setter.
+                // In particular, an inactive PhysBone reset must not disable an initially-on object.
+                var delta = curve.Clone();
+                if (animatedObject.active) {
+                    delta.MutateKeys(key => {
+                        key.value -= 1;
+                        return key;
+                    });
                 }
+                clip.SetAap(enabled.name, delta);
             }
 
             if (rewrites.Count > 0) {

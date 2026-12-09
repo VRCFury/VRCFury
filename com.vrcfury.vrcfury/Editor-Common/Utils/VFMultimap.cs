@@ -14,6 +14,8 @@ namespace VF.Utils {
             return data.TryGetValue(key, out var list) ? list : new CollectionType();
         }
 
+        public bool TryGetValue(KeyType key, out CollectionType values) => data.TryGetValue(key, out values);
+
         public void Put(KeyType key, ValueType value) {
             if (data.TryGetValue(key, out var list)) {
                 list.Add(value);

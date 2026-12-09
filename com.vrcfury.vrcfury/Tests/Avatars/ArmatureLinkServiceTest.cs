@@ -222,7 +222,9 @@ namespace VF.Tests {
                 var second = Child("Second", branch.transform);
                 second.AddComponent<BoxCollider>();
                 var unused = Child("Unused", shared.transform);
-                var reasons = ArmatureLinkService.GetUsageReasons(avatar);
+                var reasons = new VFMultimapSet<VFGameObject, string>();
+                var used = ArmatureLinkService.GetUsedObjects(avatar, reasons);
+                Assert.That(ArmatureLinkService.GetUsedObjects(avatar), Is.EquivalentTo(used));
                 foreach (var obj in new[] { avatar, shared, branch }) {
                     Assert.That(reasons.Get(obj), Does.Contain("A child object is used"));
                 }
@@ -252,7 +254,8 @@ namespace VF.Tests {
                 skin.bones = new[] { first.transform, second.transform, first.transform };
                 foreach (var name in new[] { "Group", "Moved" }) {
                     parent.name = name;
-                    var reasons = ArmatureLinkService.GetUsageReasons(root);
+                    var reasons = new VFMultimapSet<VFGameObject, string>();
+                    ArmatureLinkService.GetUsedObjects(root, reasons);
                     Assert.That(reasons.Get(first), Does.Contain("m_Bones.Array.data[0] in SkinnedMeshRenderer on " + name));
                     Assert.That(reasons.Get(first), Does.Contain("m_Bones.Array.data[2] in SkinnedMeshRenderer on " + name));
                     Assert.That(reasons.Get(second), Does.Contain("m_Bones.Array.data[1] in SkinnedMeshRenderer on " + name));

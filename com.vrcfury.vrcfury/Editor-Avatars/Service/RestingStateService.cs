@@ -64,17 +64,23 @@ namespace VF.Service {
 
         [FeatureBuilderAction(FeatureOrder.ApplyImplicitRestingStates)]
         public void ApplyImplicitRestingStates() {
+            var skipFields = new Dictionary<FieldInfo, bool>();
+            bool ShouldSkip(FieldInfo field) {
+                if (field == null) return false;
+                if (skipFields.TryGetValue(field, out var skip)) return skip;
+                return skipFields[field] = field.IsDefined(typeof(DoNotApplyRestingStateAttribute), false);
+            }
             foreach (var component in avatarObject.GetComponentsInSelfAndChildren<VRCFuryComponent>()) {
                 var path = component.owner().GetPath(avatarObject, true);
                 var owner = $"{component.GetType().Name} on {path}";
                 try {
                     UnitySerializationUtils.Iterate(component, visit => {
-                        if (visit.field?.GetCustomAttribute<DoNotApplyRestingStateAttribute>() != null) {
+                        if (ShouldSkip(visit.field)) {
                             return UnitySerializationUtils.IterateResult.Skip;
                         }
                         if (visit.value is State action) {
                             var built = actionClipService.BuildOff(action);
-                            ApplyClipToRestingState(built, owner: $"{component.GetType().Name} on {path}");
+                            ApplyClipToRestingState(built, owner: owner);
                         }
                         if (visit.value is FullController fc) {
                             if (!string.IsNullOrWhiteSpace(fc.toggleParam)) {

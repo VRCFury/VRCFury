@@ -33,6 +33,7 @@ namespace VF.Service {
             layersToRemove.Clear();
             // All playable layers share the same root and the hierarchy stays put during cleanup.
             var bindingPaths = new Dictionary<VFGameObject, string>();
+            var isValid = validateBindingsService.ForUnchangingHierarchy(avatarObject);
             foreach (var c in controllers.GetAllUsedControllers()) {
                 var removedBindings = new List<string>();
 
@@ -45,13 +46,13 @@ namespace VF.Service {
                     } else {
                         // Rip out all impossible bindings
                         var clipName = clip.name;
-                        clip.Rewrite(AnimationRewriter.RewriteBinding(binding => {
-                            if (!validateBindingsService.IsValid(binding, avatarObject)) {
+                        clip.Rewrite(AnimationRewriter.RewriteBinding(
+                            binding => {
                                 removedBindings.Add($"{binding.PrettyString()} from {clipName}");
                                 return null;
-                            }
-                            return binding;
-                        }));
+                            },
+                            binding => !isValid(binding)
+                        ));
                     }
                 }
 
@@ -64,7 +65,7 @@ namespace VF.Service {
                 // Delete empty layers
                 foreach (var (layer, i) in c.GetLayers().Select((l,i) => (l,i))) {
                     var hasNonEmptyClip = new AnimatorIterator.Clips().From(layer)
-                        .Any(clip => validateBindingsService.HasValidBinding(clip, avatarObject));
+                        .Any(clip => clip.GetAllBindings().Any(isValid));
                     var hasBehaviour = layer.HasBehaviours();
 
                     if (!hasNonEmptyClip && !hasBehaviour) {

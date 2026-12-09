@@ -61,7 +61,7 @@ namespace VF.Builder.Haptics {
                     vertices.Add(point);
                     return remap[index];
                 }
-                var mesh = renderer.GetMesh();
+                var mesh = renderer.GetMeshForReading();
                 bool Included(int index) => mask.GetOrDefault(index, 1) >= PlugMaskGenerator.MinimumRadiusWeight;
                 for (var submesh = 0; submesh < mesh.subMeshCount; submesh++) {
                     if (mesh.GetTopology(submesh) != MeshTopology.Triangles) continue;

@@ -80,7 +80,7 @@ namespace VF.Builder.Haptics {
 
         private static long GetVertsWeightedToBone(Renderer r, IImmutableSet<VFGameObject> children) {
             if (!(r is SkinnedMeshRenderer skin)) return 0;
-            var mesh = skin.GetMesh();
+            var mesh = skin.GetMeshForReading();
             if (mesh == null) return 0;
             var bones = skin.bones;
             bool[] included = null;

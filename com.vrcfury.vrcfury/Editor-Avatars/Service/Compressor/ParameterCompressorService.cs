@@ -46,7 +46,7 @@ namespace VF.Service.Compressor {
 
             var decision = decisionWithInfo.decision;
             if (!decision.compress.Any()) {
-                saveAssetsService.Run(Enumerable.Empty<VFAvatarController>());
+                saveAssetsService.SaveCompressionChanges();
                 return;
             }
 
@@ -68,7 +68,7 @@ namespace VF.Service.Compressor {
             actionController.UpgradeWrongParamTypes();
             expressionParams.Dirty();
             ReportCompression(decisionWithInfo, originalCost, newCost);
-            saveAssetsService.Run(new[] { actionController });
+            saveAssetsService.SaveCompressionChanges(actionController);
         }
 
         private void ReportCompression(ParameterCompressorSolverOutput decisionWithInfo, int originalCost, int newCost) {

@@ -74,7 +74,7 @@ namespace VF.Builder.Haptics {
         }
 
         public void RestoreBakedComponents() {
-            foreach (var obj in context.root.GetSelfAndAllChildren()) {
+            foreach (var obj in context.GetLegacyParents()) {
                 foreach (var name in new[] { "OGB_Baked_Orf", "BakedOGBOrifice", "BakedHapticSocket", "BakedSpsSocket" }) {
                     var baked = obj.Find(name);
                     if (!baked) continue;
@@ -92,7 +92,7 @@ namespace VF.Builder.Haptics {
         }
 
         public void RestoreMarkers() {
-            foreach (var obj in context.root.GetSelfAndAllChildren()) {
+            foreach (var obj in context.GetLegacyParents()) {
                 void Marker(string name, VRCFuryHapticSocket.AddLight type) {
                     var marker = obj.Find(name);
                     if (!marker) return;

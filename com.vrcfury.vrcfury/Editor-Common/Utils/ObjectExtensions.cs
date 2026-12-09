@@ -38,9 +38,8 @@ namespace VF.Utils {
 
         public static void MarkClonedFrom(this Object to, Object from) {
             if (from == null || to == null || from == to) return;
-            var originalWorkLog = workLog.Get(from);
-            if (originalWorkLog.Count > 0) {
-                foreach (var item in workLog.Get(from)) {
+            if (workLog.TryGetValue(from, out var originalWorkLog) && originalWorkLog.Count > 0) {
+                foreach (var item in originalWorkLog) {
                     workLog.Put(to, item);
                 }
             } else {
@@ -70,7 +69,7 @@ namespace VF.Utils {
 
         public static string GetPathAndName(this Object obj) {
             if (obj == null) return "(null)";
-            var path = AssetDatabase.GetAssetPath(obj);
+            var path = VRCFuryAssetDatabase.GetAssetPath(obj);
             if (string.IsNullOrEmpty(path)) {
                 path = "(generated)";
             }

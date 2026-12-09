@@ -218,10 +218,12 @@ namespace VF.Tests {
             try {
                 foreach (var path in new[] { "Bone", "Other" }) {
                     foreach (var axis in new[] { "x", "y", "z" }) {
+                        var curve = AnimationCurve.Linear(0, 10, 1, 45);
+                        if (path == "Other") curve.AddKey(0.5f, 32);
                         AnimationUtility.SetEditorCurve(
                             source,
                             EditorCurveBinding.FloatCurve(path, typeof(Transform), "localEulerAnglesRaw." + axis),
-                            AnimationCurve.Linear(0, 10, 1, 45)
+                            curve
                         );
                     }
                 }

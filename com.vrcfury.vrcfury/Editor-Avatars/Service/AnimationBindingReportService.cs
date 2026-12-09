@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using UnityEngine;
 using VF.Injector;
 using VF.Utils;
@@ -22,9 +24,15 @@ namespace VF.Service {
                 name: pair.Key.source?.GetPathAndName() ?? pair.Key.generatedName,
                 changes: pair.Value
             ));
-            var lines = clips.OrderBy(clip => clip.name).SelectMany(clip =>
-                new[] { $"* {clip.name}" }.Concat(clip.changes.OrderBy(change => change).Select(change => $"  - {change}")));
-            workLog.AddSection("Animation Binding Changes", lines.Join('\n'));
+            var report = new StringBuilder();
+            foreach (var clip in clips.OrderBy(clip => clip.name, StringComparer.Ordinal)) {
+                if (report.Length > 0) report.Append('\n');
+                report.Append("* ").Append(clip.name);
+                foreach (var change in clip.changes.OrderBy(change => change, StringComparer.Ordinal)) {
+                    report.Append("\n  - ").Append(change);
+                }
+            }
+            workLog.AddSection("Animation Binding Changes", report.ToString());
             changesByClip.Clear();
         }
     }

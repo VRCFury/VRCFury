@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.Immutable;
 using System.Linq;
 using JetBrains.Annotations;
 using UnityEditor.Animations;
@@ -22,13 +21,6 @@ namespace VF.Utils.Controller {
                 sourceAsset = null,
                 _layers = new List<VFLayer>()
             };
-        }
-
-        private VFController(
-            AnimatorController ctrl,
-            VFLoadContext context
-        ) : this() {
-            InitFromRaw(ctrl, context);
         }
 
         protected VFController(VFController source, bool takeOwnership = false) {
@@ -53,13 +45,19 @@ namespace VF.Utils.Controller {
          * Drops invalid parameter types, which can break the VRChat mirror clone.
          * https://feedback.vrchat.com/bug-reports/p/invalid-parameter-type-within-a-controller-breaks-mirror-clone-and-spams-output
          */
-        private void InitFromRaw(AnimatorController ctrl, VFLoadContext context) {
+        private VFController(
+            AnimatorController ctrl,
+            AnimatorControllerParameter[] rawParameters,
+            VFLoadContext context
+        ) {
             if (ctrl == null) throw new ArgumentNullException(nameof(ctrl));
             _name = ctrl.name;
             sourceAsset = ctrl;
             // Ignore invalid declarations before resolving duplicate names; the first valid entry wins.
-            SetParameters(ctrl.parameters.Where(p => p.name != null && VRCFEnumUtils.IsValid(p.type))
-                .GroupBy(p => p.name).Select(group => VFAParam.Load(group.First())));
+            foreach (var parameter in rawParameters) {
+                if (parameter.name == null || !VRCFEnumUtils.IsValid(parameter.type)) continue;
+                if (!parametersByName.ContainsKey(parameter.name)) AddOrMergeParam(VFAParam.Load(parameter));
+            }
             var rawLayers = ctrl.layers;
             _layers = Enumerable.Repeat<VFLayer>(null, rawLayers.Length).ToList();
             var loading = new HashSet<int>();
@@ -335,14 +333,15 @@ namespace VF.Utils.Controller {
                 return current;
             };
 
-            var output = new VFController(ac, context);
+            var rawParameters = ac.parameters;
+            var output = new VFController(ac, rawParameters, context);
             output.FixNullStateMachines();
             output.FixBadTransitions();
 
             output.RemoveDuplicateStateMachines();
 
             output.FixLayer0Weight();
-            var firstFloat = ac.parameters.FirstOrDefault(p => p.name != null && p.type == AnimatorControllerParameterType.Float)?.name;
+            var firstFloat = rawParameters.FirstOrDefault(p => p.name != null && p.type == AnimatorControllerParameterType.Float)?.name;
             output.RemoveWrongParamTypes(firstFloat);
             return output;
         }
@@ -480,11 +479,12 @@ namespace VF.Utils.Controller {
 
             // Parameter Animations
             if (includeWrites) {
+                var rewrite = AnimationRewriter.RewriteBinding(
+                    binding => binding.WithPropertyName(RewriteParamName(binding.propertyName)),
+                    binding => binding.GetPropType() == EditorCurveBindingType.Aap
+                );
                 foreach (var clip in GetClips(affectsLayers)) {
-                    clip.Rewrite(AnimationRewriter.RewriteBinding(binding => {
-                        if (binding.GetPropType() != EditorCurveBindingType.Aap) return binding;
-                        return binding.WithPropertyName(RewriteParamName(binding.propertyName));
-                    }));
+                    clip.Rewrite(rewrite);
                 }
             }
 
@@ -528,8 +528,7 @@ namespace VF.Utils.Controller {
                 threshold = 0,
             };
 
-            var paramTypes = parameters
-                .ToImmutableDictionary(p => p.name, p => p.type);
+            var paramTypes = parametersByName.Values.ToDictionary(p => p.name, p => p.type);
             foreach (var layer in GetLayers()) {
                 layer.RewriteConditions(condition => {
                     var mode = condition.mode;
@@ -667,8 +666,8 @@ namespace VF.Utils.Controller {
                     UpgradeType(state.cycleOffsetParameter, AnimatorControllerParameterType.Float);
             }
             foreach (var clip in GetClips()) {
-                foreach (var binding in clip.GetFloatBindings(b => b.GetPropType() == EditorCurveBindingType.Aap)) {
-                    UpgradeType(binding.propertyName, AnimatorControllerParameterType.Float);
+                foreach (var name in clip.GetAnimatedParameters()) {
+                    UpgradeType(name, AnimatorControllerParameterType.Float);
                 }
             }
 

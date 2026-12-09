@@ -44,7 +44,7 @@ namespace VF.Builder {
 
         private static BakedMesh GetLocalMesh(Renderer renderer) {
             var cache = caches.GetOrCreateValue(renderer);
-            var mesh = renderer.GetMesh();
+            var mesh = renderer.GetMeshForReading();
             var meshVersion = mesh != null ? EditorUtility.GetDirtyCount(mesh) : 0;
             var rendererVersion = EditorUtility.GetDirtyCount(renderer);
             var skin = renderer as SkinnedMeshRenderer;
@@ -114,7 +114,7 @@ namespace VF.Builder {
         }
 
         private static BakedMesh BakeLocalMesh(Renderer renderer) {
-            var mesh = renderer.GetMesh();
+            var mesh = renderer.GetMeshForReading();
             var inverseScale = Vector3.one;
             Mesh temporaryMesh = null;
             try {

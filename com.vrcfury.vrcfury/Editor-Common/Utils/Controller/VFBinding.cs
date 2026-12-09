@@ -198,6 +198,7 @@ namespace VF.Utils {
         }
 
         internal VFBinding WithPropertyName(string newPropertyName) {
+            if (newPropertyName == propertyName) return this;
             var output = rawBinding;
             output.propertyName = newPropertyName;
             return From(resolvedObject, output);

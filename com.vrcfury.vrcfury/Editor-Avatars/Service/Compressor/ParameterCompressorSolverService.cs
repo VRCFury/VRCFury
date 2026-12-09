@@ -185,7 +185,7 @@ namespace VF.Service.Compressor {
 
             // Don't use MenuService to avoid making a clone if this isn't a vrcfury asset
             if (menuReadOnly != null) {
-                menuReadOnly.ForEachMenu(ForEachItem: (control, list) => {
+                menuReadOnly.ForEachMenu(dirtyAll: false, ForEachItem: (control, list) => {
                     if (control.type == VRCExpressionsMenu.Control.ControlType.RadialPuppet) {
                         AttemptToAdd(control.parameter, VRCExpressionsMenu.Control.ControlType.SubMenu);
                         AttemptToAdd(control.GetSubParameter(0), control.type);

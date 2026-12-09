@@ -33,6 +33,11 @@ namespace VF.Utils {
                     && original.threshold.Equals(single.threshold);
             }
 
+            internal bool TryGetSingle(out AnimatorCondition condition) {
+                condition = single;
+                return groups == null;
+            }
+
             public void AddTo(List<AnimatorCondition[]> output) {
                 if (groups == null) output.Add(new[] { single });
                 else output.AddRange(groups);

@@ -10,50 +10,40 @@ using Object = UnityEngine.Object;
 namespace VF {
     internal static class UnitySerializationUtils {
         private static readonly ConcurrentDictionary<Type, IList<FieldInfo>> serializableFields = new();
-        public class IterateVisit {
-            public string path = "";
-            [CanBeNull] public FieldInfo field;
-            public bool isArrayElement = false;
-            [CanBeNull] public object value;
-            public Action<object> set;
-            public bool outgoingLink = false;
+        public readonly struct IterateVisit {
+            [CanBeNull] public readonly FieldInfo field;
+            [CanBeNull] public readonly object value;
+            public readonly bool outgoingLink;
+
+            public IterateVisit(object value, FieldInfo field, bool isRoot) {
+                this.value = value;
+                this.field = field;
+                outgoingLink = !isRoot && value is Object;
+            }
         }
         public enum IterateResult {
             Skip,
             Continue
         }
         public static void Iterate([CanBeNull] object obj, Func<IterateVisit,IterateResult> forEach) {
-            Iterate_(new IterateVisit {
-                path = "",
-                value = obj
-            }, forEach);
+            Iterate_(obj, null, true, forEach);
         }
 
-        private static void Iterate_(IterateVisit visit, Func<IterateVisit,IterateResult> forEach) {
-            visit.outgoingLink = visit.path != "" && visit.value is Object;
-
-            var r = forEach(visit);
-            if (r == IterateResult.Skip) return;
-            if (visit.path != "" && !SerializionEnters(visit.value)) return;
-
-            if (visit.value is IList list) {
+        private static void Iterate_(
+            object value,
+            FieldInfo field,
+            bool isRoot,
+            Func<IterateVisit,IterateResult> forEach
+        ) {
+            if (forEach(new IterateVisit(value, field, isRoot)) == IterateResult.Skip) return;
+            if (!isRoot && !SerializionEnters(value)) return;
+            if (value is IList list) {
                 for (var i = 0; i < list.Count; i++) {
-                    Iterate_(new IterateVisit {
-                        path = visit.path + "[" + i + "]",
-                        field = visit.field,
-                        isArrayElement = true,
-                        value = list[i],
-                        set = v => list[i] = v
-                    }, forEach);
+                    Iterate_(list[i], field, false, forEach);
                 }
-            } else if (visit.value != null) {
-                foreach (var field in GetAllSerializableFields(visit.value.GetType())) {
-                    Iterate_(new IterateVisit {
-                        path = visit.path + "." + field.Name,
-                        field = field,
-                        value = field.GetValue(visit.value),
-                        set = v => field.SetValue(visit.value, v)
-                    }, forEach);
+            } else if (value != null) {
+                foreach (var child in GetAllSerializableFields(value.GetType())) {
+                    Iterate_(child.GetValue(value), child, false, forEach);
                 }
             }
         }

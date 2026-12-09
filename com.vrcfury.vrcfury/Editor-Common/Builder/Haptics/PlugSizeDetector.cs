@@ -95,7 +95,7 @@ namespace VF.Builder.Haptics {
                         radii.Add(Vector3.Cross(v, Vector3.forward).magnitude);
                     }
                 }
-                var mesh = renderer.GetMesh();
+                var mesh = renderer.GetMeshForReading();
                 var matSlotsInMesh = 0;
                 if (mesh != null) {
                     var matCount = matSlotsInMesh = mesh.subMeshCount;

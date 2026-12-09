@@ -7,10 +7,85 @@ using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
 using VF.Utils;
+using VRC.SDK3.Avatars.ScriptableObjects;
 using Object = UnityEngine.Object;
 
 namespace VF.Tests {
     internal class SaveAssetsSessionTest {
+        [Test]
+        public void SavesGeneratedTextureInSlotLeftByPreviousShader() {
+            var session = new SaveAssetsSession("Material With Unused Texture " + Guid.NewGuid().ToString("N"));
+            var originalShader = Shader.Find("Standard");
+            var material = VrcfObjectFactory.CreateMaterial(originalShader);
+            var texture = VrcfObjectFactory.CreateTexture2D(2, 2);
+            texture.name = "Unused normal map";
+            material.SetTexture("_BumpMap", texture);
+            material.shader = Shader.Find("Unlit/Color");
+            try {
+                using (VRCFuryAssetDatabase.WithAssetEditing()) {
+                    session.SaveAssetAndChildren(material);
+                    session.FlushAssets();
+                }
+                var path = AssetDatabase.GetAssetPath(material);
+                Assert.That(AssetDatabase.GetAssetPath(texture), Is.EqualTo(path).And.Not.Empty);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
+                var contents = AssetDatabase.LoadAllAssetsAtPath(path);
+                var loaded = contents.OfType<Material>().Single();
+                loaded.shader = originalShader;
+                Assert.That(loaded.GetTexture("_BumpMap"), Is.SameAs(contents.OfType<Texture2D>().Single()));
+            } finally {
+                AssetDatabase.DeleteAsset(session.OutputDir);
+            }
+        }
+
+        [Test]
+        public void LaterBatchesPreserveEarlierEditsAndReferencesWithoutRewritingCleanFiles() {
+            var session = new SaveAssetsSession("Separate Batches " + Guid.NewGuid().ToString("N"));
+
+            VRCExpressionsMenu SaveMenu(string name, VRCExpressionsMenu child = null) {
+                var menu = VrcfObjectFactory.Create<VRCExpressionsMenu>();
+                menu.name = name;
+                if (child != null) menu.controls.Add(new VRCExpressionsMenu.Control {
+                    type = VRCExpressionsMenu.Control.ControlType.SubMenu,
+                    subMenu = child
+                });
+                using (VRCFuryAssetDatabase.WithAssetEditing()) {
+                    session.SaveAssetAndChildren(menu);
+                    session.FlushAssets();
+                }
+                return menu;
+            }
+
+            try {
+                var first = SaveMenu("First");
+                var firstPath = AssetDatabase.GetAssetPath(first);
+                var firstBytes = File.ReadAllBytes(firstPath);
+                var second = SaveMenu("Second", first);
+                var secondPath = AssetDatabase.GetAssetPath(second);
+                Assert.That(secondPath, Is.Not.EqualTo(firstPath));
+                Assert.That(File.ReadAllBytes(firstPath), Is.EqualTo(firstBytes));
+
+                const string editedName = "Edited after the second batch";
+                first.name = editedName;
+                EditorUtility.SetDirty(first);
+                var third = SaveMenu("Third", second);
+                var thirdPath = AssetDatabase.GetAssetPath(third);
+                Assert.That(thirdPath, Is.Not.EqualTo(firstPath).And.Not.EqualTo(secondPath));
+                var editedBytes = File.ReadAllBytes(firstPath);
+                Assert.That(editedBytes, Is.Not.EqualTo(firstBytes));
+                AssetDatabase.SaveAssetIfDirty(first);
+                Assert.That(File.ReadAllBytes(firstPath), Is.EqualTo(editedBytes));
+
+                foreach (var path in new[] { firstPath, secondPath, thirdPath }) {
+                    AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+                }
+                var loaded = AssetDatabase.LoadAllAssetsAtPath(thirdPath).OfType<VRCExpressionsMenu>().Single(menu => menu.name == "Third");
+                Assert.That(loaded.controls.Single().subMenu.controls.Single().subMenu.name, Is.EqualTo(editedName));
+            } finally {
+                AssetDatabase.DeleteAsset(session.OutputDir);
+            }
+        }
+
         [TestCase(2, false)]
         [TestCase(4096, true)]
         public void SavesAnimationClipsWithControllerAndClipReferencesIntact(int keyCount, bool useBinary) {

@@ -344,13 +344,15 @@ namespace VF.Service {
         public void ApplySpsRewrites() {
             foreach (var finish in finishRendererSwaps) finish();
             finishRendererSwaps.Clear();
+            if (bakeResults.Count == 0 && spsRewritesToDo.Count == 0) return;
 
             // The generated Enable SPS clips only target baked objects, so they need no rewrites.
             var clips = allClipsService.GetAllClips();
             // Enable SPS also controls non-deforming plugs, which have no renderer rewrites.
             foreach (var clip in clips) {
-                foreach (var (binding, curve) in clip.GetFloatCurves()) {
-                    if (binding.type != typeof(VRCFuryHapticPlug) || binding.propertyName != "spsAnimatedEnabled") continue;
+                foreach (var (binding, curve) in clip.GetFloatCurves(
+                    b => b.type == typeof(VRCFuryHapticPlug) && b.propertyName == "spsAnimatedEnabled"
+                )) {
                     var plug = binding.target?.GetComponent<VRCFuryHapticPlug>();
                     if (plug != null && bakeResults.ContainsKey(plug)) clip.SetAap(GetEnabledWeight(plug), curve);
                 }

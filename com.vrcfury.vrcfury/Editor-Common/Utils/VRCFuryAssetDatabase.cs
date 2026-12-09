@@ -19,12 +19,14 @@ namespace VF.Utils {
         private static HashSet<Object> pendingAssetSaves;
 
         public static string GetAssetPath(Object obj) {
-            // Unity assigns the file GUID before it registers the path. Subassets share that GUID.
-            if (pendingSavePaths.Count > 0
-                && AssetDatabase.TryGetGUIDAndLocalFileIdentifier(obj, out var guid, out long _)
-                && pendingSavePaths.TryGetValue(guid, out var path)
-                && (File.Exists(path) || Directory.Exists(path))) {
-                return path;
+            if (obj.IsSaved() && AssetDatabase.TryGetGUIDAndLocalFileIdentifier(obj, out var guid, out long _)) {
+                // New files already have a GUID while their import is pending.
+                if (pendingSavePaths.TryGetValue(guid, out var pendingPath)
+                    && (File.Exists(pendingPath) || Directory.Exists(pendingPath))) return pendingPath;
+
+                // Looking up the file by GUID is much cheaper than GetAssetPath on large subassets.
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                if (!string.IsNullOrEmpty(path)) return path;
             }
             return AssetDatabase.GetAssetPath(obj);
         }

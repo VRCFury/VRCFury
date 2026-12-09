@@ -41,8 +41,9 @@ namespace VF.Tests {
                 avatar.expressionsMenu = menu;
 
                 var save = injector.GetService<SaveAssetsService>();
+                injector.GetService<ControllersService>().LoadAllControllers();
                 using (VRCFuryAssetDatabase.WithAssetEditing()) {
-                    save.Run(Array.Empty<VFAvatarController>());
+                    save.Run();
                 }
                 var original = avatar.expressionParameters;
                 var originalPath = AssetDatabase.GetAssetPath(original);
@@ -63,10 +64,11 @@ namespace VF.Tests {
                 }
 
                 Assert.That(avatar.expressionParameters, Is.Not.SameAs(original));
-                Assert.That(AssetDatabase.GetAssetPath(avatar.expressionParameters), Is.EqualTo(originalPath));
-                Assert.That(File.ReadAllBytes(originalPath), Is.Not.EqualTo(originalBytes));
-                AssetDatabase.ImportAsset(originalPath, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
-                var saved = AssetDatabase.LoadAllAssetsAtPath(originalPath).OfType<VRCExpressionParameters>()
+                var compressedPath = AssetDatabase.GetAssetPath(avatar.expressionParameters);
+                Assert.That(compressedPath, Is.Not.Empty.And.Not.EqualTo(originalPath));
+                Assert.That(File.ReadAllBytes(originalPath), Is.EqualTo(originalBytes));
+                AssetDatabase.ImportAsset(compressedPath, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
+                var saved = AssetDatabase.LoadAllAssetsAtPath(compressedPath).OfType<VRCExpressionParameters>()
                     .Single(asset => asset == avatar.expressionParameters);
                 Assert.That(saved.CalcTotalCost(), Is.LessThanOrEqualTo(ExpressionParamsService.GetMaxCost()));
                 Assert.That(saved.parameters.Any(parameter => !parameter.IsNetworkSynced()), Is.True);

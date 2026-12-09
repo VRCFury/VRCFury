@@ -27,16 +27,26 @@ namespace VF.Tests {
             first.parameter = "First";
             var second = middle;
             second.parameter = "Second";
+            var renamedPrefix = prefix;
+            renamedPrefix.parameter = "Renamed";
             layer.RewriteConditions(condition => {
+                if (condition.parameter == "Prefix") return renamedPrefix;
                 if (condition.parameter == "Middle") return AnimatorConditionExtensions.Rewritten.Or(first, second);
                 return condition;
             });
 
             Assert.That(layer.allTransitions.Select(t => t.conditions), Is.EqualTo(new[] {
-                new[] { prefix, first, suffix },
-                new[] { prefix, second, suffix }
+                new[] { renamedPrefix, first, suffix },
+                new[] { renamedPrefix, second, suffix }
             }));
             Assert.That(transition.conditions, Is.EqualTo(new[] { prefix, middle, suffix }));
+            Assert.That(layer.allTransitions.All(t => t.destinationState == transition.destinationState), Is.True);
+
+            var expanded = layer.allTransitions.ToArray();
+            layer.RewriteConditions(condition => condition.parameter == "Renamed" ? prefix : condition);
+            var restored = layer.allTransitions.ToArray();
+            Assert.That(restored.Select(t => t.conditions[0]), Is.All.EqualTo(prefix));
+            Assert.That(expanded.Select(t => t.conditions[0]), Is.All.EqualTo(renamedPrefix));
         }
     }
 }

@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using UnityEditor;
@@ -31,11 +30,6 @@ namespace VF.Service {
             });
         }
 
-        [FeatureBuilderAction(FeatureOrder.SaveAssets)]
-        public void Run() {
-            Run(controllers.GetAllUsedControllers());
-        }
-
         public SaveAssetsSession Session => session.Value;
 
         public AnimatorController SaveController(VFController controller, VFGameObject bindingRoot) {
@@ -46,14 +40,24 @@ namespace VF.Service {
             );
         }
 
-        public void Run(IEnumerable<VFAvatarController> controllersToSave) {
-            var controllersToSaveArray = controllersToSave.ToArray();
-            foreach (var controller in controllersToSaveArray) {
-                controller.name = $"VRCFury {controller.GetType()}";
-                var saved = SaveController(controller, avatarObject);
-                VRCAvatarUtils.SetAvatarController(avatar, controller.GetType(), saved);
-            }
-            if (controllersToSaveArray.Any(controller => controller.GetType() == VRCAvatarDescriptor.AnimLayerType.FX)) {
+        private void SaveAvatarController(VFAvatarController controller) {
+            controller.name = $"VRCFury {controller.GetType()}";
+            var saved = SaveController(controller, avatarObject);
+            VRCAvatarUtils.SetAvatarController(avatar, controller.GetType(), saved);
+        }
+
+        public void SaveCompressionChanges(VFAvatarController actionController = null) {
+            if (actionController != null) SaveAvatarController(actionController);
+            // Alignment can replace the descriptor's parameter asset even if no compression layer was added.
+            Session.SaveAssetAndChildren(avatar);
+            Session.FlushAssets();
+        }
+
+        [FeatureBuilderAction(FeatureOrder.SaveAssets)]
+        public void Run() {
+            var used = controllers.GetAllUsedControllers();
+            foreach (var controller in used) SaveAvatarController(controller);
+            if (used.Any(controller => controller.GetType() == VRCAvatarDescriptor.AnimLayerType.FX)) {
                 var rootAnimator = avatarObject.GetComponent<Animator>();
                 if (rootAnimator != null && rootAnimator.runtimeAnimatorController != null) {
                     var fxController = VRCAvatarUtils.GetAvatarController(avatar, VRCAvatarDescriptor.AnimLayerType.FX).Item2;

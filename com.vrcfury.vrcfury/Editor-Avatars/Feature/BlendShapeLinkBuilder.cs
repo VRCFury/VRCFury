@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
-using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -179,25 +178,23 @@ namespace VF.Feature {
         }
 
         private static SkinnedMeshRenderer GetBaseSkin(VFGameObject avatarObject, BlendShapeLink model) {
-            return avatarObject.GetSelfAndAllChildren()
-                .Where(t => t.name == model.baseObj)
-                .Select(t => t.GetComponent<SkinnedMeshRenderer>())
-                .NotNull()
+            return avatarObject.GetComponentsInSelfAndChildren<SkinnedMeshRenderer>()
+                .Where(skin => skin.name == model.baseObj)
                 .OrderBy(skin => skin.owner().GetPath(avatarObject).Length)
                 .FirstOrDefault();
         }
 
         private class FuzzyFinder {
-            private static readonly Regex Whitespace = new Regex(@"\s+", RegexOptions.Compiled);
-            private readonly IDictionary<string, string> exactNames;
+            private readonly ISet<string> exactNames;
             private readonly Lazy<IDictionary<string, string>> looseNames;
 
-            public FuzzyFinder(ICollection<string> names, bool exact) {
-                exactNames = Index(names, name => name);
+            public FuzzyFinder(ISet<string> names, bool exact) {
+                exactNames = names;
                 if (!exact) looseNames = new Lazy<IDictionary<string, string>>(() => Index(names, Normalize));
             }
 
-            private static string Normalize(string name) => Whitespace.Replace(name.ToLower(), "");
+            private static string Normalize(string name) =>
+                string.Concat(name.ToLower().Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
 
             private static IDictionary<string, string> Index(ICollection<string> names, Func<string, string> normalize) {
                 var index = new Dictionary<string, string>();
@@ -209,8 +206,8 @@ namespace VF.Feature {
             }
 
             public string Lookup(string name) {
-                if (exactNames.TryGetValue(name, out var result) && result != null) return result;
-                if (looseNames != null && looseNames.Value.TryGetValue(Normalize(name), out result)) return result;
+                if (exactNames.Contains(name)) return name;
+                if (looseNames != null && looseNames.Value.TryGetValue(Normalize(name), out var result)) return result;
                 return null;
             }
         }
@@ -253,25 +250,19 @@ namespace VF.Feature {
             return outputMap;
         }
 
-        internal static bool HandlesBlendshape(
+        internal static HashSet<string> GetLinkedBlendshapes(
             VFGameObject avatarObject,
             IEnumerable<BlendShapeLink> models,
-            SkinnedMeshRenderer skin,
-            string blendshape
+            SkinnedMeshRenderer skin
         ) {
+            var names = new HashSet<string>();
             foreach (var model in models) {
+                if (!GetLinkSkins(model).Contains(skin)) continue;
                 var baseSkin = GetBaseSkin(avatarObject, model);
                 if (baseSkin == null) continue;
-
-                foreach (var linkedSkin in GetLinkSkins(model)) {
-                    if (linkedSkin != skin) continue;
-                    if (GetMappings(model, baseSkin, linkedSkin, model.exactMatch)
-                        .Any(mapping => mapping.Value == blendshape)) {
-                        return true;
-                    }
-                }
+                foreach (var mapping in GetMappings(model, baseSkin, skin, model.exactMatch)) names.Add(mapping.Value);
             }
-            return false;
+            return names;
         }
 
         [FeatureBuilderAction(FeatureOrder.BlendShapeLinkFixAnimations)]
@@ -283,9 +274,9 @@ namespace VF.Feature {
             }
             var linkSkins = GetLinkSkins(model);
             var baseObject = baseSkin.owner();
-            bool IsBaseBlendShape(VFBinding binding) => binding.Targets(baseObject)
+            bool IsBaseBlendShape(VFBinding binding) => binding.type == typeof(SkinnedMeshRenderer)
                 && binding.propertyName.StartsWith("blendShape.", StringComparison.Ordinal)
-                && binding.type == typeof(SkinnedMeshRenderer);
+                && binding.Targets(baseObject);
 
             foreach (var linked in linkSkins) {
                 var linkedObject = linked.owner();
@@ -310,9 +301,8 @@ namespace VF.Feature {
                         foreach (var binding in clip.GetFloatBindings(IsBaseBlendShape)) {
                             var baseName = binding.propertyName.Substring(11);
 
-                            foreach (var linkedName in baseToLinkedMapping.Get(baseName)) {
-                                var linkedI = linked.GetBlendShapeIndex(linkedName);
-                                if (linkedI < 0) continue;
+                            if (!baseToLinkedMapping.TryGetValue(baseName, out var linkedNames)) continue;
+                            foreach (var linkedName in linkedNames) {
                                 var newBinding = binding
                                     .WithTarget(linkedObject)
                                     .WithPropertyName("blendShape." + linkedName);

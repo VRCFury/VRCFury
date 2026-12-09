@@ -37,12 +37,20 @@ namespace VF.Utils {
          *
          * Empty arrays are not entered because they cannot currently contain object references.
          */
-        public static System.Collections.Generic.IEnumerable<SerializedProperty> IterateFast(this SerializedObject serialized) {
+        public static System.Collections.Generic.IEnumerable<SerializedProperty> IterateFast(
+            this SerializedObject serialized,
+            SerializedPropertyType? filter = null
+        ) {
             using var prop = serialized.GetIterator();
-            while (prop.NextFast()) {
-                var path = prop.propertyPath;
-                if (path == "m_CorrespondingSourceObject") continue;
-                if (path == "m_PrefabInstance") continue;
+            var enterChildren = true;
+            while (prop.Next(enterChildren)) {
+                var type = prop.propertyType;
+                enterChildren = prop.MayContainReferences(type);
+                if (filter.HasValue && type != filter.Value) continue;
+                if (prop.depth == 0) {
+                    var name = prop.name;
+                    if (name == "m_CorrespondingSourceObject" || name == "m_PrefabInstance") continue;
+                }
                 yield return prop;
             }
         }

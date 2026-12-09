@@ -21,6 +21,13 @@ namespace VF.Utils.Controller {
         public Dictionary<Motion, VFMotion> Motions = new Dictionary<Motion, VFMotion>();
         // A controller load resolves many curves against the same hierarchy.
         private readonly Dictionary<(string path, Type type), VFGameObject> resolvedTargets = new();
+        // Clips in the same controller often animate the same muscles and parameters.
+        private readonly Dictionary<string, VFBinding> animatorBindings = new();
+
+        public VFBinding GetAnimatorBinding(string property) {
+            if (animatorBindings.TryGetValue(property, out var binding)) return binding;
+            return animatorBindings[property] = VFBinding.MakeAnimatorBinding(property);
+        }
 
         public VFGameObject ResolveTarget(string path, Type type) => resolvedTargets.GetOrCreate(
             (path, type),

@@ -11,7 +11,7 @@ namespace VF.Builder.Haptics {
 
         // Returns 1 if active, 0 if ignored
         public static float[] GetMask(Renderer renderer, VRCFuryHapticPlug plug) {
-            var mesh = renderer.GetMesh();
+            var mesh = renderer.GetMeshForReading();
             if (mesh == null) return null;
             var textureMask = MakeReadable(plug.textureMask?.Get());
             if (!plug.useBoneMask && textureMask == null) {

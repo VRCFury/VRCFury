@@ -32,7 +32,7 @@ namespace VF.Tests {
                 source.SetAap("LeftHand.Index.1 Stretched", 0.3f);
                 source.SetAap("RightHand.Index.1 Stretched", 0.8f);
                 source.SetEnabled(root, true);
-                var bindings = source.GetAllBindings();
+                var bindings = source.GetAllBindings().ToArray();
                 Assert.That(source.GetMuscleBindingTypes(), Does.Contain(VFBinding.MuscleBindingType.LeftHand));
                 Assert.That(source.GetMuscleBindingTypes(), Does.Contain(VFBinding.MuscleBindingType.RightHand));
 

@@ -49,7 +49,6 @@ namespace VF.Service {
             }
 
             VFBinding RewriteBinding(VFBinding binding) {
-                if (!typeof(IConstraint).IsAssignableFrom(binding.type)) return binding;
                 if (limitToObjects != null) {
                     var obj = binding.target;
                     if (obj == null) return binding;
@@ -69,14 +68,14 @@ namespace VF.Service {
                 return binding;
             }
 
-            allClipsService.RewriteAllClips(AnimationRewriter.RewriteBinding(binding =>
-                RewriteBinding(binding)
-            ));
+            var rewrite = AnimationRewriter.RewriteBinding(
+                binding => RewriteBinding(binding),
+                binding => typeof(IConstraint).IsAssignableFrom(binding.type)
+            );
+            allClipsService.RewriteAllClips(rewrite);
 
             foreach (var (_, controller) in animators.GetSubControllers()) {
-                controller.Rewrite(AnimationRewriter.RewriteBinding(binding =>
-                    RewriteBinding(binding)
-                ));
+                controller.Rewrite(rewrite);
             }
 
             var avatarDescriptor = avatarObject.GetComponent<VRCAvatarDescriptor>();

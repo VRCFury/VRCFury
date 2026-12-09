@@ -1,6 +1,4 @@
-using System.Collections.Immutable;
 using System.Linq;
-using UnityEngine;
 using VF.Builder;
 using VF.Feature.Base;
 using VF.Injector;
@@ -24,10 +22,8 @@ namespace VF.Service {
         [FeatureBuilderAction(FeatureOrder.DisableSyncForAaps)]
         public void Apply() {
             var vrcfDrivenAaps = new AnimatorIterator.Clips().From(fx)
-                .SelectMany(clip => clip.GetFloatBindings())
-                .Where(binding => binding.GetPropType() == EditorCurveBindingType.Aap)
-                .Select(binding => binding.propertyName)
-                .ToImmutableHashSet();
+                .SelectMany(clip => clip.GetAnimatedParameters())
+                .ToHashSet();
 
             foreach (var param in expressionParams) {
                 if (vrcfDrivenAaps.Contains(param.name)) {

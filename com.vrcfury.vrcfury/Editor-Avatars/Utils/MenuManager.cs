@@ -14,6 +14,7 @@ namespace VF.Utils {
         private readonly Dictionary<VRCExpressionsMenu.Control, int> sortPositions
             = new Dictionary<VRCExpressionsMenu.Control, int>();
         private int overrideMenuSortPosition = -1;
+        private readonly Dictionary<string, string> normalizedNames = new();
 
         public MenuManager(VRCExpressionsMenu menu, Func<int> currentMenuSortPosition) {
             rootMenu = menu;
@@ -131,36 +132,30 @@ namespace VF.Utils {
             return (GetSubmenu(prefix, createIfMissing: create), path.LastOrDefault() ?? "");
         }
 
-        private static VRCExpressionsMenu.Control[] FindControlsWithName(
+        private VRCExpressionsMenu.Control[] FindControlsWithName(
             VRCExpressionsMenu menu,
             string name,
             Func<VRCExpressionsMenu.Control,bool> predicate = null
         ) {
-            string Normalize(string a) => a
-                .ToLower()
-                .RemoveHtmlTags()
-                .Replace("\n", " ")
-                .Replace("\\n", " ")
-                .NormalizeSpaces();
-            string[] GetSlugs(string a) => Regex.Replace(a, @"<.*?>", "`")
-                .Split('`')
-                .Select(slug => Normalize(slug))
-                .Where(slug => !string.IsNullOrWhiteSpace(slug))
-                .ToArray();
-            var nameMatchMethods = new Func<string,string,bool>[] {
-                (a,b) => a == b,
-                (a,b) => !string.IsNullOrWhiteSpace(Normalize(a)) && Normalize(a) == Normalize(b),
-                (a,b) => !string.IsNullOrWhiteSpace(Normalize(a)) && GetSlugs(b).Contains(Normalize(a)),
-            };
-            foreach (var method in nameMatchMethods) {
-                bool Matches(VRCExpressionsMenu.Control other) {
-                    if (predicate != null && !predicate(other)) return false;
-                    return method(name, other.name);
-                }
-                var matches = menu.controls.Where(Matches).ToArray();
-                if (matches.Length > 0) return matches;
-            }
-            return new VRCExpressionsMenu.Control[] { };
+            var candidates = predicate == null ? menu.controls : menu.controls.Where(c => predicate(c));
+            var exact = candidates.Where(c => c.name == name).ToArray();
+            if (exact.Length > 0 || menu.controls.Count == 0) return exact;
+
+            var wanted = Normalize(name);
+            if (string.IsNullOrWhiteSpace(wanted)) return exact;
+            var normalized = candidates.Where(c => Normalize(c.name) == wanted).ToArray();
+            if (normalized.Length > 0) return normalized;
+
+            return candidates.Where(c => c.name != null && (c.name.Contains("<") || c.name.Contains("`"))
+                && Regex.Replace(c.name, @"<.*?>", "`").Split('`').Any(part => Normalize(part) == wanted)).ToArray();
+        }
+
+        private string Normalize(string name) {
+            if (string.IsNullOrEmpty(name)) return "";
+            return normalizedNames.GetOrCreate(
+                name,
+                static label => label.ToLower().RemoveHtmlTags().Replace("\n", " ").Replace("\\n", " ").NormalizeSpaces()
+            );
         }
 
         public VRCExpressionsMenu GetSubmenu(string path) {

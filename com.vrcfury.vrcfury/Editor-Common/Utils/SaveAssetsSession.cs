@@ -12,7 +12,7 @@ namespace VF.Utils {
         private const int BinaryClipMinKeyCount = 4096;
         public string OutputDir { get; }
         private readonly Action<Object, bool> onAssetSaved;
-        private readonly Lazy<BinaryContainer> otherParent;
+        private readonly List<BinaryContainer> otherFiles = new List<BinaryContainer>();
         private readonly HashSet<Object> assetsToSave = new HashSet<Object>();
         private readonly HashSet<Object> otherAssetsToSave = new HashSet<Object>();
         private readonly HashSet<string> savedMaterialGuids = new HashSet<string>();
@@ -33,11 +33,6 @@ namespace VF.Utils {
                 outputDirName,
                 startMaxLen: maxNameLength
             );
-            otherParent = new Lazy<BinaryContainer>(() => {
-                var parent = VrcfObjectFactory.Create<BinaryContainer>();
-                parent.name = "VRCFury Other";
-                return parent;
-            });
         }
 
         public SaveAssetsSession CreateSubfolderSession(string directory, string name) =>
@@ -69,16 +64,31 @@ namespace VF.Utils {
 
         private static IEnumerable<Object> GetUnsavedChildren(Object obj, ISet<Object> alreadyQueued) {
             var unsavedChildren = new List<Object>();
+            bool CollectGeneratedAsset(Object asset) {
+                if (!VrcfObjectFactory.DidCreate(asset) || alreadyQueued.Contains(asset)) return false;
+                if (!asset.IsSaved()) unsavedChildren.Add(asset);
+                return true;
+            }
             MutableManager.ForEachChild(obj, asset => {
                 if (asset is AnimatorController || asset is GameObject || asset is UnityEngine.Component) {
                     if (asset == obj) return true;
                     return false;
                 }
                 if (obj is MonoBehaviour m && MonoScript.FromMonoBehaviour(m) == asset) return false;
-                if (!VrcfObjectFactory.DidCreate(asset)) return false;
-                if (alreadyQueued.Contains(asset)) return false;
-                if (asset.IsSaved()) return true;
-                unsavedChildren.Add(asset);
+                if (!CollectGeneratedAsset(asset)) return false;
+                if (asset is Material material && material.parent == null && material.shader != null
+                    && !VrcfObjectFactory.DidCreate(material.shader) && !PlayerSettings.GetVirtualTexturingSupportEnabled()) {
+                    // A plain material can reference generated textures even in slots left by a previous shader.
+                    // Reading those slots directly avoids serializing thousands of unrelated material properties.
+                    try {
+                        foreach (var id in material.GetTexturePropertyNameIDs()) {
+                            CollectGeneratedAsset(material.GetTexture(id));
+                        }
+                        return false;
+                    } catch (UnityException) {
+                        // Let the serialized reference walk handle materials Unity can't inspect.
+                    }
+                }
                 return true;
             });
             return unsavedChildren.Distinct();
@@ -143,12 +153,13 @@ namespace VF.Utils {
         public void FlushAssets() {
             var otherAssets = otherAssetsToSave.Where(asset => !asset.IsSaved()).ToArray();
             if (otherAssets.Length > 0) {
-                var parent = otherParent.Value;
-                if (parent.IsSaved()) {
-                    foreach (var asset in otherAssets) AttachAsset(asset, parent);
-                } else {
-                    SaveBinaryFile(parent, otherAssets);
-                }
+                // Save any edits to earlier files. Put new assets in their own file so Unity
+                // can import them without rewriting the earlier meshes and textures.
+                assetsToSave.UnionWith(otherFiles.Where(file => file != null));
+                var parent = VrcfObjectFactory.Create<BinaryContainer>();
+                parent.name = "VRCFury Other";
+                SaveBinaryFile(parent, otherAssets);
+                otherFiles.Add(parent);
             }
             otherAssetsToSave.Clear();
             foreach (var asset in assetsToSave) {

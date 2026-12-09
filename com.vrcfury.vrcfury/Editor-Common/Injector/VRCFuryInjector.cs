@@ -128,7 +128,9 @@ namespace VF.Injector {
             return GetService(p.FieldType, context);
         }
 
-        private object GetService(Type type, Context context = default) {
+        public object GetService(Type type) => GetService(type, default);
+
+        private object GetService(Type type, Context context) {
             try {
                 if (!listItemTypes.TryGetValue(type, out var listItemType)) {
                     listItemTypes[type] = listItemType = ReflectionUtils.GetGenericArgument(type, typeof(IList<>));

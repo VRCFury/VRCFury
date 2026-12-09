@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Runtime.InteropServices;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -46,21 +47,21 @@ namespace VF.Feature {
         [FeatureBuilderAction(FeatureOrder.BlendshapeOptimizer)]
         public void Apply() {
             var keepMmdShapes = globals.allFeaturesInRun.Any(f => f is MmdCompatibility);
-            var blendshapeCurves = new Lazy<ICollection<(VFBinding, AnimationCurve)>>(() =>
+            var blendshapeCurves = new Lazy<ILookup<VFGameObject, (VFBinding, AnimationCurve)>>(() =>
                 controllers.GetAllUsedControllers()
                     .SelectMany(GetBlendshapeCurves)
                     .Concat(animators.GetSubControllers().SelectMany(pair => GetBlendshapeCurves(pair.controller)))
-                    .ToList()
+                    .ToLookup(pair => pair.binding.target)
             );
 
             foreach (var skin in avatarObject.GetComponentsInSelfAndChildren<SkinnedMeshRenderer>()) {
-                var mesh = skin.GetMesh();
+                var mesh = skin.GetMeshForReading();
                 if (mesh == null) continue;
                 var blendshapeCount = mesh.blendShapeCount;
                 if (blendshapeCount == 0) continue;
                 var path = skin.owner().GetPath(avatarObject);
 
-                var animatedBlendshapes = CollectAnimatedBlendshapesForMesh(skin, blendshapeCurves);
+                var animatedBlendshapes = CollectAnimatedBlendshapesForMesh(skin, blendshapeCurves.Value[skin.owner()]);
                 var legacyVisemes = avatar.VisemeSkinnedMesh == skin
                     && avatar.lipSync == VRC_AvatarDescriptor.LipSyncStyle.VisemeBlendShape
                     ? avatar.VisemeBlendShapes ?? Array.Empty<string>()
@@ -141,17 +142,13 @@ namespace VF.Feature {
         private static float GetMeshSize(Mesh mesh) {
             var vertices = mesh.vertices;
             if (vertices.Length == 0) return 0;
-            var min = vertices[0];
-            var max = min;
-            foreach (var vertex in vertices) {
-                min = Vector3.Min(min, vertex);
-                max = Vector3.Max(max, vertex);
-            }
-            var size = max - min;
+            var size = GeometryUtility.CalculateBounds(vertices, Matrix4x4.identity).size;
             return Mathf.Max(size.x, size.y, size.z);
         }
 
         private class FrameBuffer {
+            private const int BlockSize = 256;
+            private static readonly Vector3[] zeroBlock = new Vector3[BlockSize];
             private readonly Vector3[] positions;
             private readonly Vector3[] normals;
             private readonly Vector3[] tangents;
@@ -176,12 +173,20 @@ namespace VF.Feature {
                         if (!(positions[i].sqrMagnitude <= positionToleranceSquared
                               && normals[i].sqrMagnitude <= normalToleranceSquared)) return false;
                     }
-                    for (var i = 0; i < positions.Length; i++) {
-                        var p = positions[i].sqrMagnitude;
-                        var n = normals[i].sqrMagnitude;
-                        if (!(p <= positionToleranceSquared && n <= normalToleranceSquared)) return false;
-                        peak.position = Mathf.Max(peak.position, p);
-                        peak.normal = Mathf.Max(peak.normal, n);
+                    // Most expressions move only a small part of the mesh. A block of exact
+                    // zero deltas cannot change either peak.
+                    for (int start = 0; start < positions.Length; start += BlockSize) {
+                        int count = Math.Min(BlockSize, positions.Length - start);
+                        var zeros = MemoryMarshal.AsBytes(zeroBlock.AsSpan(0, count));
+                        if (MemoryMarshal.AsBytes(positions.AsSpan(start, count)).SequenceEqual(zeros)
+                            && MemoryMarshal.AsBytes(normals.AsSpan(start, count)).SequenceEqual(zeros)) continue;
+                        for (int i = start; i < start + count; i++) {
+                            var p = positions[i].sqrMagnitude;
+                            var n = normals[i].sqrMagnitude;
+                            if (!(p <= positionToleranceSquared && n <= normalToleranceSquared)) return false;
+                            peak.position = Mathf.Max(peak.position, p);
+                            peak.normal = Mathf.Max(peak.normal, n);
+                        }
                     }
                 }
                 peak = (Mathf.Sqrt(peak.position), Mathf.Sqrt(peak.normal));
@@ -231,33 +236,24 @@ namespace VF.Feature {
             }
         }
 
-        private IEnumerable<(VFBinding, AnimationCurve)> GetBlendshapeCurves(VFController controller) {
+        private static IEnumerable<(VFBinding binding, AnimationCurve curve)> GetBlendshapeCurves(VFController controller) {
             return new AnimatorIterator.Clips().From(controller)
-                .SelectMany(clip => clip.GetFloatCurves())
-                .Where(pair => pair.Item1.type == typeof(SkinnedMeshRenderer))
-                .Where(pair => pair.Item1.propertyName.StartsWith("blendShape."));
+                .SelectMany(clip => clip.GetFloatCurves(binding =>
+                    binding.type == typeof(SkinnedMeshRenderer) && binding.propertyName.StartsWith("blendShape.")));
         }
 
         private HashSet<string> CollectAnimatedBlendshapesForMesh(
             SkinnedMeshRenderer skin,
-            Lazy<ICollection<(VFBinding, AnimationCurve)>> animatedBindings
+            IEnumerable<(VFBinding, AnimationCurve)> animatedBindings
         ) {
             var animatedBlendshapes = new HashSet<string>();
-            foreach (var tuple in animatedBindings.Value) {
-                var (binding, curve) = tuple;
-                if (!binding.Targets(skin.owner())) continue;
+            foreach (var (binding, curve) in animatedBindings) {
                 var blendshape = binding.propertyName.Substring(11);
-                var animatesToNondefaultValue = false;
-                if (skin.HasBlendshape(blendshape)) {
-                    var skinDefaultValue = skin.GetBlendShapeWeight(blendshape);
-                    foreach (var frameValue in curve.keys.Select(key => key.value)) {
-                        if (!Mathf.Approximately(frameValue, skinDefaultValue)) {
-                            animatesToNondefaultValue = true;
-                        }
-                    }
-                }
-
-                if (animatesToNondefaultValue) {
+                if (animatedBlendshapes.Contains(blendshape)) continue;
+                var index = skin.GetBlendShapeIndex(blendshape);
+                if (index < 0) continue;
+                var weight = skin.GetBlendShapeWeight(index);
+                if (curve.keys.Any(key => !Mathf.Approximately(key.value, weight))) {
                     animatedBlendshapes.Add(blendshape);
                 }
             }

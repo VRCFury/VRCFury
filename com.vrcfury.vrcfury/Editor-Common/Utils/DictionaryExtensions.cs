@@ -8,6 +8,11 @@ namespace VF.Utils {
             return dict[key] = create();
         }
 
+        public static V GetOrCreate<K, V>(this Dictionary<K, V> dict, K key, Func<K, V> create) {
+            if (dict.TryGetValue(key, out var value)) return value;
+            return dict[key] = create(key);
+        }
+
         public static V GetOrCreate<K, V, TState>(
             this Dictionary<K, V> dict,
             K key,

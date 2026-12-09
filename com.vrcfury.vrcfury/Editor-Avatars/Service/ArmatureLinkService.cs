@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.Animations;
 using VF.Builder;
@@ -71,7 +72,8 @@ namespace VF.Service {
                 .ToList();
             if (builders.Count == 0) return;
 
-            var anim = findAnimatedTransformsService.Find();
+            var saveDebugInfo = !IsActuallyUploadingHook.Get();
+            var anim = findAnimatedTransformsService.Find(saveDebugInfo);
             var avatarHumanoidBones = armatureCache.GetAllBones().Values.ToImmutableHashSet();
 
             var doNotReparent = new HashSet<VFGameObject>();
@@ -82,7 +84,6 @@ namespace VF.Service {
             doNotReparent.UnionWith(anim.physboneChild); // Physbone children can't be reparented, because they must remain as children of the physbone root
 
             var pruneCheck = new HashSet<VFGameObject>();
-            var saveDebugInfo = !IsActuallyUploadingHook.Get();
             
             var toggleSources = new Dictionary<VFGameObject, VFGameObject>();
             var skins = new Lazy<SkinRewriter>(() => new SkinRewriter(avatarObject));
@@ -117,12 +118,14 @@ namespace VF.Service {
 
             // Clean up objects that don't need to exist anymore
             // (this should happen before toggle rewrites, so we don't have to add toggles for a ton of things that won't exist anymore)
-            var usedReasons = GetUsageReasons(avatarObject);
+            if (pruneCheck.Count == 0) return;
+            var usedReasons = saveDebugInfo ? new VFMultimapSet<VFGameObject, string>() : null;
+            var usedObjects = GetUsedObjects(avatarObject, usedReasons);
             var attachDebugInfoTo = new HashSet<VFGameObject>();
             var unused = new List<VFGameObject>();
             foreach (var obj in pruneCheck) {
                 if (obj == null) continue;
-                if (!usedReasons.ContainsKey(obj)) unused.Add(obj);
+                if (!usedObjects.Contains(obj)) unused.Add(obj);
                 else if (saveDebugInfo) attachDebugInfoTo.UnionWith(obj.GetSelfAndAllChildren());
             }
             VFGameObject.DestroyAll(unused);
@@ -196,21 +199,18 @@ namespace VF.Service {
 
             // Move over all the old components / children from the old location to a new child
             foreach (var (propBone, avatarBone) in links.mergeBones) {
-                VRCFuryDebugInfo debugInfo = null;
-                if (saveDebugInfo) {
-                    debugInfo = propBone.AddComponent<VRCFuryDebugInfo>();
-                }
+                var debugInfo = saveDebugInfo ? propBone.AddComponent<VRCFuryDebugInfo>() : null;
                 void AddDebugInfo(string text) {
                     if (debugInfo != null) debugInfo.debugInfo += text + "\n\n";
                 }
-                AddDebugInfo($"" +
-                             $"VRCFury Armature Link Debug Info\n" +
-                             $"Armature link root: {links.propMain.GetPath(avatarObject, true)} -> {links.avatarMain.GetPath(avatarObject, true)}\n" +
-                             $"This object: {propBone.GetPath(avatarObject, true)} -> {avatarBone.GetPath(avatarObject, true)}");
-
-                var animSources = anim.GetDebugSources(propBone);
-                if (animSources.Count > 0) {
-                    AddDebugInfo("This object is animated:\n" + animSources.OrderBy(a => a).Join('\n'));
+                if (saveDebugInfo) {
+                    AddDebugInfo("VRCFury Armature Link Debug Info\n" +
+                                 $"Armature link root: {links.propMain.GetPath(avatarObject, true)} -> {links.avatarMain.GetPath(avatarObject, true)}\n" +
+                                 $"This object: {propBone.GetPath(avatarObject, true)} -> {avatarBone.GetPath(avatarObject, true)}");
+                    var animSources = anim.GetDebugSources(propBone);
+                    if (animSources.Count > 0) {
+                        AddDebugInfo("This object is animated:\n" + animSources.OrderBy(a => a).Join('\n'));
+                    }
                 }
 
                 bool ShouldReparent() {
@@ -416,8 +416,11 @@ namespace VF.Service {
             return (avatarMainScale, propMainScale, scalingFactor);
         }
 
-        public static VFMultimapSet<VFGameObject,string> GetUsageReasons(VFGameObject avatarObject) {
-            var reasons = new VFMultimapSet<VFGameObject,string>();
+        public static HashSet<VFGameObject> GetUsedObjects(
+            VFGameObject avatarObject,
+            VFMultimapSet<VFGameObject, string> reasons = null
+        ) {
+            var usedObjects = new HashSet<VFGameObject>();
 
             foreach (var component in avatarObject.GetComponentsInSelfAndChildren<UnityEngine.Component>()) {
                 var countExistanceAsUsage = true;
@@ -436,40 +439,50 @@ namespace VF.Service {
                 }
 
                 if (countExistanceAsUsage) {
-                    reasons.Put(component.owner(), $"Contains {component.GetType().Name} component");
+                    var owner = component.owner();
+                    usedObjects.Add(owner);
+                    reasons?.Put(owner, $"Contains {component.GetType().Name} component");
                 }
 
                 if (scanInternals) {
-                    string componentPath = null;
-                    MutableManager.ForEachChildObjectReference(component, (path,value,set) => {
-                        if (path.StartsWith("ignoreTransforms.Array")) {
-                            // TODO: If we remove objects that are in these physbone ignoreTransforms arrays, we should
-                            // probably also remove them from the array instead of just leaving it null
-                            return;
-                        }
-                        VFGameObject target = null;
+                    string location = null;
+                    using var serialized = new SerializedObject(component);
+                    foreach (var prop in serialized.IterateFast(SerializedPropertyType.ObjectReference)) {
+                        var value = prop.objectReferenceValue;
+                        VFGameObject target;
                         if (value is Transform t) target = t;
                         else if (value is GameObject g) target = g;
-                        if (target != null && target.IsSameOrChildOf(avatarObject)) {
-                            componentPath ??= component.owner().GetPath(avatarObject, true);
-                            reasons.Put(target, path + " in " + component.GetType().Name + " on " + componentPath);
+                        else continue;
+                        if (target == null || (reasons == null && usedObjects.Contains(target))) continue;
+                        if (!target.IsSameOrChildOf(avatarObject)) continue;
+                        var path = prop.propertyPath;
+                        if (path.StartsWith("ignoreTransforms.Array", StringComparison.Ordinal)) {
+                            // TODO: If we remove objects that are in these physbone ignoreTransforms arrays, we should
+                            // probably also remove them from the array instead of just leaving it null
+                            continue;
                         }
-                    });
+                        usedObjects.Add(target);
+                        if (reasons != null) {
+                            location ??= " in " + component.GetType().Name + " on " + component.owner().GetPath(avatarObject, true);
+                            reasons.Put(target, path + location);
+                        }
+                    }
                 }
             }
 
             var visitedParents = new HashSet<VFGameObject>();
-            foreach (var used in reasons.GetKeys().ToArray()) {
+            foreach (var used in usedObjects.ToArray()) {
                 if (used == avatarObject) continue;
                 for (var parent = used.parent; parent != null; parent = parent.parent) {
                     // Shared ancestors already have this reason, along with all their parents.
                     if (!visitedParents.Add(parent)) break;
-                    reasons.Put(parent, "A child object is used");
+                    usedObjects.Add(parent);
+                    reasons?.Put(parent, "A child object is used");
                     if (parent == avatarObject) break;
                 }
             }
 
-            return reasons;
+            return usedObjects;
         }
 
         public class Links {

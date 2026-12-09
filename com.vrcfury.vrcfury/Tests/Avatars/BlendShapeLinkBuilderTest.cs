@@ -38,11 +38,12 @@ namespace VF.Tests {
                     }
                 };
                 var models = new[] { model };
-                Assert.That(BlendShapeLinkBuilder.HandlesBlendshape(root, models, linkedSkin, "Direct"), Is.True);
-                Assert.That(BlendShapeLinkBuilder.HandlesBlendshape(root, models, linkedSkin, "d irect"), Is.False);
-                Assert.That(BlendShapeLinkBuilder.HandlesBlendshape(root, models, linkedSkin, "blinkLEFT"), Is.EqualTo(!exactMatch));
-                Assert.That(BlendShapeLinkBuilder.HandlesBlendshape(root, models, linkedSkin, "SMILE"), Is.False);
-                Assert.That(BlendShapeLinkBuilder.HandlesBlendshape(root, models, linkedSkin, "s mile"), Is.False);
+                var linked = BlendShapeLinkBuilder.GetLinkedBlendshapes(root, models, linkedSkin);
+                Assert.That(linked.Contains("Direct"), Is.True);
+                Assert.That(linked.Contains("d irect"), Is.False);
+                Assert.That(linked.Contains("blinkLEFT"), Is.EqualTo(!exactMatch));
+                Assert.That(linked.Contains("SMILE"), Is.False);
+                Assert.That(linked.Contains("s mile"), Is.False);
             } finally {
                 Object.DestroyImmediate(root);
                 Object.DestroyImmediate(baseMesh);

@@ -29,8 +29,7 @@ namespace VF.Builder {
                 var layer = layers[layerNum];
                 var type = layer.type;
 
-                var isDefault = !avatar.customizeAnimationLayers || layer.isDefault;
-                var controller = isDefault ? null : layer.animatorController;
+                var (isDefault, controller) = GetLayerController(avatar, layer);
                 var foundController = new FoundController {
                     controller = controller,
                     type = type,
@@ -63,6 +62,23 @@ namespace VF.Builder {
             return GetAllControllers(avatar, avatar.baseAnimationLayers)
                 .Concat(GetAllControllers(avatar, avatar.specialAnimationLayers))
                 .ToArray();
+        }
+
+        private static (bool isDefault, RuntimeAnimatorController controller) GetLayerController(
+            VRCAvatarDescriptor avatar,
+            VRCAvatarDescriptor.CustomAnimLayer layer
+        ) {
+            var isDefault = !avatar.customizeAnimationLayers || layer.isDefault;
+            return (isDefault, isDefault ? null : layer.animatorController);
+        }
+
+        public static IEnumerable<VRCAvatarDescriptor.AnimLayerType> GetAssignedControllerTypes(VRCAvatarDescriptor avatar) {
+            foreach (var layers in new[] { avatar.baseAnimationLayers, avatar.specialAnimationLayers }) {
+                if (layers == null) continue;
+                foreach (var layer in layers) {
+                    if (GetLayerController(avatar, layer).controller != null) yield return layer.type;
+                }
+            }
         }
 
         private static AnimatorController GetDefaultController(VRCAvatarDescriptor.AnimLayerType type) {

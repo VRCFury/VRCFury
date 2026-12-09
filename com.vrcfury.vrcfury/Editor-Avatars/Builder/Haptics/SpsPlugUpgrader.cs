@@ -36,7 +36,7 @@ namespace VF.Builder.Haptics {
         }
 
         public void RestoreBakedComponents() {
-            foreach (var obj in context.root.GetSelfAndAllChildren()) {
+            foreach (var obj in context.GetLegacyParents()) {
                 foreach (var name in new[] { "OGB_Baked_Pen", "BakedOGBPenetrator", "BakedHapticPlug", "BakedSpsPlug" }) {
                     var baked = obj.Find(name);
                     if (!baked) continue;
@@ -60,7 +60,7 @@ namespace VF.Builder.Haptics {
         }
 
         public void RestoreMarkers() {
-            foreach (var obj in context.root.GetSelfAndAllChildren()) {
+            foreach (var obj in context.GetLegacyParents()) {
                 var marker = obj.Find("OGB_Marker_Pen");
                 if (!marker) continue;
                 Add(obj);

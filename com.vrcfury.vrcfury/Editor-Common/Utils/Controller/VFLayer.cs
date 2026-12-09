@@ -275,29 +275,26 @@ namespace VF.Utils.Controller {
             Func<AnimatorCondition, AnimatorConditionExtensions.Rewritten> action
         ) {
             var conditions = transition.conditions ?? Array.Empty<AnimatorCondition>();
+            var rewritten = conditions;
             List<AnimatorCondition[]> groups = null;
             for (var i = 0; i < conditions.Length; i++) {
                 var result = action(conditions[i]);
-                if (groups == null) {
+                if (groups == null && result.TryGetSingle(out var single)) {
                     if (result.IsUnchanged(conditions[i])) continue;
+                    if (rewritten == conditions) rewritten = (AnimatorCondition[])conditions.Clone();
+                    rewritten[i] = single;
+                    continue;
+                }
+                if (groups == null) {
                     groups = new List<AnimatorCondition[]>(conditions.Length);
-                    for (var j = 0; j < i; j++) groups.Add(new[] { conditions[j] });
+                    for (var j = 0; j < i; j++) groups.Add(new[] { rewritten[j] });
                 }
                 result.AddTo(groups);
             }
-            if (groups == null) return transition;
+            if (groups == null) return rewritten == conditions ? transition : transition.WithConditions(rewritten);
 
             return groups.CrossProduct()
-                .Select(and => {
-                    var clone = transition.Clone(
-                        new Dictionary<VFState, VFState>(),
-                        new Dictionary<VFStateMachine, VFStateMachine>()
-                    );
-                    clone.conditions = and.ToArray();
-                    if (clone.destinationState == null) clone.destinationState = transition.destinationState;
-                    if (clone.destinationStateMachine == null) clone.destinationStateMachine = transition.destinationStateMachine;
-                    return clone;
-                })
+                .Select(and => transition.WithConditions(and.ToArray()))
                 .ToArray();
         }
 

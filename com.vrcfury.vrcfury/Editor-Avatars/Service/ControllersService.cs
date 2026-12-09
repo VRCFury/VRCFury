@@ -117,12 +117,15 @@ namespace VF.Service {
         }
 
         private IList<VFAvatarController> GetAllUsedControllers(Func<VRCAvatarDescriptor.AnimLayerType, VFAvatarController> load) {
-            return VRCAvatarUtils.GetAllControllers(avatar)
-                .Where(c => c.controller != null)
-                .Select(c => load(c.type))
-                .Concat(_controllers.Values)
-                .Distinct()
-                .ToArray();
+            var result = new List<VFAvatarController>();
+            foreach (var type in VRCAvatarUtils.GetAssignedControllerTypes(avatar)) {
+                var controller = load(type);
+                if (!result.Contains(controller)) result.Add(controller);
+            }
+            foreach (var controller in _controllers.Values) {
+                if (!result.Contains(controller)) result.Add(controller);
+            }
+            return result;
         }
 
         public void CommitRemovals() {

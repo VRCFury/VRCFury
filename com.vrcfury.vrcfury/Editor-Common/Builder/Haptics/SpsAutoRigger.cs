@@ -30,7 +30,7 @@ namespace VF.Builder.Haptics {
             SkinnedMeshRenderer skin;
             if (renderer is MeshRenderer mr) {
                 var obj = mr.owner();
-                var staticMesh = mr.GetMesh();
+                var staticMesh = mr.GetMeshForReading();
                 var meshFilter = obj.GetComponent<MeshFilter>();
                 var mats = mr.sharedMaterials;
                 var enabled = mr.enabled;

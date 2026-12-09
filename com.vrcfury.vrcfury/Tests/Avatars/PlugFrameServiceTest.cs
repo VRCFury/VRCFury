@@ -53,7 +53,7 @@ namespace VF.Tests {
             Assert.That(obj.worldRotation, Is.EqualTo(originalRotation));
             Assert.That(frames.Get(component), Is.SameAs(frame));
             var renderer = bake.renderers.Single().renderer;
-            var sourceVertices = renderer.GetMesh().vertices;
+            var sourceVertices = renderer.GetMeshForReading().vertices;
             var bakedVertices = MeshBaker.BakeMesh(renderer, frame, true).vertices;
             for (var i = 0; i < sourceVertices.Length; i++) {
                 Assert.That(Vector3.Distance(

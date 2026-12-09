@@ -18,10 +18,16 @@ namespace VF.Builder.Haptics.Patcher {
         private static readonly Regex ShaderKeyword = new(@"\GShader\b", RegexOptions.Compiled);
         private static readonly Regex QuotedString = new(@"\G" + ShaderLabString, RegexOptions.Compiled);
         private static readonly Regex BlockTokens = new(ShaderLabTokenPrefix + ShaderLabBlockTokens, RegexOptions.Compiled);
-        private static readonly Regex BraceTokens = new(ShaderLabTokenPrefix + "[{}]", RegexOptions.Compiled);
-        private static readonly Regex CgEnd = new(ShaderLabTokenPrefix + @"\bENDCG\b", RegexOptions.Compiled);
-        private static readonly Regex HlslEnd = new(ShaderLabTokenPrefix + @"\bENDHLSL\b", RegexOptions.Compiled);
-        private static readonly Regex GlslEnd = new(ShaderLabTokenPrefix + @"\bENDGLSL\b", RegexOptions.Compiled);
+        private static readonly Regex CgEnd = new(@"\G\bENDCG\b", RegexOptions.Compiled);
+        private static readonly Regex HlslEnd = new(@"\G\bENDHLSL\b", RegexOptions.Compiled);
+        private static readonly Regex GlslEnd = new(@"\G\bENDGLSL\b", RegexOptions.Compiled);
+        private static readonly char[] BracesAndTrivia = { '{', '}', '/', '"' };
+        private static readonly char[] ProgramEndAndTrivia = { 'E', '/', '"' };
+
+        private enum CodeToken {
+            Brace,
+            ProgramEnd
+        }
 
         /** Reads the shader declaration at the start of the source. */
         internal static (int nameStart, int nameLength, int brace)? ReadShaderDeclaration(string source) {
@@ -83,10 +89,9 @@ namespace VF.Builder.Haptics.Patcher {
                         'G' => ("ENDGLSL", GlslEnd),
                         _ => ("ENDHLSL", HlslEnd)
                     };
-                    var closing = FindShaderLabMarker(source, endPattern, next)
-                        ?? throw new Exception($"Failed to find {endMarker} end marker");
-                    yield return (token.Value, token.Index, next, closing.Index, closing.Index + closing.Length, depth);
-                    next = closing.Index + closing.Length;
+                    var closing = FindProgramEnd(source, next, endMarker, endPattern);
+                    yield return (token.Value, token.Index, next, closing, closing + endMarker.Length, depth);
+                    next = closing + endMarker.Length;
                 } else if (source[token.Index] == '}') {
                     if (openings.Count == 0) throw new Exception("Unexpected closing bracket");
                     var opening = openings.Pop();
@@ -231,12 +236,47 @@ namespace VF.Builder.Haptics.Patcher {
         /** Finds the closing brace of a block that contains no embedded program delimiters. */
         internal static int FindClosingBrace(string str, int start) {
             var depth = 0;
-            while (FindShaderLabMarker(str, BraceTokens, start) is { } brace) {
-                start = brace.Index + 1;
-                if (str[brace.Index] == '{') depth++;
-                else if (--depth == 0) return brace.Index;
+            while ((start = FindCodeCharacter(str, start, CodeToken.Brace)) >= 0) {
+                if (str[start] == '{') depth++;
+                else if (--depth == 0) return start;
+                start++;
             }
             throw new Exception("Failed to find matching closing bracket");
+        }
+
+        /** Reads through HLSL without allocating a regex match for every comment or string. */
+        private static int FindProgramEnd(string source, int start, string marker, Regex endPattern) {
+            while ((start = FindCodeCharacter(source, start, CodeToken.ProgramEnd)) >= 0) {
+                if (string.CompareOrdinal(source, start, marker, 0, marker.Length) == 0
+                    && endPattern.IsMatch(source, start)) return start;
+                start++;
+            }
+            throw new Exception($"Failed to find {marker} end marker");
+        }
+
+        /** Finds the next candidate character outside comments and strings. */
+        private static int FindCodeCharacter(string source, int start, CodeToken token) {
+            var candidates = token == CodeToken.Brace ? BracesAndTrivia : ProgramEndAndTrivia;
+            while ((start = source.IndexOfAny(candidates, start)) >= 0) {
+                if (source[start] == '"') {
+                    var end = source.IndexOf('"', start + 1);
+                    if (end >= 0 && source.IndexOf('\\', start + 1, end - start - 1) < 0) {
+                        start = end + 1;
+                    } else {
+                        var quoted = QuotedString.Match(source, start);
+                        start += quoted.Success ? quoted.Length : 1;
+                    }
+                } else if (source[start] == '/') {
+                    start++;
+                    if (start < source.Length && source[start] == '*') start = SkipBlockComment(source, start - 1);
+                    else if (start < source.Length && source[start] == '/') {
+                        while (start < source.Length && source[start] != '\r' && source[start] != '\n') start++;
+                    }
+                } else {
+                    return start;
+                }
+            }
+            return -1;
         }
     }
 }

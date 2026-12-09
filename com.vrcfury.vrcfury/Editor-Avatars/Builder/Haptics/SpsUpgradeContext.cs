@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using UnityEngine;
 using VF.Utils;
 
 namespace VF.Builder.Haptics {
@@ -24,6 +25,28 @@ namespace VF.Builder.Haptics {
         }
 
         public string GetPath(VFGameObject obj) => obj.GetPath(root);
+
+        private VFGameObject[] legacyParents;
+
+        /**
+         * All legacy bake and marker names start with OGB_ or Baked. Only their parents
+         * need the exact child-name checks. Restore them in the original hierarchy order
+         * so nested setups retain the same priority.
+         */
+        public VFGameObject[] GetLegacyParents() {
+            if (legacyParents != null) return legacyParents;
+            var hierarchy = root.GetComponentsInSelfAndChildren<Transform>();
+            var parents = new HashSet<Transform>();
+            foreach (var child in hierarchy) {
+                var name = child.name;
+                if (name.StartsWith("OGB_", StringComparison.Ordinal) || name.StartsWith("Baked", StringComparison.Ordinal)) {
+                    parents.Add(child.parent);
+                }
+            }
+            return legacyParents = parents.Count == 0
+                ? Array.Empty<VFGameObject>()
+                : hierarchy.Where(parents.Contains).Select(t => (VFGameObject)t).ToArray();
+        }
 
         public static string GetNameFromBakeInfo(VFGameObject info) {
             foreach (var child in info.Children()) {

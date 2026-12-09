@@ -83,31 +83,25 @@ namespace VF.Service {
 
         [FeatureBuilderAction(FeatureOrder.RecordAllDefaults)]
         public void RecordAllDefaults() {
-            var propsInNonFx = new HashSet<VFBinding>();
+            var states = GetMaintainedLayers(fx).SelectMany(layer => layer.allStates).Where(state => state.writeDefaultValues);
+            var bindings = new AnimatorIterator.Clips().FromStates(states)
+                .SelectMany(clip => clip.GetBindingTypes())
+                .Where(pair => !pair.binding.IsAnimatorBinding())
+                .ToHashSet();
+            if (bindings.Count == 0) return;
+
             foreach (var c in controllers.GetAllUsedControllers()) {
                 if (c.GetType() == VRCAvatarDescriptor.AnimLayerType.FX) continue;
-                foreach (var layer in c.GetLayers()) {
-                    // FullBodyEmoteService anims may have non-muscle properties, but they are ALWAYS
-                    // also present in the FX triggering layer, meaning they are safe to record defaults for, because any
-                    // time the full body anim is on, the fx clip will also be on.
-                    if (fullBodyEmoteService.DidAddLayer(layer)) continue;
-                    foreach (var clip in new AnimatorIterator.Clips().From(layer)) {
-                        foreach (var binding in clip.GetAllBindings()) {
-                            propsInNonFx.Add(binding.Normalize());
-                        }
+                // Full body emotes also animate these properties in their FX layer.
+                var layers = c.GetLayers().Where(layer => !fullBodyEmoteService.DidAddLayer(layer));
+                foreach (var clip in c.GetClips(layers)) {
+                    foreach (var binding in clip.GetAllBindings()) {
+                        if (binding.IsAnimatorBinding()) continue;
+                        bindings.Remove((binding, true));
+                        bindings.Remove((binding, false));
                     }
                 }
             }
-
-            var bindings = GetMaintainedLayers(fx)
-                .SelectMany(layer => new AnimatorIterator.States().From(layer))
-                .Where(state => state.writeDefaultValues)
-                .SelectMany(state => new AnimatorIterator.Clips().From(state))
-                .SelectMany(clip => clip.GetFloatBindings().Select(binding => (binding, isFloat: true))
-                    .Concat(clip.GetObjectBindings().Select(binding => (binding, isFloat: false))))
-                .Distinct()
-                .Where(pair => !propsInNonFx.Contains(pair.binding.Normalize()))
-                .ToArray();
 
             foreach (var (binding, isFloat) in bindings) {
                 RecordDefaultNow(binding, isFloat);

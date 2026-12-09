@@ -77,7 +77,7 @@ namespace VF.Builder.Haptics {
             if (plug.textureMask.Get() != null) return;
             foreach (var renderer in renderers) {
                 foreach (var material in renderer.sharedMaterials) {
-                    var mask = TpsUtils.GetMask(material, renderer.GetMesh());
+                    var mask = TpsUtils.GetMask(material, renderer.GetMeshForReading());
                     if (mask == null) continue;
                     if (shouldSaveMasks) {
                         var materialPath = AssetDatabase.GetAssetPath(material);

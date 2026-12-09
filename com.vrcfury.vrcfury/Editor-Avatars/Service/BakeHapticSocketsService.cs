@@ -264,7 +264,7 @@ namespace VF.Service {
                         forceEnable.Add(obj);
 
                         var activeClip = actionClipService.LoadState($"SPS - Menu Actions for {oscId}", socket.activeActions);
-                        if (new AnimatorIterator.Clips().From(activeClip).SelectMany(clip => clip.GetAllBindings()).Any()) {
+                        if (new AnimatorIterator.Clips().From(activeClip).Any(clip => clip.GetAllBindings().Count > 0)) {
                             var activeAnimLayer = fx.NewLayer($"SPS - Menu Actions for {oscId}");
                             var off = activeAnimLayer.NewState("Off");
                             var on = activeAnimLayer.NewState("On").WithAnimation(activeClip);

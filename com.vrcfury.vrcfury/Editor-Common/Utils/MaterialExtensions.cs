@@ -162,12 +162,11 @@ namespace VF.Utils {
             using var textures = serialized.FindProperty("m_SavedProperties.m_TexEnvs");
             if (textures == null) return null;
 
-            var count = textures.arraySize;
             var parent = mat.parent;
             if (parent != null) {
                 // With no local texture entries, a plain parent using the same shader supplies
                 // all the texture assignments.
-                if (count == 0 && parent.parent == null && parent.shader == mat.shader) {
+                if (textures.arraySize == 0 && parent.parent == null && parent.shader == mat.shader) {
                     return ReadAssignedTextures(parent);
                 }
                 // Falls back to Material.GetTexture, since there's multiple levels involved and figuring out the overrides
@@ -176,8 +175,7 @@ namespace VF.Utils {
             }
 
             var assigned = new Dictionary<string, Texture2D>();
-            using var entry = count > 0 ? textures.GetArrayElementAtIndex(0) : null;
-            for (var i = 0; i < count; i++, entry.Next(false)) {
+            foreach (var entry in textures.IterateArray()) {
                 using var name = entry.FindPropertyRelative("first");
                 using var texture = entry.FindPropertyRelative("second.m_Texture");
                 if (texture == null || name == null) return null;

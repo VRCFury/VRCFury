@@ -82,15 +82,14 @@ namespace VF.Builder {
                 }
             }
 
-            snapshot.nonEyeBoneParents.Add(avatarObject);
             foreach (var pair in snapshot.boneObjects) {
                 if (pair.Key == HumanBodyBones.LeftEye || pair.Key == HumanBodyBones.RightEye) continue;
                 var current = pair.Value;
-                while (current != null && current != avatarObject) {
-                    snapshot.nonEyeBoneParents.Add(current);
+                while (current != null && current != avatarObject && snapshot.nonEyeBoneParents.Add(current)) {
                     current = current.parent;
                 }
             }
+            snapshot.nonEyeBoneParents.Add(avatarObject);
             return snapshot;
         }
 
@@ -158,7 +157,7 @@ namespace VF.Builder {
                 throw new VRCFBuilderException("Unknown bone index " + humanoidIndex);
             }
 
-            var array = so.FindProperty(boneIndexProp);
+            using var array = so.FindProperty(boneIndexProp);
             if (array == null || !array.isArray) {
                 return -1;
             }
@@ -167,35 +166,48 @@ namespace VF.Builder {
                 return -1;
             }
 
-            return array.GetArrayElementAtIndex(indexInBoneIndex).intValue;
+            using var element = array.GetArrayElementAtIndex(indexInBoneIndex);
+            return element.intValue;
         }
 
         private static Dictionary<int,long> GetSkeletonIndexToBoneHash(SerializedObject so) {
             var output = new Dictionary<int, long>();
-            var boneHashArray = so.FindProperty("m_Avatar.m_Human.data.m_Skeleton.data.m_ID");
+            using var boneHashArray = so.FindProperty("m_Avatar.m_Human.data.m_Skeleton.data.m_ID");
             if (boneHashArray == null || !boneHashArray.isArray) {
                 throw new VRCFBuilderException("Bone hash array is missing");
             }
-            for (int i = 0; i < boneHashArray.arraySize; i++) {
-                output[i] = boneHashArray.GetArrayElementAtIndex(i).longValue;
+            var index = 0;
+            foreach (var element in boneHashArray.IterateArray()) {
+                output[index++] = element.longValue;
             }
             return output;
         }
 
         private static Dictionary<long,string> GetBoneHashToPath(SerializedObject so) {
-            var tosArray = so.FindProperty("m_TOS");
+            using var tosArray = so.FindProperty("m_TOS");
             if (tosArray == null || !tosArray.isArray) {
                 throw new VRCFBuilderException("TOS array is missing");
             }
-            var output = new Dictionary<long, string>();
-            for (int i = 0; i < tosArray.arraySize; i++) {
-                var element = tosArray.GetArrayElementAtIndex(i);
-                if (element == null) continue;
-                var hashProp = element.FindPropertyRelative("first");
-                if (hashProp == null) continue;
-                var pathProp = element.FindPropertyRelative("second");
-                if (pathProp == null) continue;
-                output[hashProp.longValue] = pathProp.stringValue;
+            int count = tosArray.arraySize;
+            var output = new Dictionary<long, string>(count);
+            if (count == 0) return output;
+            // m_TOS contains (hash, path) pairs. Walk their fields in sequence so Unity
+            // can read a large rig without seeking back through the array for each bone.
+            using var field = tosArray.GetArrayElementAtIndex(0);
+            int pairDepth = field.depth;
+            bool valid = true;
+            for (int i = 0; i < count && valid; i++) {
+                long? hash = null;
+                string path = null;
+                valid = field.Next(true);
+                while (valid && field.depth > pairDepth) {
+                    switch (field.name) {
+                        case "first": hash = field.longValue; break;
+                        case "second": path = field.stringValue; break;
+                    }
+                    valid = field.Next(false);
+                }
+                if (hash.HasValue && path != null) output[hash.Value] = path;
             }
             return output;
         }

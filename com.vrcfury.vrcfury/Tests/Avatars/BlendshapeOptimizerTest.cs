@@ -129,18 +129,23 @@ namespace VF.Tests {
         public void RemovesOnlyEntirelyTinyShapes(float size, string significantChannel) {
             const float tiny = 0.00005f;
             var root = new GameObject("Avatar");
-            var source = new Mesh {
-                vertices = new[] { Vector3.zero, Vector3.right * size, Vector3.up * size, Vector3.forward * size }
-            };
+            // Leave two complete blocks untouched and put every change in the short final block.
+            var geometry = new Vector3[517];
+            geometry[1] = Vector3.right * size;
+            geometry[2] = Vector3.up * size;
+            geometry[3] = Vector3.forward * size;
+            var source = new Mesh { vertices = geometry };
             Mesh output = null;
             try {
-                var vertices = new[] { Vector3.right * (size * tiny), Vector3.zero, Vector3.zero, Vector3.zero };
-                var normals = new[] { Vector3.up * tiny, Vector3.zero, Vector3.zero, Vector3.zero };
+                var vertices = new Vector3[geometry.Length];
+                vertices[^4] = Vector3.right * (size * tiny);
+                var normals = new Vector3[geometry.Length];
+                normals[^4] = Vector3.up * tiny;
                 var tangents = (Vector3[])normals.Clone();
                 source.AddBlendShapeFrame("Kept", 50, vertices, normals, tangents);
-                if (significantChannel == "position") vertices[1] = Vector3.up * (size * 0.0002f);
-                if (significantChannel == "normal") normals[2] = Vector3.up * 0.0002f;
-                if (significantChannel == "tangent") tangents[3] = Vector3.up * 0.0002f;
+                if (significantChannel == "position") vertices[^3] = Vector3.up * (size * 0.0002f);
+                if (significantChannel == "normal") normals[^2] = Vector3.up * 0.0002f;
+                if (significantChannel == "tangent") tangents[^1] = Vector3.up * 0.0002f;
                 source.AddBlendShapeFrame("Kept", 100, vertices, normals, tangents);
                 source.AddBlendShapeFrame("Unused", 100, vertices, null, null);
                 source.AddBlendShapeFrame("Blink", 100, source.vertices, null, null);
@@ -176,9 +181,9 @@ namespace VF.Tests {
                 }
                 Assert.That(output.GetBlendShapeName(0), Is.EqualTo("Kept"));
                 Assert.That(output.GetBlendShapeFrameCount(0), Is.EqualTo(2));
-                var v = new Vector3[4];
-                var n = new Vector3[4];
-                var t = new Vector3[4];
+                var v = new Vector3[geometry.Length];
+                var n = new Vector3[geometry.Length];
+                var t = new Vector3[geometry.Length];
                 for (var frame = 0; frame < 2; frame++) {
                     source.GetBlendShapeFrameVertices(0, frame, vertices, normals, tangents);
                     output.GetBlendShapeFrameVertices(0, frame, v, n, t);

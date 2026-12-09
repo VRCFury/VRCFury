@@ -75,7 +75,7 @@ namespace VF.Utils.Controller {
                     continue;
                 }
                 if (VFBinding.IsAnimatorBinding(rawBinding)) {
-                    output.curves[VFBinding.MakeAnimatorBinding(rawBinding.propertyName)] = curve;
+                    output.curves[context.GetAnimatorBinding(rawBinding.propertyName)] = curve;
                     continue;
                 }
                 var resolvedObject = VFResolvedObject.Load(rawBinding.path, context, rawBinding.type);
@@ -152,12 +152,13 @@ namespace VF.Utils.Controller {
                 keyCount += curve.IsFloat ? curve.FloatCurve.length : curve.ObjectCurve.Length;
             }
             clip.name = clipName ?? clip.name;
-            clip.frameRate = frameRate;
             if (clip.events.Length > 0) {
                 AnimationUtility.SetAnimationEvents(clip, new AnimationEvent[] { });
             }
 
+            // Set the frame rate with no curves present to avoid rebuilding Unity's humanoid animation data.
             if (originalSourceClip != null) clip.ClearCurves();
+            if (clip.frameRate != frameRate) clip.frameRate = frameRate;
 
             var curveLength = savableCurves
                 .Select(c => c.curve.lengthInSeconds)
@@ -255,10 +256,13 @@ namespace VF.Utils.Controller {
         }
 
         internal override void Rewrite(AnimationRewriter rewriter) {
-            var beforeCurves = curves.ToArray();
+            var beforeCurves = rewriter.Matches == null
+                ? curves.ToArray()
+                : curves.Where(pair => rewriter.Matches(pair.Key)).ToArray();
+            if (beforeCurves.Length == 0) return;
             var changes = new List<(VFBinding, FloatOrObjectCurve)>();
             foreach (var (binding, curve) in beforeCurves) {
-                var (newBinding, newCurve, curveUpdated) = rewriter.RewriteOneForLoaded(binding, curve);
+                var (newBinding, newCurve, curveUpdated) = rewriter.RewriteMatchedCurve(binding, curve);
                 if (newCurve == null) {
                     if (originalSourceClip != null) RecordBindingChange($"Dropped {DescribeSourceBinding(binding)} during an animation rewrite.");
                     changes.Add((binding, null));
@@ -307,8 +311,10 @@ namespace VF.Utils.Controller {
             return originalSourceClip;
         }
 
-        internal VFBinding[] GetAllBindings() {
-            return curves.Keys.ToArray();
+        internal IReadOnlyCollection<VFBinding> GetAllBindings() => curves.Keys;
+
+        internal IEnumerable<(VFBinding binding, bool isFloat)> GetBindingTypes() {
+            return curves.Select(pair => (pair.Key, pair.Value.IsFloat));
         }
 
         internal bool SharesBindingWith(VFClip other) {
@@ -343,14 +349,22 @@ namespace VF.Utils.Controller {
             return curves.Select(pair => (pair.Key, pair.Value.GetLast()));
         }
 
-        internal (VFBinding, AnimationCurve)[] GetFloatCurves() {
+        internal (VFBinding, AnimationCurve)[] GetFloatCurves(Func<VFBinding, bool> filter = null) {
             return curves
-                .Where(pair => pair.Value.IsFloat)
+                .Where(pair => pair.Value.IsFloat && (filter == null || filter(pair.Key)))
                 .Select(pair => (pair.Key, pair.Value.FloatCurve))
                 .ToArray();
         }
 
         internal override VFBinding[] GetFloatBindings() => GetFloatBindings(null);
+
+        internal IEnumerable<string> GetAnimatedParameters() {
+            foreach (var pair in curves) {
+                if (pair.Value.IsFloat && pair.Key.GetPropType() == EditorCurveBindingType.Aap) {
+                    yield return pair.Key.propertyName;
+                }
+            }
+        }
 
         internal VFBinding[] GetFloatBindings(Func<VFBinding, bool> filter) {
             return curves
@@ -625,72 +639,99 @@ namespace VF.Utils.Controller {
                         .Distinct()
                         .ToArray()
                 );
-            using (var so = new SerializedObject(originalSourceClip)) {
-                so.Update();
-                void ProcessArray(string arrayPath) {
-                    using var array = so.FindProperty(arrayPath);
-                    var length = array?.arraySize ?? 0;
-                    if (length == 0) return;
-                    using var element = array.GetArrayElementAtIndex(0);
-                    for (var i = 0; i < length; i++, element.Next(false)) {
-                        using var rotationOrderProp = element.FindPropertyRelative("curve.m_RotationOrder");
-                        if (rotationOrderProp == null || rotationOrderProp.propertyType != SerializedPropertyType.Integer) continue;
-                        var rotationOrder = rotationOrderProp.intValue;
-                        if (rotationOrder == 4) continue;
-                        using var pathProp = element.FindPropertyRelative("path");
-                        if (pathProp == null || pathProp.propertyType != SerializedPropertyType.String) continue;
-                        var storedPath = pathProp.stringValue;
-                        if (!finalizedPathsByStoredPath.TryGetValue(storedPath, out var finalizedPaths)) {
-                            finalizedPaths = new[] { storedPath };
-                        }
-                        foreach (var finalizedPath in finalizedPaths) {
-                            nonStandardEulerOrders[finalizedPath] = rotationOrder;
-                        }
-                    }
+            VisitEulerOrders(originalSourceClip, (path, order) => {
+                if (finalizedPathsByStoredPath.TryGetValue(path, out var paths)) {
+                    foreach (var finalPath in paths) nonStandardEulerOrders[finalPath] = order;
+                } else {
+                    nonStandardEulerOrders[path] = order;
                 }
-                ProcessArray("m_EulerCurves");
-                ProcessArray("m_EditorCurves");
-                ProcessArray("m_EulerEditorCurves");
+                return order;
+            }, onlyNonStandard: true);
+            if (nonStandardEulerOrders.Count > 0) {
+                VisitEulerOrders(clip, (path, order) =>
+                    nonStandardEulerOrders.TryGetValue(path, out var replacement) ? replacement : order);
             }
-            if (!nonStandardEulerOrders.Any()) return;
+        }
 
-            using (var so = new SerializedObject(clip)) {
-                so.Update();
-                var changedOne = false;
-                void ProcessArray(string arrayPath) {
-                    using var array = so.FindProperty(arrayPath);
-                    var length = array?.arraySize ?? 0;
-                    if (length == 0) return;
-                    using var element = array.GetArrayElementAtIndex(0);
-                    var elementDepth = element.depth;
-                    for (var i = 0; i < length; i++) {
-                        using var path = element.FindPropertyRelative("path");
-                        if (path == null || path.propertyType != SerializedPropertyType.String
-                            || !nonStandardEulerOrders.TryGetValue(path.stringValue, out var rotationOrder)) {
-                            element.Next(false);
-                            continue;
-                        }
+        // These describe Unity's native array element types. They contain no data from the clip.
+        private static readonly Dictionary<string, EulerElementLayout> EulerLayouts = new();
 
-                        // Resolve the rotation order by walking the curve fields in place. Unity's
-                        // relative lookup is slow here while it tracks pending edits to the array.
-                        var enterChildren = true;
-                        while (element.Next(enterChildren)) {
-                            var depth = element.depth - elementDepth;
-                            if (depth <= 0) break;
-                            enterChildren = depth == 1 && element.name == "curve";
-                            if (depth == 2 && element.name == "m_RotationOrder"
-                                && element.propertyType == SerializedPropertyType.Integer) {
-                                element.intValue = rotationOrder;
-                                changedOne = true;
-                            }
-                        }
+        /** Unity stores rotation order alongside the keys in both runtime and editor curve arrays. */
+        private static void VisitEulerOrders(AnimationClip clip, Func<string, int, int> visit, bool onlyNonStandard = false) {
+            using var serialized = new SerializedObject(clip);
+            foreach (var name in new[] { "m_EulerCurves", "m_EditorCurves", "m_EulerEditorCurves" }) {
+                using var array = serialized.FindProperty(name);
+                var count = array?.arraySize ?? 0;
+                if (count == 0) continue;
+                using var first = array.GetArrayElementAtIndex(0);
+                if (!EulerLayouts.TryGetValue(name, out var layout)) {
+                    EulerLayouts[name] = layout = new EulerElementLayout(first);
+                }
+                if (!layout.IsValid) continue;
+
+                // Finish reading paths before editing. Native property lookups get very slow
+                // while Unity tracks changes to a large array.
+                int?[] changes = null;
+                using var reader = first.Copy();
+                for (var i = 0; i < count; i++) {
+                    var (path, order) = layout.Read(reader, onlyNonStandard);
+                    if (onlyNonStandard && order == 4) continue;
+                    var replacement = visit(path, order);
+                    if (replacement == order) continue;
+                    changes ??= new int?[count];
+                    changes[i] = replacement;
+                }
+                if (changes == null) continue;
+                foreach (var change in changes) {
+                    if (change.HasValue) layout.Write(first, change.Value);
+                    else first.Next(false);
+                }
+            }
+            if (serialized.hasModifiedProperties) serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /**
+         * Each array has a fixed element type. Find its path and rotation order once, then
+         * walk the same fields in each element. Skip the variable-length keyframe array.
+         */
+        private sealed class EulerElementLayout {
+            private readonly List<bool> steps = new();
+            private readonly int pathStep = -1;
+            private readonly int orderStep = -1;
+            public bool IsValid => pathStep >= 0 && orderStep >= 0;
+
+            public EulerElementLayout(SerializedProperty element) {
+                using var p = element.Copy();
+                var root = p.depth;
+                var enter = true;
+                while (true) {
+                    steps.Add(enter);
+                    if (!p.Next(enter) || p.depth <= root) return;
+                    var depth = p.depth - root;
+                    enter = depth == 1 && p.name == "curve";
+                    if (depth == 1 && p.name == "path" && p.propertyType == SerializedPropertyType.String) {
+                        pathStep = steps.Count - 1;
+                    } else if (depth == 2 && p.name == "m_RotationOrder" && p.propertyType == SerializedPropertyType.Integer) {
+                        orderStep = steps.Count - 1;
                     }
                 }
-                ProcessArray("m_EulerCurves");
-                ProcessArray("m_EditorCurves");
-                ProcessArray("m_EulerEditorCurves");
-                if (changedOne) {
-                    so.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            public (string path, int order) Read(SerializedProperty p, bool onlyNonStandard) {
+                string path = null;
+                var order = 0;
+                for (var i = 0; i < steps.Count; i++) {
+                    p.Next(steps[i]);
+                    if (i == pathStep && (!onlyNonStandard || order != 4)) path = p.stringValue;
+                    else if (i == orderStep) order = p.intValue;
+                }
+                return (path, order);
+            }
+
+            public void Write(SerializedProperty p, int order) {
+                for (var i = 0; i < steps.Count; i++) {
+                    p.Next(steps[i]);
+                    if (i == orderStep) p.intValue = order;
                 }
             }
         }

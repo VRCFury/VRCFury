@@ -41,6 +41,7 @@ namespace VF.Service {
                 if (repaired != null) Object.DestroyImmediate(repaired);
                 throw new Exception(correction.FailureMessage, e);
             }
+            armatureCache.Capture();
             workLog.AddSection(
                 "Humanoid Hips Correction",
                 $"Original Hip bone: {correction.OriginalHipsName}\n"

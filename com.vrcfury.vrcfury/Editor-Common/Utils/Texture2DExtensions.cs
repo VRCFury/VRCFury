@@ -40,43 +40,47 @@ namespace VF.Utils {
 
             if (!needsResized && !needsCompressed) return original;
             
-            var texture = original.Clone();
-            texture.ForceReadable();
+            Texture2D CloneReadable() {
+                var clone = original.Clone();
+                clone.ForceReadable();
+                return clone;
+            }
 
+            Texture2D output;
             if (needsResized) {
-                var scaled = VrcfObjectFactory.CreateTexture2D(
+                // Cloning includes pending CPU pixel edits and keeps the existing path for streamed mips.
+                var resizeSource = original.isReadable || original.streamingMipmaps ? CloneReadable() : original;
+                output = VrcfObjectFactory.CreateTexture2D(
                     outputWidth,
                     outputHeight,
                     TextureFormat.RGBA32,
                     false,
                     false,
-                    copyWorkLogFrom: texture
+                    copyWorkLogFrom: resizeSource
                 );
-                scaled.name = texture.name;
-                scaled.filterMode = FilterMode.Bilinear;
-                scaled.wrapMode = TextureWrapMode.Clamp;
-                scaled.ReadPixelsFrom(texture, RenderTextureReadWrite.Default);
-                texture = scaled;
-                texture.WorkLog($"Resized from {original.width}x{original.height} to {outputWidth}x{outputHeight} to satisfy VRCSDK requirements");
-                needsCompressed = true;
+                output.name = resizeSource.name;
+                output.filterMode = FilterMode.Bilinear;
+                output.wrapMode = TextureWrapMode.Clamp;
+                output.ReadPixelsFrom(resizeSource, RenderTextureReadWrite.Default);
+                output.WorkLog($"Resized from {original.width}x{original.height} to {outputWidth}x{outputHeight} to satisfy VRCSDK requirements");
+            } else {
+                output = CloneReadable();
             }
 
-            if (needsCompressed) {
-                var compressedTypeTest = VrcfObjectFactory.CreateTexture2D(
-                    256,
-                    256,
-                    original.format,
-                    false,
-                    false,
-                    copyWorkLogFrom: original
-                );
-                compressedTypeTest.Compress(false);
-                var autoCompressFormat = compressedTypeTest.format;
-                EditorUtility.CompressTexture(texture, autoCompressFormat, TextureCompressionQuality.Best);
-                texture.WorkLog($"Compressed to satisfy VRCSDK requirements ({autoCompressFormat})");
-            }
+            var compressedTypeTest = VrcfObjectFactory.CreateTexture2D(
+                256,
+                256,
+                original.format,
+                false,
+                false,
+                copyWorkLogFrom: original
+            );
+            compressedTypeTest.Compress(false);
+            var autoCompressFormat = compressedTypeTest.format;
+            EditorUtility.CompressTexture(output, autoCompressFormat, TextureCompressionQuality.Best);
+            output.WorkLog($"Compressed to satisfy VRCSDK requirements ({autoCompressFormat})");
 
-            return texture;
+            return output;
         }
 
         public static void ReadPixelsFrom(this Texture2D destination, Texture source, RenderTextureReadWrite readWrite) {

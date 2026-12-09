@@ -384,21 +384,19 @@ namespace VF.Feature {
             }
             return cached;
         }
+        private bool? isGogoLoco;
+
         private string GetGlobalParamName(string name) {
             if (string.IsNullOrWhiteSpace(name)) return name;
             if (VRChatGlobalParams.Contains(name)) return name;
             if (name == InhibitHandControlsParam) return null;
             
-            var hasGogoParam = model.prms
-                .Select(p => p?.parameters?.Get())
-                .Where(p => p != null)
-                .SelectMany(p => p.parameters)
-                .Any(p => p.name == "Go/Locomotion");
-            var hasBase = model.controllers
-                .Where(c => c != null)
-                .Any(c => c.type == VRCAvatarDescriptor.AnimLayerType.Base);
-            var isGogo = hasGogoParam && hasBase;
-            if (isGogo) {
+            isGogoLoco ??= model.controllers.Any(c => c?.type == VRCAvatarDescriptor.AnimLayerType.Base)
+                && model.prms.Select(p => p?.parameters?.Get())
+                    .Where(p => p != null)
+                    .SelectMany(p => p.parameters)
+                    .Any(p => p.name == "Go/Locomotion");
+            if (isGogoLoco.Value) {
                 if (name.StartsWith("Go/")) return name;
                 return "Go/" + name;
             }

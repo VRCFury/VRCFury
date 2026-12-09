@@ -29,23 +29,16 @@ namespace VF.Utils {
         }
 
         [CanBeNull]
-        public static Mesh GetMesh(this Renderer renderer) {
-            Mesh mesh = null;
+        public static Mesh GetAssignedMesh(this Renderer renderer) {
+            if (renderer is SkinnedMeshRenderer skin) return skin.sharedMesh;
+            if (renderer is MeshRenderer && renderer.TryGetComponent<MeshFilter>(out var filter)) return filter.sharedMesh;
+            return null;
+        }
 
-            if (renderer is SkinnedMeshRenderer skin) {
-                if (skin.sharedMesh == null) return null;
-                mesh = skin.sharedMesh;
-            }
-
-            if (renderer is MeshRenderer) {
-                var owner = renderer.owner();
-                var filter = owner.GetComponent<MeshFilter>();
-                if (filter == null || filter.sharedMesh == null) return null;
-                mesh = filter.sharedMesh;
-            }
-
-            // Meshes that aren't readable cannot have (basically anything) read from them
-            // while in play mode, so we make a copy that is readable and return that instead.
+        /** Gets a mesh for CPU data access, cloning non-readable meshes in Play Mode. */
+        [CanBeNull]
+        public static Mesh GetMeshForReading(this Renderer renderer) {
+            var mesh = renderer.GetAssignedMesh();
             if (mesh != null && !mesh.isReadable && Application.isPlaying) {
                 if (readWriteCache.TryGetValue(mesh, out var cached)) return cached;
                 var copy = mesh.Clone("Enabled mesh read/write");
@@ -63,7 +56,7 @@ namespace VF.Utils {
         
         [CanBeNull]
         public static Mesh GetMutableMesh(this Renderer renderer, string reason, bool forceClone = false) {
-            var mesh = renderer.GetMesh();
+            var mesh = renderer.GetMeshForReading();
             if (mesh == null) return null;
             var copy = mesh.Clone(reason, forceClone: forceClone);
             renderer.SetMesh(copy);
@@ -93,7 +86,7 @@ namespace VF.Utils {
 
         public static Bounds GetLocalBounds(this Renderer renderer) {
             if (renderer is SkinnedMeshRenderer skin) return skin.localBounds;
-            var mesh = renderer.GetMesh();
+            var mesh = renderer.GetMeshForReading();
             return mesh != null ? mesh.bounds : new Bounds();
         }
 
@@ -133,13 +126,13 @@ namespace VF.Utils {
         }
         
         public static int GetBlendShapeIndex(this Renderer renderer, string name) {
-            var mesh = renderer.GetMesh();
+            var mesh = renderer.GetAssignedMesh();
             if (mesh == null) return -1;
             return mesh.GetBlendShapeIndex(name);
         }
         
         public static ISet<String> GetBlendshapeNames(this Renderer skin) {
-            var mesh = skin.GetMesh();
+            var mesh = skin.GetAssignedMesh();
             if (mesh == null) return ImmutableHashSet.Create<string>();
             return Enumerable.Range(0, mesh.blendShapeCount)
                 .Select(i => mesh.GetBlendShapeName(i))
@@ -148,13 +141,13 @@ namespace VF.Utils {
         
         [CanBeNull]
         public static string GetBlendshapeName(this Renderer skin, int index) {
-            var mesh = skin.GetMesh();
+            var mesh = skin.GetAssignedMesh();
             if (mesh == null || index < 0 || index >= mesh.blendShapeCount) return null;
             return mesh.GetBlendShapeName(index);
         }
 
         public static int GetVertexCount(this Renderer renderer) {
-            var mesh = renderer.GetMesh();
+            var mesh = renderer.GetAssignedMesh();
             if (mesh == null) return 0;
             return mesh.vertexCount;
         }

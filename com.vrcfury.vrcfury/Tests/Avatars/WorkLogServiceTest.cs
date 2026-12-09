@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Text;
 using NUnit.Framework;
 using UnityEditor;
@@ -64,7 +63,6 @@ namespace VF.Tests {
                 var texture = VrcfObjectFactory.CreateTexture2D(2, 2);
                 texture.name = "Material texture";
                 material.mainTexture = texture;
-                Object otherParent;
                 string manifest;
                 using (VRCFuryAssetDatabase.WithAssetEditing()) {
                     session.SaveControllerAndChildren(
@@ -83,14 +81,14 @@ namespace VF.Tests {
                     workLog.Write(outputDir);
                     Assert.That(AssetDatabase.GetAssetPath(controller), Is.EqualTo(nativeControllerPath));
                     Assert.That(VRCFuryAssetDatabase.GetAssetPath(material), Is.EqualTo(outputDir + "/VRCFury Other.asset"));
-                    otherParent = ((Lazy<BinaryContainer>)typeof(SaveAssetsSession)
-                        .GetField("otherParent", BindingFlags.NonPublic | BindingFlags.Instance)
-                        .GetValue(session)).Value;
                     manifest = Directory.GetFiles(outputDir, "*.txt").Single();
                     workLog.Write(outputDir);
                     Assert.That(Directory.GetFiles(outputDir, "*.txt"), Is.EquivalentTo(new[] { manifest }));
                 }
 
+                var otherPath = outputDir + "/VRCFury Other.asset";
+                var otherParent = AssetDatabase.LoadAssetAtPath<BinaryContainer>(otherPath);
+                Assert.That(otherParent, Is.Not.Null);
                 var expected = new StringBuilder();
                 foreach (var obj in new Object[] { controller, first, second, separate, material, texture, otherParent }
                              .OrderBy(obj => obj.GetPathAndName())) {
@@ -106,7 +104,6 @@ namespace VF.Tests {
                 Assert.That(AssetDatabase.GetAssetPath(controller), Is.EqualTo(outputDir + "/Controller.controller"));
                 Assert.That(AssetDatabase.GetAssetPath(first), Is.EqualTo(AssetDatabase.GetAssetPath(controller)));
                 Assert.That(AssetDatabase.GetAssetPath(separate), Is.Not.EqualTo(AssetDatabase.GetAssetPath(controller)));
-                var otherPath = outputDir + "/VRCFury Other.asset";
                 var loadedMaterial = AssetDatabase.LoadAssetAtPath<Material>(otherPath);
                 Assert.That(loadedMaterial.mainTexture.name, Is.EqualTo("Material texture"));
                 Assert.That(AssetDatabase.GetAssetPath(loadedMaterial.mainTexture), Is.EqualTo(otherPath));

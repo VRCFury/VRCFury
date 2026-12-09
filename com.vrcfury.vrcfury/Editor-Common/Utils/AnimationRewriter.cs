@@ -10,13 +10,15 @@ namespace VF.Utils {
     internal class AnimationRewriter {
         public delegate (VFBinding, FloatOrObjectCurve, bool) CurveRewriter(VFBinding binding, FloatOrObjectCurve curve);
 
-        public static AnimationRewriter RewriteBinding(Func<VFBinding, VFBinding?> rewrite) {
-            var output = RewriteCurve((binding, curve) => {
+        public static AnimationRewriter RewriteBinding(
+            Func<VFBinding, VFBinding?> rewrite,
+            Func<VFBinding, bool> matches = null
+        ) {
+            return new AnimationRewriter((binding, curve) => {
                 var newBinding = rewrite(binding);
                 if (!newBinding.HasValue) return (binding, null, false);
                 return (newBinding.Value, curve, false);
-            });
-            return output;
+            }, matches);
         }
 
         public static AnimationRewriter RewriteCurve(CurveRewriter rewrite) {
@@ -50,7 +52,8 @@ namespace VF.Utils {
                 foreach (var rewriter in rewriters) {
                     if (curve == null) break;
                     bool u;
-                    (binding,curve,u) = rewriter.RewriteOne(binding, curve);
+                    if (rewriter.Matches != null && !rewriter.Matches(binding)) continue;
+                    (binding,curve,u) = rewriter.RewriteMatchedCurve(binding, curve);
                     curveUpdated |= u;
                 }
                 return (binding,curve,curveUpdated);
@@ -58,18 +61,12 @@ namespace VF.Utils {
             return output;
         }
 
-        private readonly CurveRewriter curveRewriter;
+        internal readonly CurveRewriter RewriteMatchedCurve;
+        internal readonly Func<VFBinding, bool> Matches;
 
-        private AnimationRewriter(CurveRewriter curveRewriter) {
-            this.curveRewriter = curveRewriter;
-        }
-
-        private (VFBinding, FloatOrObjectCurve, bool) RewriteOne(VFBinding binding, FloatOrObjectCurve curve) {
-            return curveRewriter(binding, curve);
-        }
-
-        internal (VFBinding, FloatOrObjectCurve, bool) RewriteOneForLoaded(VFBinding binding, FloatOrObjectCurve curve) {
-            return RewriteOne(binding, curve);
+        private AnimationRewriter(CurveRewriter curveRewriter, Func<VFBinding, bool> matches = null) {
+            RewriteMatchedCurve = curveRewriter;
+            Matches = matches;
         }
 
         public void Rewrite(VFClip clip) {

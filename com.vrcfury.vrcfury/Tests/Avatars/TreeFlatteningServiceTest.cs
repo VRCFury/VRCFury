@@ -51,7 +51,7 @@ namespace VF.Tests {
                 }));
                 Assert.That(merged.GetFloatCurve(VFBinding.MakeAnimatorBinding(shared.name)).Evaluate(0), Is.EqualTo(2));
                 Assert.That(merged.GetFloatCurve(VFBinding.MakeAnimatorBinding(separate.name)).Evaluate(0), Is.EqualTo(4));
-                Assert.That(first.GetAllBindings(), Has.Length.EqualTo(1));
+                Assert.That(first.GetAllBindings(), Has.Count.EqualTo(1));
             } finally {
                 Object.DestroyImmediate(root);
             }

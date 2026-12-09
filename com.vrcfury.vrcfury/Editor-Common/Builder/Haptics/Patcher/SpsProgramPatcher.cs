@@ -469,7 +469,9 @@ namespace VF.Builder.Haptics.Patcher {
          * at program and include headers and makes known legacy deformation parameters input-only.
          */
         internal static string DisableLegacyDeformation(string content) {
-            var hasLegacyKeywords = content.Contains("TPS_Penetrator") || content.Contains("RALIV_PENETRATION");
+            // Many locked shaders only test these keywords. Starting the search at the literal
+            // "#define" avoids running the indented-line rewrite over every line of those shaders.
+            var hasLegacyKeywords = GetRegex(@"#define[ \t]+(?:TPS_Penetrator|RALIV_PENETRATION)\b").IsMatch(content);
             // Poiyomi's optimizer retains enabled #ifdef branches even when it bakes properties into constants.
             const string disableKeywords = "\n#undef TPS_Penetrator\n#undef RALIV_PENETRATION\n";
             StringBuilder withUndefs = null;

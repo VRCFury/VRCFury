@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.Immutable;
 using System.Linq;
 using JetBrains.Annotations;
 using UnityEditor;
@@ -48,8 +47,9 @@ namespace VF.Service {
 
             var applyToLayers = applyToUnmanaged ? fx.GetLayers() : fx.GetManagedLayers();
 
+            var isValid = validateBindingsService.ForUnchangingHierarchy(avatarObject);
             var bindingsByLayer = fx.GetLayers()
-                .ToDictionary(layer => layer, GetBindingsAnimatedInLayer);
+                .ToDictionary(layer => layer, layer => GetBindingsAnimatedInLayer(layer, isValid));
             var layersByBinding = new Dictionary<VFBinding, HashSet<VFLayer>>();
             foreach (var pair in bindingsByLayer) {
                 foreach (var binding in pair.Value) {
@@ -133,7 +133,7 @@ namespace VF.Service {
             var states = layer.allStates.ToArray();
             states = states.Where(state => !IsUnreachableState(layer, state)).ToArray();
 
-            var hasEulerRotation = states.Any(state => {
+            bool HasUnsafeRotation(VFState state) {
                 // Technically if this state contains a blendtree, it should be safe to optimize anyways since
                 // the rotation would already be quaternion based anyways. HOWEVER, due to the way action loading works,
                 // toggles are ALWAYS a blend tree (containing a bunch of things with always-1 weights), and they may be
@@ -146,12 +146,13 @@ namespace VF.Service {
                     .Where(binding => validateBindingsService.IsValid(binding, avatarObject))
                     .Select(binding => binding.Normalize(true))
                     .Any(b => b.propertyName == VFBinding.NormalizedRotationProperty);
-            });
-            if (hasEulerRotation) {
+            }
+            var usedBindings = bindingsByLayer[layer];
+            if (usedBindings.Any(b => b.propertyName == VFBinding.NormalizedRotationProperty)
+                && states.Any(HasUnsafeRotation)) {
                 throw new DoNotOptimizeException($"Animates transform rotations, which work differently within blend trees");
             }
             
-            var usedBindings = bindingsByLayer[layer];
             if (!layer.TryGetLayerId(out var layerId)) {
                 throw new DoNotOptimizeException("Layer was removed");
             }
@@ -250,7 +251,7 @@ namespace VF.Service {
             VFMotion on
         ) {
             static bool IsEmpty(VFMotion motion) => motion == null
-                || motion is VFClip clip && clip.GetAllBindings().Length == 0 && clip.GetLengthInSeconds() == 0;
+                || motion is VFClip clip && clip.GetAllBindings().Count == 0 && clip.GetLengthInSeconds() == 0;
 
             if (!IsEmpty(off) || on is not VFTree tree || tree.blendType != BlendTreeType.Simple1D
                 || tree.children.Count != 2 || !fx.TryGetParam(tree.BlendParameter, out var input)
@@ -359,12 +360,12 @@ namespace VF.Service {
             }
         }
 
-        private ICollection<VFBinding> GetBindingsAnimatedInLayer(VFLayer layer) {
+        private static ICollection<VFBinding> GetBindingsAnimatedInLayer(VFLayer layer, Func<VFBinding, bool> isValid) {
             return new AnimatorIterator.Clips().From(layer)
                 .SelectMany(clip => clip.GetAllBindings())
-                .Where(binding => validateBindingsService.IsValid(binding, avatarObject))
+                .Where(isValid)
                 .Select(binding => binding.Normalize(true))
-                .ToImmutableHashSet();
+                .ToHashSet();
         }
 
         private static AnimatorCondition? GetSingleCondition(IEnumerable<VFTransitionBase> transitions) {

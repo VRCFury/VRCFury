@@ -11,6 +11,13 @@ namespace VF.Utils.Controller {
         public VFStateMachine destinationStateMachine { get; set; }
         public bool isExit { get; set; }
 
+        /** Replace the conditions on a transition without remapping its destination. */
+        internal VFTransitionBase WithConditions(AnimatorCondition[] replacement) {
+            var copy = (VFTransitionBase)MemberwiseClone();
+            copy.conditions = replacement;
+            return copy;
+        }
+
         protected static AnimatorCondition[] CloneConditions(IEnumerable<AnimatorCondition> source) {
             return (source ?? Enumerable.Empty<AnimatorCondition>()).ToArray();
         }

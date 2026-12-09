@@ -329,40 +329,27 @@ namespace VF.Utils.Controller {
         }
 
         private void RewriteLocalTransitionLists(System.Func<VFTransitionBase, OneOrMany<VFTransitionBase>> action) {
-            var rewrittenEntryTransitions = entryTransitionsValue
-                .SelectMany(t => action(t).Get())
-                .OfType<VFEntryTransition>()
-                .Where(t => t != null)
-                .ToList();
-            entryTransitionsValue.Clear();
-            entryTransitionsValue.AddRange(rewrittenEntryTransitions);
-
-            var rewrittenAnyStateTransitions = anyStateTransitionsValue
-                .SelectMany(t => action(t).Get())
-                .OfType<VFTransition>()
-                .Where(t => t != null)
-                .ToList();
-            anyStateTransitionsValue.Clear();
-            anyStateTransitionsValue.AddRange(rewrittenAnyStateTransitions);
-
-            foreach (var child in childStateMachines) {
-                var rewrittenChildTransitions = child.transitions
-                    .SelectMany(t => action(t).Get())
-                    .OfType<VFEntryTransition>()
-                    .Where(t => t != null)
-                    .ToList();
-                child.transitions.Clear();
-                child.transitions.AddRange(rewrittenChildTransitions);
+            void RewriteList<T>(List<T> transitions) where T : VFTransitionBase {
+                List<T> changed = null;
+                for (var i = 0; i < transitions.Count; i++) {
+                    var current = transitions[i];
+                    var rewritten = action(current).Get();
+                    if (changed == null) {
+                        if (current != null && rewritten.Count == 1 && rewritten[0] == current) continue;
+                        changed = transitions.GetRange(0, i);
+                    }
+                    for (var j = 0; j < rewritten.Count; j++) {
+                        if (rewritten[j] is T transition) changed.Add(transition);
+                    }
+                }
+                if (changed == null) return;
+                transitions.Clear();
+                transitions.AddRange(changed);
             }
-            foreach (var state in statesValue) {
-                var rewritten = state.transitions
-                    .SelectMany(t => action(t).Get())
-                    .OfType<VFTransition>()
-                    .Where(t => t != null)
-                    .ToList();
-                state.transitions.Clear();
-                state.transitions.AddRange(rewritten);
-            }
+            RewriteList(entryTransitionsValue);
+            RewriteList(anyStateTransitionsValue);
+            foreach (var child in childStateMachines) RewriteList(child.transitions);
+            foreach (var state in statesValue) RewriteList(state.transitions);
         }
         internal AnimatorStateMachine GetSourceAsset() => sourceRaw;
 

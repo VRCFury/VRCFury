@@ -26,8 +26,7 @@ namespace VF.Service {
                 .SelectMany(controller => controller.GetManagedLayers())
                 .SelectMany(layer => new AnimatorIterator.Clips().From(layer))
                 .Distinct()
-                .SelectMany(clip => clip.GetFloatBindings())
-                .Where(IsBlendshape)
+                .SelectMany(clip => clip.GetFloatBindings(IsBlendshape))
                 .Select(binding => (binding.target, name: binding.propertyName.Substring(Prefix.Length)))
                 .Distinct()
                 .ToLookup(shape => shape.target, shape => shape.name);
@@ -54,9 +53,12 @@ namespace VF.Service {
             }
 
             if (rewrites.Count == 0) return;
-            var rewrite = AnimationRewriter.RewriteBinding(binding =>
-                IsBlendshape(binding) && rewrites.TryGetValue((binding.target, binding.propertyName), out var name)
-                    ? binding.WithPropertyName(name) : binding);
+            var rewrite = AnimationRewriter.RewriteBinding(
+                binding => rewrites.TryGetValue((binding.target, binding.propertyName), out var name)
+                    ? binding.WithPropertyName(name)
+                    : binding,
+                IsBlendshape
+            );
             // Move every curve on a conflicting shape so their layer priority is preserved.
             foreach (var clip in allClips.GetAllClips()
                 .Concat(animators.GetSubControllers().SelectMany(pair => pair.controller.GetClips())).Distinct()) {
@@ -64,9 +66,9 @@ namespace VF.Service {
             }
         }
 
-        private static bool IsBlendshape(VFBinding binding) => binding.target != null
-            && binding.type == typeof(SkinnedMeshRenderer)
-            && binding.propertyName.StartsWith(Prefix, StringComparison.Ordinal);
+        private static bool IsBlendshape(VFBinding binding) => binding.type == typeof(SkinnedMeshRenderer)
+            && binding.propertyName.StartsWith(Prefix, StringComparison.Ordinal)
+            && binding.target != null;
 
         private Dictionary<SkinnedMeshRenderer, HashSet<string>> GetDescriptorShapes() {
             var output = new Dictionary<SkinnedMeshRenderer, HashSet<string>>();

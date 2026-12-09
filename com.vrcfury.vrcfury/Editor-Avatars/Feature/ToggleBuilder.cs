@@ -347,7 +347,7 @@ namespace VF.Feature {
                 var motion = builtAction.onClip;
                 var inClip = actionClipService.LoadState(onName + " In", inAction);
                 // if clip is empty, copy last frame of transition
-                if (!new AnimatorIterator.Clips().From(motion).SelectMany(clip => clip.GetAllBindings()).Any()) {
+                if (!new AnimatorIterator.Clips().From(motion).Any(clip => clip.GetAllBindings().Count > 0)) {
                     motion = inClip.EvaluateMotion(1);
                 }
                 var outClip = model.simpleOutTransition ? inClip.Clone() : actionClipService.LoadState(onName + " Out", outAction);
@@ -359,7 +359,7 @@ namespace VF.Feature {
                 VFMotion ExpandIntoTransition(VFMotion transitionMotion, bool useLast) {
                     var bindingsInTransition = new AnimatorIterator.Clips().From(transitionMotion)
                         .SelectMany(clip => clip.GetAllBindings())
-                        .ToArray();
+                        .ToHashSet();
                     bool ShouldExpand(VFBinding binding, FloatOrObjectCurve curve) {
                         if (bindingsInTransition.Contains(binding)) return false;
                         if (!curve.IsFloat) return true;

@@ -143,6 +143,8 @@ namespace VF.Feature {
             var states = Reflection.StateFields.Select(field => (State)field.GetValue(model)).ToArray();
             // Read original actions before removing them; multiple slots may share a State.
             var actions = states.Select(state => state.actions.ToArray()).ToArray();
+            var linkedShapes = new Dictionary<SkinnedMeshRenderer, HashSet<string>>();
+            SkinnedMeshRenderer[] skins = null;
 
             // Do not copy the legacy animator's implicit state_aa alias into FT silence.
             for (var viseme = 1; viseme < visemeNames.Length; viseme++) {
@@ -154,7 +156,8 @@ namespace VF.Feature {
                         continue;
                     }
 
-                    var targets = avatarObject.GetComponentsInSelfAndChildren<SkinnedMeshRenderer>()
+                    skins ??= avatarObject.GetComponentsInSelfAndChildren<SkinnedMeshRenderer>();
+                    var targets = skins
                         .Where(skin => blendshapeAction.allRenderers || blendshapeAction.renderer == skin)
                         .Where(skin => skin.HasBlendshape(blendshapeAction.blendShape))
                         .ToArray();
@@ -164,12 +167,10 @@ namespace VF.Feature {
                     }
 
                     foreach (var target in targets) {
-                        if (BlendShapeLinkBuilder.HandlesBlendshape(
-                            avatarObject,
-                            blendshapeLinks,
+                        if (blendshapeLinks.Length > 0 && linkedShapes.GetOrCreate(
                             target,
-                            blendshapeAction.blendShape
-                        )) continue;
+                            () => BlendShapeLinkBuilder.GetLinkedBlendshapes(avatarObject, blendshapeLinks, target)
+                        ).Contains(blendshapeAction.blendShape)) continue;
                         migrated.Add((viseme, target, blendshapeAction));
                     }
                 }

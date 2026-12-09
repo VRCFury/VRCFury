@@ -10,32 +10,24 @@ namespace VF.Utils {
             IDictionary<string, string> renames
         ) {
             if (renames.Count == 0) return;
+            var target = skin.owner();
+            var properties = renames.ToDictionary(pair => "blendShape." + pair.Key, pair => "blendShape." + pair.Value);
+            bool Matches(VFBinding binding) => binding.type == typeof(SkinnedMeshRenderer)
+                && properties.ContainsKey(binding.propertyName) && binding.Targets(target);
             foreach (var controller in controllers) {
                 foreach (var clip in controller.GetClips()) {
-                    var changedBindings = new List<(VFBinding binding, VFBinding newBinding, AnimationCurve curve)>();
-                    foreach (var binding in clip.GetFloatBindings()) {
-                        if (binding.type != typeof(SkinnedMeshRenderer)) continue;
-                        if (!binding.Targets(skin.owner())) continue;
-                        if (!binding.propertyName.StartsWith("blendShape.")) continue;
-                        var oldName = binding.propertyName.Substring(11);
-                        if (!renames.TryGetValue(oldName, out var newName)) continue;
-                        changedBindings.Add((
-                            binding,
-                            binding.WithPropertyName("blendShape." + newName),
-                            clip.GetFloatCurve(binding)
-                        ));
-                    }
-                    foreach (var (binding, _, _) in changedBindings)
-                        clip.SetCurve(binding, null);
-                    foreach (var (_, newBinding, curve) in changedBindings)
-                        clip.SetCurve(newBinding, curve);
+                    // Remove the old names first so a simultaneous rename can swap two shapes.
+                    var curves = clip.GetFloatCurves(Matches);
+                    foreach (var (binding, _) in curves) clip.SetCurve(binding, null);
+                    foreach (var (binding, curve) in curves)
+                        clip.SetCurve(binding.WithPropertyName(properties[binding.propertyName]), curve);
                 }
             }
         }
 
         public static void RenameBlendshapes(SkinnedMeshRenderer skin, IDictionary<string, string> renames) {
             if (renames.Count == 0) return;
-            var originalMesh = skin.GetMesh();
+            var originalMesh = skin.GetMeshForReading();
             if (originalMesh == null) return;
             var blendshapeCount = originalMesh.blendShapeCount;
             var weights = Enumerable.Range(0, blendshapeCount)

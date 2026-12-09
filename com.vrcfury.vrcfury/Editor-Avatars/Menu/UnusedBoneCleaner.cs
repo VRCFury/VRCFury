@@ -43,14 +43,14 @@ namespace VF.Menu {
         }
         
         private static List<string> Clean(VFGameObject avatarObj, bool perform = false) {
-            var used = ArmatureLinkService.GetUsageReasons(avatarObj.GetAvatarRoot());
+            var used = ArmatureLinkService.GetUsedObjects(avatarObj.GetAvatarRoot());
             return VRCFuryInjectorBuilder.CreateForManualEditing(avatarObj).GetService<AvatarCleaner>().Cleanup(
                 avatarObj,
                 perform: perform,
                 ShouldRemoveObj: obj => {
                     if (PrefabUtility.IsPartOfPrefabInstance(obj) && !PrefabUtility.IsOutermostPrefabInstanceRoot(obj))
                         return false;
-                    if (used.ContainsKey(obj))
+                    if (used.Contains(obj))
                         return false;
                     return true;
                 }

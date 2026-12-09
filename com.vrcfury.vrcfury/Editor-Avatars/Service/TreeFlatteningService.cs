@@ -70,10 +70,7 @@ namespace VF.Service {
                 .SelectMany(driver => driver.parameters)
                 .Select(p => p.name);
             animatedParams.UnionWith(driven);
-            var aaps = fx.GetClips()
-                .SelectMany(clip => clip.GetFloatBindings())
-                .Where(b => b.GetPropType() == EditorCurveBindingType.Aap)
-                .Select(b => b.propertyName);
+            var aaps = fx.GetClips().SelectMany(clip => clip.GetAnimatedParameters());
             animatedParams.UnionWith(aaps);
             return animatedParams;
         }
