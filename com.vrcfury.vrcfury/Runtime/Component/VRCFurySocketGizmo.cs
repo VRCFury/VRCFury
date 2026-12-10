@@ -10,7 +10,6 @@ namespace VF.Component {
         public class SocketGizmoData {
             public DeformationNode[] nodes = Array.Empty<DeformationNode>();
             public string name;
-            public bool entranceRadiusOffset;
         }
 
         public SocketGizmoData data = new SocketGizmoData();

@@ -159,12 +159,11 @@ namespace VF.Inspector {
             Vector3 worldPos,
             Quaternion worldRot,
             DeformationNode? node,
-            bool radiusOffset,
             Color primaryColor,
             Color secondaryColor,
             bool drawCross
         ) {
-            if (radiusOffset) {
+            if (node?.radiusOffset == true) {
                 DrawRadiusOffsetPlane(worldPos, worldRot);
                 worldPos += worldRot * (Vector3.up * VRCFuryHapticSocketEditor.GizmoRadiusOffset);
             }
@@ -176,8 +175,7 @@ namespace VF.Inspector {
             DeformationNode[] nodes
         ) => new VRCFurySocketGizmo.SocketGizmoData {
             nodes = nodes,
-            name = VRCFuryHapticSocketEditor.GetMenuName(socket),
-            entranceRadiusOffset = socket.useRadiusOffset
+            name = VRCFuryHapticSocketEditor.GetMenuName(socket)
         };
 
         internal static void DrawGizmo(
@@ -224,7 +222,6 @@ namespace VF.Inspector {
                     worldStart,
                     worldRotation,
                     entrance,
-                    data.entranceRadiusOffset,
                     new Color(1f, 0.5f, 0),
                     Color.white,
                     drawCross
@@ -239,7 +236,7 @@ namespace VF.Inspector {
                     );
                 }
                 var previousTransformWorld = new TransformData(
-                    worldStart + (data.entranceRadiusOffset
+                    worldStart + (entrance.radiusOffset
                         ? worldRotation * (Vector3.up * VRCFuryHapticSocketEditor.GizmoRadiusOffset)
                         : Vector3.zero),
                     worldRotation
@@ -269,7 +266,6 @@ namespace VF.Inspector {
                         stopPosition,
                         stopTransformWorld.rotation,
                         stop,
-                        stop.radiusOffset,
                         new Color(1f, 0.5f, 0),
                         Color.white,
                         drawCross
@@ -282,7 +278,6 @@ namespace VF.Inspector {
                     worldStart,
                     worldRotation,
                     marker,
-                    data.entranceRadiusOffset,
                     new Color(1f, 0.5f, 0),
                     Color.white,
                     drawCross

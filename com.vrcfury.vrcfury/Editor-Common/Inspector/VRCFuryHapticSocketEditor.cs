@@ -58,10 +58,13 @@ namespace VF.Inspector {
                 }
                 row.Add(new Label(index == 0 ? "Entrance" : $"Node {index + 1}").Bold().PaddingBottom(5));
             } else {
+                int ModeIndex() => addLight.enumValueIndex == 4 ? 3 : addLight.enumValueIndex == 2 ? 2
+                    : addLight.enumValueIndex == 1 ? 1 : 0;
                 var mode = new PopupField<string>(
                     new List<string> { "Auto", "Hole", "Ring", "One-Way Ring (Uncommon)" },
-                    addLight.enumValueIndex == 4 ? 3 : addLight.enumValueIndex == 2 ? 2 : addLight.enumValueIndex == 1 ? 1 : 0
+                    ModeIndex()
                 );
+                mode.TrackProperty(addLight, _ => mode.SetValueWithoutNotify(mode.choices[ModeIndex()]));
                 mode.RegisterValueChangedCallback(evt => {
                     addLight.enumValueIndex = evt.newValue == "Hole" ? 1 : evt.newValue == "Ring" ? 2
                         : evt.newValue == "One-Way Ring (Uncommon)" ? 4 : 3;
@@ -155,15 +158,7 @@ namespace VF.Inspector {
             var spsEnabledCheckbox = new Toggle();
             var noneIndex = (int)VRCFuryHapticSocket.AddLight.None;
             var autoIndex = (int)VRCFuryHapticSocket.AddLight.Auto;
-            spsEnabledCheckbox.SetValueWithoutNotify(addLightProp.enumValueIndex != noneIndex);
-            spsEnabledCheckbox.RegisterValueChangedCallback(cb => {
-                if (cb.newValue) addLightProp.enumValueIndex = autoIndex;
-                else addLightProp.enumValueIndex = noneIndex;
-                addLightProp.serializedObject.ApplyModifiedProperties();
-            });
-            container.Add(VRCFuryEditorUtils.BetterProp(addLightProp, "Enable Deformation", fieldOverride: spsEnabledCheckbox));
-            container.Add(VRCFuryEditorUtils.RefreshOnChange(() => {
-                if (addLightProp.enumValueIndex == noneIndex) return new VisualElement();
+            var deformationOptions = VRCFuryEditorUtils.RefreshOnChange(() => {
                 var output = new VisualElement();
 
                 var section = VRCFuryEditorUtils.Section("Deformation (Super Plug Shader)", "SPS3 plugs will deform toward this socket\nCheck out vrcfury.com/sps for details");
@@ -236,7 +231,22 @@ namespace VF.Inspector {
 
 
                 return output;
-            }, addLightProp, stopsProp));
+            }, stopsProp);
+            deformationOptions.name = "deformationOptions";
+            void UpdateDeformationVisibility() {
+                var enabled = addLightProp.enumValueIndex != noneIndex;
+                spsEnabledCheckbox.SetValueWithoutNotify(enabled);
+                deformationOptions.SetVisible(enabled);
+            }
+            spsEnabledCheckbox.TrackProperty(addLightProp, _ => UpdateDeformationVisibility());
+            spsEnabledCheckbox.RegisterValueChangedCallback(evt => {
+                addLightProp.enumValueIndex = evt.newValue ? autoIndex : noneIndex;
+                serializedObject.ApplyModifiedProperties();
+                UpdateDeformationVisibility();
+            });
+            UpdateDeformationVisibility();
+            container.Add(VRCFuryEditorUtils.BetterProp(addLightProp, "Enable Deformation", fieldOverride: spsEnabledCheckbox));
+            container.Add(deformationOptions);
 
             var addMenuItemProp = serializedObject.FindProperty("addMenuItem");
             var menuToggle = new Toggle();

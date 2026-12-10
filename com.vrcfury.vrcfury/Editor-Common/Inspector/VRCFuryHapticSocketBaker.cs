@@ -183,7 +183,7 @@ namespace VF.Inspector {
             }
 
             var receiverSpace = worldSpace;
-            if (socket.useRadiusOffset) {
+            if (nodes.FirstOrDefault().radiusOffset) {
                 receiverSpace = GameObjects.Create("ReceiverSpace", bakeRoot);
                 receiverSpace.localPosition = Vector3.up * LegacyRadiusOffset;
                 ConstraintUtils.MakeWorldSpace(receiverSpace);

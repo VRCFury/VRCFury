@@ -531,6 +531,10 @@ namespace VF.Tests {
                             }
                         }
                     }
+
+                    socket.addLight = VRCFuryHapticSocket.AddLight.None;
+                    var disabledRing = control.GetRadiusRing(center, rotation, false);
+                    Assert.That(disabledRing.Center(.1f), Is.EqualTo(center));
                 }
             } finally {
                 Object.DestroyImmediate(obj);

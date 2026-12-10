@@ -374,10 +374,11 @@ namespace VF.Tests {
         }
 
         [Test]
-        public void DisabledSocketCreatesNoSendersOrLights([Values] bool legacy, [Values] bool tpsDepth) {
+        public void DisabledDeformationKeepsReceiversAtTheEntrance([Values] bool legacy, [Values] bool tpsDepth) {
             if (!BuildTargetUtils.IsDesktop()) Assert.Ignore("Requires desktop SPS baking");
             var socket = root.AddComponent<VRCFuryHapticSocket>();
             socket.addLight = VRCFuryHapticSocket.AddLight.None;
+            socket.useRadiusOffset = true;
             var result = injector.GetService<VRCFuryHapticSocketBaker>().Bake(socket,
                 legacyPlugCompatibility: legacy, tpsDepthAnimationCompatibility: tpsDepth);
             result.plugReceivers.Find(false, false);
@@ -385,6 +386,7 @@ namespace VF.Tests {
             Assert.That(result.bakeRoot.GetComponentsInSelfAndChildren<VRCContactSender>(), Is.Empty);
             Assert.That(result.bakeRoot.GetComponentsInSelfAndChildren<Light>(), Is.Empty);
             Assert.That(result.bakeRoot.GetComponentsInSelfAndChildren<VRCContactReceiver>(), Is.Not.Empty);
+            Assert.That(result.plugReceivers.request.frame, Is.EqualTo(result.worldSpace));
             Assert.That(result.pathRoots, Is.Empty);
         }
 

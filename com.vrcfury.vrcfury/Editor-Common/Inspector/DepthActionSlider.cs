@@ -304,8 +304,10 @@ namespace VF.Inspector {
 
         internal RadiusRing GetRadiusRing(Vector3 center, Quaternion rotation, bool minimum) {
             var socket = serialized.targetObject as VRCFuryHapticSocket;
-            var useRadiusOffset = socket != null && (transformPath == null
-                ? socket.useRadiusOffset : socket.guidedPathStops.ElementAtOrDefault(actionIndex)?.useRadiusOffset == true);
+            var useRadiusOffset = socket != null && socket.addLight != VRCFuryHapticSocket.AddLight.None
+                && (transformPath == null
+                    ? socket.useRadiusOffset
+                    : socket.guidedPathStops.ElementAtOrDefault(actionIndex)?.useRadiusOffset == true);
             var offset = (!separateValues || singleValue) && useRadiusOffset
                 ? rotation * Vector3.up : Vector3.zero;
             var limit = !singleValue && offset != Vector3.zero && socket.maxRadiusOffset > 0

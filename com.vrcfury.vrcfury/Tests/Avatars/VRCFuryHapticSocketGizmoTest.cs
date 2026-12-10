@@ -12,7 +12,7 @@ namespace VF.Tests {
     internal class VRCFuryHapticSocketGizmoTest {
         [TestCase(false)]
         [TestCase(true)]
-        public void DisabledDeformationKeepsTheEntranceRadiusOffset(bool radiusOffset) {
+        public void GizmoNodesCarryTheEntranceRadiusOffsetWhenDeformationIsEnabled(bool radiusOffset) {
             var obj = new GameObject("Socket");
             try {
                 var socket = obj.AddComponent<VRCFuryHapticSocket>();
@@ -20,7 +20,11 @@ namespace VF.Tests {
                 socket.useRadiusOffset = radiusOffset;
                 var (data, _, _) = VRCFuryHapticSocketGizmo.GetEditorPreview(socket);
                 Assert.That(data.nodes, Is.Empty);
-                Assert.That(data.entranceRadiusOffset, Is.EqualTo(radiusOffset));
+
+                socket.addLight = VRCFuryHapticSocket.AddLight.Hole;
+                EditorChanges.Changed();
+                var (enabled, _, _) = VRCFuryHapticSocketGizmo.GetEditorPreview(socket);
+                Assert.That(enabled.nodes[0].radiusOffset, Is.EqualTo(radiusOffset));
             } finally {
                 Object.DestroyImmediate(obj);
             }

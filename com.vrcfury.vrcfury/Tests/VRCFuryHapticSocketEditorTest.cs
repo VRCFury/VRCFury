@@ -80,6 +80,55 @@ namespace VF.Tests {
         }
 
         [Test]
+        public void TurningDeformationBackOnRestoresItsOptions([Values] bool guidedPath) {
+            socket.useRadiusOffset = true;
+            socket.maxRadiusOffset = .1f;
+            if (guidedPath) {
+                socket.guidedPathStops.Add(new VRCFuryHapticSocket.GuidedPathStop {
+                    transform = VF.Utils.GameObjects.Create("Guide", obj)
+                });
+            }
+            editor.serializedObject.Update();
+            using (var panel = CreatePanel()) {
+                var gui = editor.CreateInspectorGUI();
+                panel.root.Add(gui);
+                panel.root.Bind(editor.serializedObject);
+                Pump(panel);
+                var label = gui.Query<Label>().ToList().Single(l => l.text == "Enable Deformation");
+                var toggle = label.parent.parent.Q<Toggle>();
+                var options = gui.Q("deformationOptions");
+                Assert.That(toggle.value, Is.True);
+                Assert.That(options.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
+
+                Undo.IncrementCurrentGroup();
+                toggle.value = false;
+                Pump(panel);
+                Assert.That(socket.addLight, Is.EqualTo(Mode.None));
+                Assert.That(options.resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+
+                Undo.IncrementCurrentGroup();
+                toggle.value = true;
+                Pump(panel);
+                Assert.That(socket.addLight, Is.EqualTo(Mode.Auto));
+                Assert.That(options.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
+                var entrance = options.Q("guidedPathEntrance");
+                Assert.That(entrance.Q<Toggle>("limitRadiusOffset").value, Is.True);
+                Assert.That(options.Query<Label>().ToList().Any(l => l.text == "Override Legacy Offset"), Is.True);
+                if (guidedPath) AssertExitInLastStop(gui, 0);
+                else Assert.That(ModeFields(gui), Is.EqualTo(1));
+
+                Undo.PerformUndo();
+                Pump(panel);
+                Assert.That(toggle.value, Is.False);
+                Assert.That(options.resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+                Undo.PerformRedo();
+                Pump(panel);
+                Assert.That(toggle.value, Is.True);
+                Assert.That(options.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
+            }
+        }
+
+        [Test]
         public void GuidedPathListIsReorderableLimitedAndRestoresModeWhenEmptied() {
             using (var panel = CreatePanel()) {
                 var gui = editor.CreateInspectorGUI();
