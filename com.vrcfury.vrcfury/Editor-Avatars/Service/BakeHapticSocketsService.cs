@@ -172,6 +172,18 @@ namespace VF.Service {
                                         enableWithOgb = true
                                     });
                                 }
+
+                                hapticContacts.AddReceiver(new HapticContactsService.ReceiverRequest {
+                                    obj = receiverSpace,
+                                    radius = 0.1f,
+                                    paramName = paramPrefix + "/FrotOthers",
+                                    objName = "Receiver - Sockets (Others)",
+                                    tags = new[] { SpsTags.FormatSocket(SpsTags.PublicChannel), SpsTags.LegacySocket },
+                                    party = HapticUtils.ReceiverParty.Others,
+                                    localOnly = true,
+                                    usePrefix = false,
+                                    enableWithOgb = true
+                                });
                             }
                         }
 

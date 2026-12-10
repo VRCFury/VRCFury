@@ -401,7 +401,7 @@ namespace VF.Tests {
 #pragma warning restore 0612
             injector.GetService<BakeHapticSocketsService>().Apply();
             var receivers = root.GetComponentsInChildren<VRCContactReceiver>(true).Where(r => r.localOnly).ToArray();
-            Assert.That(receivers, Has.Length.EqualTo(supportsTouch ? 2 : 0));
+            Assert.That(receivers, Has.Length.EqualTo(supportsTouch ? 3 : 0));
             Assert.That(fx.TryGetParam("OGB/Enabled", out _), Is.EqualTo(supportsTouch));
             Assert.That(injector.GetService<ExpressionParamsService>().Any(p => p.name == "OGB/Enabled"), Is.EqualTo(supportsTouch));
             if (!supportsTouch) return;
@@ -420,6 +420,24 @@ namespace VF.Tests {
                 Assert.That(receiver.transform.parent.name, Is.EqualTo("WorldSpace"));
                 Assert.That(receiver.gameObject.activeSelf, Is.False);
             }
+
+            var socketTouch = receivers.Single(r => r.parameter == "OGB/Socket/Test/FrotOthers");
+            var publicSocketTag = SpsTags.FormatSocket(SpsTags.PublicChannel);
+            Assert.That(socketTouch.shapeType, Is.EqualTo(ContactBase.ShapeType.Sphere));
+            Assert.That(socketTouch.receiverType, Is.EqualTo(ContactReceiver.ReceiverType.Proximity));
+            Assert.That(socketTouch.advancedParameters, Is.EqualTo(ContactReceiver.AdvancedParameter.SenderVelocity));
+            Assert.That(socketTouch.allowSelf, Is.False);
+            Assert.That(socketTouch.allowOthers, Is.True);
+            Assert.That(socketTouch.collisionTags, Is.EquivalentTo(new[] { publicSocketTag, SpsTags.LegacySocket }));
+            Assert.That(socketTouch.radius, Is.EqualTo(0.1f).Within(0.0001f));
+            Assert.That(socketTouch.position, Is.EqualTo(Vector3.zero));
+            Assert.That(socketTouch.gameObject.activeSelf, Is.False);
+
+            injector.GetService<ChangeSpsChannelsService>().Apply();
+            var sender = root.GetComponentsInChildren<VRCContactSender>(true)
+                .Single(s => s.collisionTags.Contains(publicSocketTag));
+            Assert.That(sender.collisionTags.Intersect(socketTouch.collisionTags), Is.EqualTo(new[] { publicSocketTag }));
+
             Start();
             playable.SetFloat("IsLocal", 1);
             playable.SetFloat("OGB/Enabled", 1);
@@ -559,11 +577,12 @@ namespace VF.Tests {
             Assert.That(contacts.Select(r => r.name), Is.EquivalentTo(new[] {
                 "Receiver - Plugs (Self)", "Receiver - Plugs (Others)",
                 "Receiver - Plugs (Self Merged)", "Receiver - Plugs (Others Merged)",
-                "Receiver - Legacy Plug Width (Others)", "Receiver - Touch (Self)", "Receiver - Touch (Others)"
+                "Receiver - Legacy Plug Width (Others)", "Receiver - Touch (Self)", "Receiver - Touch (Others)",
+                "Receiver - Sockets (Others)"
             }));
             var haptics = contacts.Where(r => r.localOnly).ToArray();
             var lights = bakeRoot.GetComponentsInSelfAndChildren<Light>();
-            Assert.That(haptics, Has.Length.EqualTo(2));
+            Assert.That(haptics, Has.Length.EqualTo(3));
             Assert.That(haptics.All(r => !r.gameObject.activeSelf), Is.True);
             Assert.That(legacyLights.activeInHierarchy, Is.False);
             var legacy = injector.GetService<SpsOptionsService>().GetLegacyParameter();
@@ -589,6 +608,8 @@ namespace VF.Tests {
                 }
                 var touch = haptics.Single(r => r.parameter.EndsWith("/TouchSelf"));
                 Assert.That(touch.radius * touch.transform.lossyScale.x, Is.EqualTo(0.06f).Within(0.0001f));
+                var socketTouch = haptics.Single(r => r.parameter.EndsWith("/FrotOthers"));
+                Assert.That(socketTouch.radius * socketTouch.transform.lossyScale.x, Is.EqualTo(0.1f).Within(0.0001f));
                 Assert.That(Vector3.Distance(lights[0].transform.position, lights[1].transform.position), Is.EqualTo(0.01f).Within(0.0001f));
                 foreach (var sender in bakeRoot.GetComponentsInSelfAndChildren<VRCContactSender>()) {
                     Assert.That(sender.transform.lossyScale.y, Is.EqualTo(1).Within(0.0001f));
