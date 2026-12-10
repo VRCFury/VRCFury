@@ -42,7 +42,9 @@ namespace VF.Inspector {
             Action onPlus = null,
             Func<VisualElement> onEmpty = null,
             Func<SerializedProperty, int, VisualElement> renderItem = null,
-            int max = int.MaxValue
+            int max = int.MaxValue,
+            Action<int> onRemove = null,
+            Action<int, int> onMove = null
         ) {
             var output = new VisualElement();
             output.AddToClassList("vfList");
@@ -63,22 +65,37 @@ namespace VF.Inspector {
                 }
             }
 
+            void Remove(int index) {
+                if (onRemove != null) {
+                    onRemove(index);
+                } else {
+                    list.DeleteArrayElementAtIndex(index);
+                    list.serializedObject.ApplyModifiedProperties();
+                }
+            }
+
             void OnClickMinus() {
                 if (list.arraySize == 0) {
                 } else if (list.arraySize == 1) {
-                    list.DeleteArrayElementAtIndex(0);
-                    list.serializedObject.ApplyModifiedProperties();
+                    Remove(0);
                 } else {
                     DialogUtils.DisplayDialog("VRCFury", "Right-click the element you would like to remove", "OK");
                 }
             }
 
-            void Move(int offset, int pos) {
-                if (pos < 0 || pos >= list.arraySize) return;
-                list.MoveArrayElement(offset, pos);
-                list.serializedObject.ApplyModifiedProperties();
-                output.Bind(list.serializedObject);
+            void MoveSerializedItem(int from, int to) {
+                if (from < 0 || from >= list.arraySize || to < 0 || to >= list.arraySize || from == to) return;
+                if (onMove != null) {
+                    onMove(from, to);
+                } else if (list.MoveArrayElement(from, to)) {
+                    list.serializedObject.ApplyModifiedProperties();
+                }
             }
+
+            Action<int, int> move = (from, to) => {
+                MoveSerializedItem(from, to);
+                output.Bind(list.serializedObject);
+            };
 
             void CreateRightClickMenu(VisualElement el) {
                 el.AddManipulator(new ContextualMenuManipulator(e => {
@@ -87,24 +104,23 @@ namespace VF.Inspector {
                         e.menu.AppendSeparator();
                     }
                     e.menu.AppendAction("🗙 Remove Item", a => {
-                        list.DeleteArrayElementAtIndex(offset);
-                        list.serializedObject.ApplyModifiedProperties();
+                        Remove(offset);
                     });
                     e.menu.AppendSeparator();
                     var disabledIfTop = offset == 0 ? DropdownMenuAction.Status.Disabled : DropdownMenuAction.Status.Normal;
                     var disabledIfBottom = offset == list.arraySize - 1 ? DropdownMenuAction.Status.Disabled : DropdownMenuAction.Status.Normal;
                     e.menu.AppendAction("🡱 Move up", a => {
-                        Move(offset, offset - 1);
+                        move(offset, offset - 1);
                     }, disabledIfTop);
                     e.menu.AppendAction("🡳 Move down", a => {
-                        Move(offset, offset+1);
+                        move(offset, offset + 1);
                     }, disabledIfBottom);
                     e.menu.AppendSeparator();
                     e.menu.AppendAction("🡱🡱 Move to top", a => {
-                        Move(offset, 0);
+                        move(offset, 0);
                     }, disabledIfTop);
                     e.menu.AppendAction("🡳🡳 Move to bottom", a => {
-                        Move(offset, list.arraySize-1);
+                        move(offset, list.arraySize - 1);
                     }, disabledIfBottom);
                     e.StopPropagation();
                 }));
@@ -118,10 +134,18 @@ namespace VF.Inspector {
             listView.virtualizationMethod = CollectionVirtualizationMethod.DynamicHeight;
             listView.showBorder = true;
             listView.showAddRemoveFooter = false;
-            listView.bindingPath = list.propertyPath;
             listView.showBoundCollectionSize = false;
             listView.selectionType = SelectionType.None;
             listView.showAlternatingRowBackgrounds = AlternatingRowBackground.All;
+
+            if (onMove == null) {
+                listView.bindingPath = list.propertyPath;
+            } else {
+                // Leave the list unbound so the custom move owns the serialized edit.
+                listView.name = list.propertyPath;
+                listView.itemIndexChanged += MoveSerializedItem;
+                move = (from, to) => listView.viewController.Move(from, to);
+            }
 
             listView.makeItem = () => {
                 VisualElement field = renderItem == null ? new PropertyField() : new VisualElement();
@@ -157,6 +181,23 @@ namespace VF.Inspector {
 
             output.Add(listView);
             output.Add(footer);
+            var empty = onEmpty?.Invoke();
+            if (empty != null) output.Add(empty);
+            if (onMove != null || empty != null) {
+                void UpdateSize() {
+                    var count = list.arraySize;
+                    if (onMove != null && listView.itemsSource?.Count != count) {
+                        listView.itemsSource = Enumerable.Range(0, count).ToList();
+                    }
+                    if (empty != null) {
+                        listView.SetVisible(count > 0);
+                        footer.SetVisible(count > 0);
+                        empty.SetVisible(count == 0);
+                    }
+                }
+                UpdateSize();
+                output.TrackProperty(list, _ => UpdateSize());
+            }
 #else
             var entriesContainer = new VisualElement()
                 .Border(1)

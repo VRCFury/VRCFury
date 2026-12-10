@@ -208,6 +208,17 @@ namespace VF.Inspector {
             HumanBodyBones? closestBone
         ) => closestBone == HumanBodyBones.Hips && (nodes.Length == 0 || nodes.Any(node => node.collapse));
 
+        internal bool ShouldAutoCollapse(VRCFuryHapticSocket socket) =>
+            ShouldAutoCollapse(socket, autoChannelGenerator?.GetClosestBone(socket.owner()));
+
+        private static bool ShouldAutoCollapse(VRCFuryHapticSocket socket, HumanBodyBones? closestBone) {
+            if (closestBone is HumanBodyBones.Head or HumanBodyBones.Jaw) return true;
+            if (closestBone != HumanBodyBones.Hips) return false;
+            // Preserve the Auto deformation mode of existing Rubbing and Job sockets.
+            var name = GetMenuName(socket).ToLower();
+            return !name.Contains("rubbing") && !name.Contains("job");
+        }
+
         internal static DeformationNode[] GetDeformationNodes(
             VRCFuryHapticSocket socket,
             HumanBodyBones? closestBone
@@ -215,13 +226,7 @@ namespace VF.Inspector {
             var stops = socket.guidedPathStops;
             var type = socket.addLight;
             if (type == VRCFuryHapticSocket.AddLight.Auto) {
-                var hole = closestBone is HumanBodyBones.Head or HumanBodyBones.Jaw;
-                if (stops.Count == 0 && closestBone == HumanBodyBones.Hips) {
-                    // Preserve the Auto deformation mode of existing Rubbing and Job sockets.
-                    var name = GetMenuName(socket).ToLower();
-                    hole = !name.Contains("rubbing") && !name.Contains("job");
-                }
-                type = stops.Count == 0 && hole
+                type = stops.Count == 0 && ShouldAutoCollapse(socket, closestBone)
                     ? VRCFuryHapticSocket.AddLight.Hole
                     : VRCFuryHapticSocket.AddLight.Ring;
             }

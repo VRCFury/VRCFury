@@ -70,8 +70,15 @@ namespace VF.Tests {
                 Assert.That(changed, Is.Not.SameAs(data));
                 Assert.That(changedFrame.position, Is.EqualTo(Vector3.right));
                 Assert.That(changed.nodes[1].collapse, Is.False);
-                Assert.That(changedLegacy?.node?.collapse, Is.True);
+                Assert.That(changedLegacy?.node.collapse, Is.True);
                 Assert.That(changed.nodes[1].radiusOffset, Is.True);
+
+                socket.addLight = VRCFuryHapticSocket.AddLight.None;
+                socket.overrideLegacySocketType = true;
+                EditorChanges.Changed();
+                var (disabled, _, disabledLegacy) = VRCFuryHapticSocketGizmo.GetEditorPreview(socket);
+                Assert.That(disabled.nodes, Is.Empty);
+                Assert.That(disabledLegacy, Is.Null);
             } finally {
                 Object.DestroyImmediate(obj);
                 Object.DestroyImmediate(stop);

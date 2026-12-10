@@ -29,7 +29,7 @@ namespace VF.Inspector {
         [DrawGizmo(GizmoType.Selected | GizmoType.NonSelected | GizmoType.Pickable)]
         static void DrawGizmo2(VRCFurySocketGizmo gizmo, GizmoType gizmoType) {
             if (!gizmo.IsVisible || gizmo.data == null) return;
-            (DeformationNode? node, Vector3 position, Quaternion rotation)? legacy = null;
+            (DeformationNode node, Vector3 position, Quaternion rotation)? legacy = null;
             var light = gizmo.legacyOffsetLight;
             if (light != null && light.isActiveAndEnabled) {
                 var hole = DpsUtils.GetLegacyDpsLightType(light) == DpsUtils.LegacyDpsLightType.Hole;
@@ -183,7 +183,7 @@ namespace VF.Inspector {
             VRCFurySocketGizmo.SocketGizmoData data,
             Vector3 worldStart,
             Quaternion worldRotation,
-            (DeformationNode? node, Vector3 position, Quaternion rotation)? legacy
+            (DeformationNode node, Vector3 position, Quaternion rotation)? legacy
         ) {
             var socket = owner.GetComponent<VRCFuryHapticSocket>();
             var selected = owner.IsSelected();
@@ -344,7 +344,7 @@ namespace VF.Inspector {
             public Matrix4x4 transform;
             public VRCFurySocketGizmo.SocketGizmoData data;
             public TransformData localFrame;
-            public (DeformationNode? node, Vector3 offset)? legacyPreview;
+            public (DeformationNode node, Vector3 offset)? legacyPreview;
         }
 
         private static readonly ConditionalWeakTable<VRCFuryHapticSocket, GizmoCache> gizmoCache =
@@ -353,7 +353,7 @@ namespace VF.Inspector {
         internal static (
             VRCFurySocketGizmo.SocketGizmoData data,
             TransformData localFrame,
-            (DeformationNode? node, Vector3 offset)? legacyPreview
+            (DeformationNode node, Vector3 offset)? legacyPreview
         ) GetEditorPreview(VRCFuryHapticSocket socket) {
             var cache = gizmoCache.GetOrCreateValue(socket);
             var transform = socket.transform.localToWorldMatrix;
@@ -367,13 +367,9 @@ namespace VF.Inspector {
                 cache.data = baker.GetGizmoData(copy);
                 cache.localFrame = VRCFuryHapticSocketEditor.GetSocketTransformLocal(copy);
                 cache.legacyPreview = null;
-                if (copy.overrideLegacyOffset) {
-                    var nodes = cache.data.nodes;
-                    DeformationNode? legacyNode = null;
-                    if (nodes.Length > 0 || copy.overrideLegacySocketType) {
-                        var hole = VRCFuryHapticSocketEditor.IsLegacyLightHole(copy, nodes);
-                        legacyNode = new DeformationNode { collapse = hole, twoWay = !hole };
-                    }
+                if (copy.overrideLegacyOffset && cache.data.nodes.Length > 0) {
+                    var hole = VRCFuryHapticSocketEditor.IsLegacyLightHole(copy, cache.data.nodes);
+                    var legacyNode = new DeformationNode { collapse = hole, twoWay = !hole };
                     cache.legacyPreview = (legacyNode, copy.legacyOffsetLocal);
                 }
             } finally {
@@ -390,7 +386,7 @@ namespace VF.Inspector {
             var (data, localFrame, preview) = GetEditorPreview(socket);
             var worldStart = owner.TransformPoint(localFrame.position);
             var worldRotation = owner.worldRotation * localFrame.rotation;
-            (DeformationNode? node, Vector3 position, Quaternion rotation)? legacy = null;
+            (DeformationNode node, Vector3 position, Quaternion rotation)? legacy = null;
             if (!EditorApplication.isPlaying && preview.HasValue) {
                 var (node, offset) = preview.Value;
                 legacy = (node, owner.TransformPoint(localFrame.TransformPoint(offset)), worldRotation);

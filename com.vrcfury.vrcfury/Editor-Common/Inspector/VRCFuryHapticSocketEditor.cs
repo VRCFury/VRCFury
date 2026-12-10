@@ -11,6 +11,7 @@ using VF.Component;
 using VF.Injector;
 using VF.Model;
 using VF.Utils;
+using GuidedPathStop = VF.Component.VRCFuryHapticSocket.GuidedPathStop;
 using SpsOptions = VF.Model.Feature.SpsOptions;
 
 namespace VF.Inspector {
@@ -21,6 +22,7 @@ namespace VF.Inspector {
 
         private void OnSceneGUI() {
             if (!(target is VRCFuryHapticSocket socket)) return;
+            if (socket.addLight == VRCFuryHapticSocket.AddLight.None) return;
             if (PrefabUtility.IsPartOfPrefabInstance(socket)) return;
             VRCFuryHapticSocketGizmo.DrawEditableStops(socket.guidedPathStops
                 .Where(stop => stop != null).Select(stop => stop.transform));
@@ -158,81 +160,139 @@ namespace VF.Inspector {
             var spsEnabledCheckbox = new Toggle();
             var noneIndex = (int)VRCFuryHapticSocket.AddLight.None;
             var autoIndex = (int)VRCFuryHapticSocket.AddLight.Auto;
-            var deformationOptions = VRCFuryEditorUtils.RefreshOnChange(() => {
-                var output = new VisualElement();
+            var holeIndex = (int)VRCFuryHapticSocket.AddLight.Hole;
+            var ringIndex = (int)VRCFuryHapticSocket.AddLight.Ring;
 
-                var section = VRCFuryEditorUtils.Section("Deformation (Super Plug Shader)", "SPS3 plugs will deform toward this socket\nCheck out vrcfury.com/sps for details");
-                var entrance = RenderNode(serializedObject, 0);
-                if (stopsProp.arraySize > 0) {
-                    var pathList = VRCFuryEditorUtils.List(
-                        stopsProp,
-                        renderItem: (_, index) => RenderNode(serializedObject, index + 1),
-                        max: SpsTags.MaxUserPathStops
-                    );
-                    pathList.Insert(0, entrance);
-                    section.Add(pathList.PaddingBottom(5));
-                } else {
-                    section.Add(entrance);
-                    section.Add(new Button(() => VRCFuryEditorUtils.AddToList(stopsProp)) {
-                        text = "Add Guided Path Node"
-                    });
+            bool ExitCollapses() {
+                var mode = addLightProp.enumValueIndex;
+                if (mode != autoIndex || stopsProp.arraySize > 0) return mode == holeIndex;
+                return VRCFuryPerFrameInjector.GetPerFrameInjector(target.owner())
+                    .GetService<VRCFuryHapticSocketBaker>().ShouldAutoCollapse(target);
+            }
+
+            /**
+             * Give each editable node its own collapse flag, including the entrance at index zero.
+             * Serialization stores that flag on the following stop, or in the exit mode for the last node.
+             */
+            void EditGuidedPath(Action<List<(GuidedPathStop stop, bool collapse)>> edit) {
+                var nodes = new List<(GuidedPathStop stop, bool collapse)>(stopsProp.arraySize + 1);
+                GuidedPathStop previousStop = null;
+                for (var i = 0; i < stopsProp.arraySize; i++) {
+                    var stop = (GuidedPathStop)stopsProp.GetArrayElementAtIndex(i).boxedValue ?? new GuidedPathStop();
+                    nodes.Add((previousStop, stop.shrink));
+                    previousStop = stop;
                 }
-                output.Add(section);
+                nodes.Add((previousStop, ExitCollapses()));
+                edit(nodes);
 
-                var legacySupport = VRCFuryEditorUtils.Section(
-                    "Legacy Compatibility",
-                    "DPS/TPS/SPS1/SPS2 plugs will deform toward this socket\n"
-                    + "when you have Legacy enabled in the SPS menu in-game"
+                stopsProp.arraySize = nodes.Count - 1;
+                for (var i = 0; i < stopsProp.arraySize; i++) {
+                    var stop = stopsProp.GetArrayElementAtIndex(i);
+                    stop.boxedValue = nodes[i + 1].stop;
+                    stop.FindPropertyRelative("shrink").boolValue = nodes[i].collapse;
+                }
+                addLightProp.enumValueIndex = nodes[nodes.Count - 1].collapse ? holeIndex : ringIndex;
+                serializedObject.ApplyModifiedProperties();
+            }
+
+            void AddGuidedPathStop() {
+                if (stopsProp.arraySize >= SpsTags.MaxUserPathStops) return;
+                EditGuidedPath(nodes => nodes.Add((new GuidedPathStop(), false)));
+            }
+
+            void RemoveGuidedPathStop(int index) {
+                if (index < 0 || index >= stopsProp.arraySize) return;
+                EditGuidedPath(nodes => nodes.RemoveAt(index + 1));
+            }
+
+            void MoveGuidedPathStop(int from, int to) {
+                EditGuidedPath(nodes => {
+                    var node = nodes[from + 1];
+                    nodes.RemoveAt(from + 1);
+                    nodes.Insert(to + 1, node);
+                });
+            }
+
+            var deformationOptions = new VisualElement { name = "deformationOptions" };
+            var section = VRCFuryEditorUtils.Section(
+                "Deformation (Super Plug Shader)",
+                "SPS3 plugs will deform toward this socket\nCheck out vrcfury.com/sps for details"
+            );
+            var pathList = VRCFuryEditorUtils.List(
+                stopsProp,
+                onPlus: AddGuidedPathStop,
+                onEmpty: () => new Button(AddGuidedPathStop) { text = "Add Guided Path Node" },
+                renderItem: (_, index) => RenderNode(serializedObject, index + 1),
+                max: SpsTags.MaxUserPathStops,
+                onRemove: RemoveGuidedPathStop,
+                onMove: MoveGuidedPathStop
+            );
+            var entrance = VRCFuryEditorUtils.RefreshOnTrigger(
+                () => RenderNode(serializedObject, 0),
+                serializedObject,
+                out var refreshEntrance
+            );
+            var hasStops = stopsProp.arraySize > 0;
+            section.TrackProperty(stopsProp, _ => {
+                var nowHasStops = stopsProp.arraySize > 0;
+                if (hasStops == nowHasStops) return;
+                hasStops = nowHasStops;
+                refreshEntrance();
+            });
+            pathList.Insert(0, entrance);
+            section.Add(pathList.PaddingBottom(5));
+            deformationOptions.Add(section);
+
+            var legacySupport = VRCFuryEditorUtils.Section(
+                "Legacy Compatibility",
+                "DPS/TPS/SPS1/SPS2 plugs will deform toward this socket\n"
+                + "when you have Legacy enabled in the SPS menu in-game"
+            );
+            legacySupport.Add(VRCFuryEditorUtils.Debug(refreshElement: () => {
+                if (target == null) return null;
+                var options = target.owner().GetComponentsInUploadRoot<VRCFury>()
+                    .SelectMany(component => component.GetAllFeatures())
+                    .OfType<SpsOptions>()
+                    .FirstOrDefault();
+                return options != null && !options.legacyModeAvailable
+                    ? VRCFuryEditorUtils.Warn("Legacy plug compatibility is disabled in SPS Options. These settings will have no effect. You can enable 'DPS/TPS/SPS1/SPS2 Plugs' in the SPS Options component if you want to remain compatible with them.")
+                    : VRCFuryEditorUtils.Info("You can disable legacy plug compatibility and remove its lights by adding an SPS Options component on the avatar root.");
+            }));
+            var overrideLegacySocketType = serializedObject.FindProperty("overrideLegacySocketType");
+            legacySupport.Add(VRCFuryEditorUtils.BetterProp(
+                overrideLegacySocketType,
+                "Override Legacy Type"
+            ));
+            legacySupport.Add(VRCFuryEditorUtils.RefreshOnChange(() => {
+                if (!overrideLegacySocketType.boolValue) return new VisualElement();
+                var legacyType = serializedObject.FindProperty("legacySocketType");
+                // Previously serialized one-way rings behave identically to rings.
+                var field = new PopupField<string>(new List<string> { "Hole", "Ring" }, legacyType.intValue == 0 ? 0 : 1);
+                field.TrackPropertyValue(legacyType, p => field.SetValueWithoutNotify(p.intValue == 0 ? "Hole" : "Ring"));
+                field.RegisterValueChangedCallback(cb => {
+                    legacyType.intValue = cb.newValue == "Hole" ? 0 : 1;
+                    serializedObject.ApplyModifiedProperties();
+                });
+                return VRCFuryEditorUtils.BetterProp(
+                    legacyType,
+                    "Legacy Type",
+                    fieldOverride: field
                 );
-                legacySupport.Add(VRCFuryEditorUtils.Debug(refreshElement: () => {
-                    if (target == null) return null;
-                    var options = target.owner().GetComponentsInUploadRoot<VRCFury>()
-                        .SelectMany(component => component.GetAllFeatures())
-                        .OfType<SpsOptions>()
-                        .FirstOrDefault();
-                    return options != null && !options.legacyModeAvailable
-                        ? VRCFuryEditorUtils.Warn("Legacy plug compatibility is disabled in SPS Options. These settings will have no effect. You can enable 'DPS/TPS/SPS1/SPS2 Plugs' in the SPS Options component if you want to remain compatible with them.")
-                        : VRCFuryEditorUtils.Info("You can disable legacy plug compatibility and remove its lights by adding an SPS Options component on the avatar root.");
-                }));
-                var overrideLegacySocketType = serializedObject.FindProperty("overrideLegacySocketType");
-                legacySupport.Add(VRCFuryEditorUtils.BetterProp(
-                    overrideLegacySocketType,
-                    "Override Legacy Type"
-                ));
-                legacySupport.Add(VRCFuryEditorUtils.RefreshOnChange(() => {
-                    if (!overrideLegacySocketType.boolValue) return new VisualElement();
-                    var legacyType = serializedObject.FindProperty("legacySocketType");
-                    // Previously serialized one-way rings behave identically to rings.
-                    var field = new PopupField<string>(new List<string> { "Hole", "Ring" }, legacyType.intValue == 0 ? 0 : 1);
-                    field.TrackPropertyValue(legacyType, p => field.SetValueWithoutNotify(p.intValue == 0 ? "Hole" : "Ring"));
-                    field.RegisterValueChangedCallback(cb => {
-                        legacyType.intValue = cb.newValue == "Hole" ? 0 : 1;
-                        serializedObject.ApplyModifiedProperties();
-                    });
-                    return VRCFuryEditorUtils.BetterProp(
-                        legacyType,
-                        "Legacy Type",
-                        fieldOverride: field
-                    );
-                }, overrideLegacySocketType));
-                var overrideLegacyOffset = serializedObject.FindProperty("overrideLegacyOffset");
-                legacySupport.Add(VRCFuryEditorUtils.BetterProp(
-                    overrideLegacyOffset,
-                    "Override Legacy Offset"
-                ));
-                legacySupport.Add(VRCFuryEditorUtils.RefreshOnChange(() => {
-                    if (!overrideLegacyOffset.boolValue) return new VisualElement();
-                    return VRCFuryEditorUtils.BetterProp(
-                        serializedObject.FindProperty("legacyOffsetLocal"),
-                        "Legacy Entry Offset"
-                    );
-                }, overrideLegacyOffset));
-                output.Add(legacySupport);
+            }, overrideLegacySocketType));
+            var overrideLegacyOffset = serializedObject.FindProperty("overrideLegacyOffset");
+            legacySupport.Add(VRCFuryEditorUtils.BetterProp(
+                overrideLegacyOffset,
+                "Override Legacy Offset"
+            ));
+            legacySupport.Add(VRCFuryEditorUtils.RefreshOnChange(() => {
+                if (!overrideLegacyOffset.boolValue) return new VisualElement();
+                return VRCFuryEditorUtils.BetterProp(
+                    serializedObject.FindProperty("legacyOffsetLocal"),
+                    "Legacy Entry Offset"
+                );
+            }, overrideLegacyOffset));
+            deformationOptions.Add(legacySupport);
 
-
-                return output;
-            }, stopsProp);
-            deformationOptions.name = "deformationOptions";
             void UpdateDeformationVisibility() {
                 var enabled = addLightProp.enumValueIndex != noneIndex;
                 spsEnabledCheckbox.SetValueWithoutNotify(enabled);

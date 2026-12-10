@@ -128,36 +128,47 @@ namespace VF.Tests {
             }
         }
 
-        [Test]
-        public void GuidedPathListIsReorderableLimitedAndRestoresModeWhenEmptied() {
+        [TestCase(Mode.Auto)]
+        [TestCase(Mode.RingOneWay)]
+        public void GuidedPathListIsReorderableLimitedAndRestoresModeFieldWhenEmptied(Mode startingMode) {
+            socket.addLight = startingMode;
+            editor.serializedObject.Update();
             using (var panel = CreatePanel()) {
                 var gui = editor.CreateInspectorGUI();
                 panel.root.Add(gui);
                 panel.root.Bind(editor.serializedObject);
                 Pump(panel);
-                Assert.That(gui.Query<ListView>().ToList().Any(view => view.bindingPath == "guidedPathStops"), Is.False);
+                var list = gui.Q<ListView>("guidedPathStops");
+                var legacyOffset = gui.Query<Toggle>().ToList().Single(field => field.bindingPath == "overrideLegacyOffset");
+                Assert.That(list.resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+                Assert.That(list.itemsSource, Is.Empty);
                 Assert.That(gui.Query<Label>().ToList().Any(label => label.text == "Entrance"), Is.False);
                 Assert.That(gui.Q("guidedPathEntrance").ClassListContains("unity-collection-view--with-border"), Is.False);
                 Assert.That(ModeFields(gui), Is.EqualTo(1));
                 Assert.That(ExitCheckbox(gui), Is.Null);
+                VisualElement guidedEntrance = null;
                 for (var i = 0; i < SpsTags.MaxUserPathStops + 2; i++) {
                     var add = i == 0
                         ? gui.Query<Button>().ToList().Single(button => button.text == "Add Guided Path Node")
-                        : gui.Query<ListView>().ToList().Single(view => view.bindingPath == "guidedPathStops")
-                            .parent.Q<Button>(BaseListView.footerAddButtonName);
+                        : list.parent.Q<Button>(BaseListView.footerAddButtonName);
                     using (var evt = NavigationSubmitEvent.GetPooled()) {
                         evt.target = add;
                         add.SendEvent(evt);
                     }
                     Pump(panel);
                     Assert.That(socket.guidedPathStops.Count, Is.EqualTo(Mathf.Min(i + 1, SpsTags.MaxUserPathStops)));
-                    Assert.That(gui.Query<ListView>().ToList().Single(view => view.bindingPath == "guidedPathStops").reorderable, Is.True);
+                    Assert.That(gui.Q<ListView>("guidedPathStops"), Is.SameAs(list));
+                    Assert.That(list.reorderable, Is.True);
+                    Assert.That(list.itemsSource.Count, Is.EqualTo(socket.guidedPathStops.Count));
+                    Assert.That(list.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
+                    guidedEntrance ??= gui.Q("guidedPathEntrance");
+                    Assert.That(gui.Q("guidedPathEntrance"), Is.SameAs(guidedEntrance));
                     AssertExitInLastStop(gui, socket.guidedPathStops.Count - 1);
                     AssertCollapseBindings(gui);
                 }
                 Assert.That(ModeFields(gui), Is.Zero);
-                Assert.That(ExitCheckbox(gui).value, Is.False, "Auto paths must not collapse by default.");
-                Assert.That(socket.addLight, Is.EqualTo(Mode.Auto));
+                Assert.That(ExitCheckbox(gui).value, Is.False);
+                Assert.That(socket.addLight, Is.EqualTo(Mode.Ring));
 
                 var stops = editor.serializedObject.FindProperty("guidedPathStops");
                 Undo.IncrementCurrentGroup();
@@ -166,7 +177,8 @@ namespace VF.Tests {
                 Pump(panel);
                 Assert.That(ModeFields(gui), Is.EqualTo(1));
                 Assert.That(ExitCheckbox(gui), Is.Null);
-                Assert.That(gui.Query<ListView>().ToList().Any(view => view.bindingPath == "guidedPathStops"), Is.False);
+                Assert.That(list.resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+                Assert.That(list.itemsSource, Is.Empty);
                 Assert.That(gui.Query<Label>().ToList().Any(label => label.text == "Entrance"), Is.False);
                 Assert.That(gui.Query<Button>().ToList().Any(button => button.text == "Add Guided Path Node"), Is.True);
                 Undo.PerformUndo();
@@ -174,70 +186,207 @@ namespace VF.Tests {
                 Assert.That(ModeFields(gui), Is.Zero);
                 Assert.That(ExitCheckbox(gui), Is.Not.Null);
                 Assert.That(socket.guidedPathStops, Has.Count.EqualTo(SpsTags.MaxUserPathStops));
+                Assert.That(list.itemsSource.Count, Is.EqualTo(SpsTags.MaxUserPathStops));
+                Assert.That(list.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
+                Assert.That(gui.Query<Toggle>().ToList().Single(field => field.bindingPath == "overrideLegacyOffset"),
+                    Is.SameAs(legacyOffset));
             }
         }
 
         [Test]
-        public void EntranceSettingsStayFixedAndExitCollapseFollowsReordering() {
+        public void AddingAStopKeepsThePreviousExitCollapse([Values] bool guidedPath) {
             socket.addLight = Mode.Hole;
-            socket.useRadiusOffset = true;
-            socket.maxRadiusOffset = .1f;
-            for (var i = 0; i < 2; i++) {
+            if (guidedPath) {
                 socket.guidedPathStops.Add(new VRCFuryHapticSocket.GuidedPathStop {
-                    transform = VF.Utils.GameObjects.Create($"Stop {i}", obj),
-                    useRadiusOffset = i == 0,
-                    shrink = i == 1
+                    transform = VF.Utils.GameObjects.Create("Guide", obj),
+                    useRadiusOffset = true,
+                    maxRadiusOffset = .1f
                 });
             }
-            var first = socket.guidedPathStops[0].transform;
-            var second = socket.guidedPathStops[1].transform;
             editor.serializedObject.Update();
             using (var panel = CreatePanel()) {
                 var gui = editor.CreateInspectorGUI();
                 panel.root.Add(gui);
                 panel.root.Bind(editor.serializedObject);
                 Pump(panel);
-                var list = gui.Query<ListView>().ToList().Single(view => view.bindingPath == "guidedPathStops");
+                var previousExit = socket.guidedPathStops.Count;
+                var add = guidedPath
+                    ? gui.Q<ListView>("guidedPathStops").parent.Q<Button>(BaseListView.footerAddButtonName)
+                    : gui.Query<Button>().ToList().Single(button => button.text == "Add Guided Path Node");
+                Undo.IncrementCurrentGroup();
+                using (var evt = NavigationSubmitEvent.GetPooled()) {
+                    evt.target = add;
+                    add.SendEvent(evt);
+                }
+                Pump(panel);
+
+                Assert.That(socket.guidedPathStops.Count, Is.EqualTo(previousExit + 1));
+                Assert.That(CollapseCheckbox(gui, previousExit).value, Is.True);
+                Assert.That(ExitCheckbox(gui).value, Is.False);
+                var added = socket.guidedPathStops[previousExit];
+                Assert.That(added.transform, Is.Null);
+                Assert.That(added.useRadiusOffset, Is.False);
+                Assert.That(added.maxRadiusOffset, Is.Zero);
+                if (guidedPath) Assert.That(socket.guidedPathStops[0].maxRadiusOffset, Is.EqualTo(.1f));
+
+                Undo.PerformUndo();
+                Pump(panel);
+                Assert.That(socket.guidedPathStops.Count, Is.EqualTo(previousExit));
+                Assert.That(socket.addLight, Is.EqualTo(Mode.Hole));
+            }
+        }
+
+        [TestCase(1, 0)]
+        [TestCase(3, 0)]
+        [TestCase(3, 1)]
+        [TestCase(3, 2)]
+        public void RemovingAStopKeepsCollapseOnTheRemainingNodes(int count, int removedIndex) {
+            socket.addLight = Mode.Ring;
+            for (var i = 0; i < count; i++) {
+                socket.guidedPathStops.Add(new VRCFuryHapticSocket.GuidedPathStop {
+                    transform = VF.Utils.GameObjects.Create($"Guide {i}", obj),
+                    useRadiusOffset = i % 2 == 0,
+                    maxRadiusOffset = .1f * (i + 1),
+                    shrink = i % 2 == 0
+                });
+            }
+            var remainingStops = socket.guidedPathStops.Where((_, index) => index != removedIndex)
+                .Select(stop => (stop.transform, stop.maxRadiusOffset)).ToArray();
+            var remainingCollapse = socket.guidedPathStops.Select(stop => stop.shrink).Append(false)
+                .Where((_, nodeIndex) => nodeIndex != removedIndex + 1).ToArray();
+            editor.serializedObject.Update();
+            using (var panel = CreatePanel()) {
+                var gui = editor.CreateInspectorGUI();
+                panel.root.Add(gui);
+                panel.root.Bind(editor.serializedObject);
+                Pump(panel);
+
+                Undo.IncrementCurrentGroup();
+                if (count == 1) {
+                    var remove = gui.Q<ListView>("guidedPathStops").parent.Q<Button>(BaseListView.footerRemoveButtonName);
+                    using var evt = NavigationSubmitEvent.GetPooled();
+                    evt.target = remove;
+                    remove.SendEvent(evt);
+                } else {
+                    var row = StopRow(gui, removedIndex).parent;
+                    var menu = new DropdownMenu();
+                    using var evt = ContextualMenuPopulateEvent.GetPooled(null, menu, row, null);
+                    row.SendEvent(evt);
+                    menu.MenuItems().OfType<DropdownMenuAction>().Single(action => action.name.EndsWith("Remove Item")).Execute();
+                }
+                Pump(panel);
+
+                Assert.That(socket.guidedPathStops.Select(stop => stop.transform), Is.EqualTo(remainingStops.Select(stop => stop.transform)));
+                Assert.That(socket.guidedPathStops.Select(stop => stop.maxRadiusOffset), Is.EqualTo(remainingStops.Select(stop => stop.maxRadiusOffset)));
+                Assert.That(socket.addLight, Is.EqualTo(remainingCollapse.Last() ? Mode.Hole : Mode.Ring));
+                for (var i = 0; i < remainingStops.Length; i++) {
+                    Assert.That(CollapseCheckbox(gui, i).value, Is.EqualTo(remainingCollapse[i]));
+                }
+                if (remainingStops.Length > 0) Assert.That(ExitCheckbox(gui).value, Is.EqualTo(remainingCollapse.Last()));
+                else Assert.That(ModeFields(gui), Is.EqualTo(1));
+
+                Undo.PerformUndo();
+                Pump(panel);
+                Assert.That(socket.guidedPathStops.Count, Is.EqualTo(count));
+                Assert.That(socket.addLight, Is.EqualTo(Mode.Ring));
+            }
+        }
+
+        [Test]
+        public void ReorderingKeepsCollapseWithItsNode([Values] bool drag, [Values] bool towardEnd) {
+            socket.addLight = Mode.Hole;
+            socket.useRadiusOffset = true;
+            socket.maxRadiusOffset = .1f;
+            for (var i = 0; i < 3; i++) {
+                socket.guidedPathStops.Add(new VRCFuryHapticSocket.GuidedPathStop {
+                    transform = VF.Utils.GameObjects.Create($"Stop {i}", obj),
+                    useRadiusOffset = i == 0,
+                    maxRadiusOffset = .1f * (i + 1),
+                    customizeTangentOut = i == 1,
+                    tangentOutLocal = Vector3.up * (i + 1),
+                    shrink = i != 1
+                });
+            }
+            var originalOrder = StopData();
+
+            (Transform, bool, float, bool, Vector3)[] StopData() => socket.guidedPathStops.Select(stop => (
+                stop.transform,
+                stop.useRadiusOffset,
+                stop.maxRadiusOffset,
+                stop.customizeTangentOut,
+                stop.tangentOutLocal
+            )).ToArray();
+
+            editor.serializedObject.Update();
+            using (var panel = CreatePanel()) {
+                var gui = editor.CreateInspectorGUI();
+                panel.root.Add(gui);
+                panel.root.Bind(editor.serializedObject);
+                Pump(panel);
+                var list = gui.Q<ListView>("guidedPathStops");
                 var entrance = gui.Q("guidedPathEntrance");
-                Assert.That(entrance.parent, Is.SameAs(list.parent), "Entrance must be outside the draggable/removable rows.");
-                Assert.That(list.parent[0], Is.SameAs(entrance));
+                Assert.That(list.parent[0].Contains(entrance), Is.True, "Entrance must be outside the draggable/removable rows.");
                 Assert.That(entrance.Q<Label>().worldBound.x, Is.EqualTo(StopRow(gui, 0)[0].worldBound.x).Within(.5f));
                 Assert.That(entrance.Query<UnityEngine.UIElements.Toggle>().ToList()
                     .Any(field => field.bindingPath == "useRadiusOffset"), Is.True);
                 Assert.That(entrance.Q("limitRadiusOffset"), Is.Not.Null);
                 Assert.That(entrance.Q("maxRadiusOffsetControls"), Is.Not.Null);
-                AssertExitInLastStop(gui, 1);
+                AssertExitInLastStop(gui, 2);
                 Assert.That(ExitCheckbox(gui).value, Is.True);
                 AssertCollapseBindings(gui);
 
                 Undo.IncrementCurrentGroup();
-                var stops = editor.serializedObject.FindProperty("guidedPathStops");
-                stops.MoveArrayElement(0, 1);
-                editor.serializedObject.ApplyModifiedProperties();
+                var from = towardEnd ? 0 : 2;
+                var to = towardEnd ? 2 : 0;
+                if (drag) {
+                    list.viewController.Move(from, to);
+                } else {
+                    var row = StopRow(gui, from).parent;
+                    var menu = new DropdownMenu();
+                    using var evt = ContextualMenuPopulateEvent.GetPooled(null, menu, row, null);
+                    row.SendEvent(evt);
+                    var move = towardEnd ? "Move to bottom" : "Move to top";
+                    menu.MenuItems().OfType<DropdownMenuAction>().Single(action => action.name.EndsWith(move)).Execute();
+                }
                 Pump(panel);
-                Assert.That(socket.guidedPathStops.Select(stop => stop.transform), Is.EqualTo(new[] { second, first }));
-                Assert.That(socket.guidedPathStops.Select(stop => stop.shrink), Is.EqualTo(new[] { true, false }));
+                var expectedOrder = towardEnd
+                    ? new[] { originalOrder[1], originalOrder[2], originalOrder[0] }
+                    : new[] { originalOrder[2], originalOrder[0], originalOrder[1] };
+                var expectedCollapse = new[] { true, true, towardEnd };
+                var expectedMode = towardEnd ? Mode.Ring : Mode.Hole;
+                Assert.That(StopData(), Is.EqualTo(expectedOrder));
+                Assert.That(socket.guidedPathStops.Select(stop => stop.shrink), Is.EqualTo(expectedCollapse));
+                Assert.That(socket.addLight, Is.EqualTo(expectedMode));
                 Assert.That(gui.Q("guidedPathEntrance"), Is.SameAs(entrance));
-                AssertExitInLastStop(gui, 1);
+                AssertExitInLastStop(gui, 2);
+                Assert.That(ExitCheckbox(gui).value, Is.EqualTo(!towardEnd));
+                AssertCollapseBindings(gui);
+
+                Undo.PerformUndo();
+                Pump(panel);
+                Assert.That(StopData(), Is.EqualTo(originalOrder));
+                Assert.That(socket.guidedPathStops.Select(stop => stop.shrink), Is.EqualTo(new[] { true, false, true }));
+                Assert.That(socket.addLight, Is.EqualTo(Mode.Hole));
                 Assert.That(ExitCheckbox(gui).value, Is.True);
                 AssertCollapseBindings(gui);
 
+                Undo.PerformRedo();
+                Pump(panel);
+                Assert.That(StopData(), Is.EqualTo(expectedOrder));
+                Assert.That(socket.guidedPathStops.Select(stop => stop.shrink), Is.EqualTo(expectedCollapse));
+                Assert.That(socket.addLight, Is.EqualTo(expectedMode));
+                Assert.That(ExitCheckbox(gui).value, Is.EqualTo(!towardEnd));
+                AssertCollapseBindings(gui);
+
                 Undo.IncrementCurrentGroup();
-                CollapseCheckbox(gui, 1).value = true;
+                CollapseCheckbox(gui, 1).value = false;
                 Pump(panel);
                 Assert.That(socket.guidedPathStops[0].shrink, Is.True);
-                Assert.That(socket.guidedPathStops[1].shrink, Is.True, "Node 2 must control Node 3's collapse property.");
+                Assert.That(socket.guidedPathStops[1].shrink, Is.False, "Node 2 must control Node 3's collapse property.");
                 Undo.PerformUndo();
                 Pump(panel);
                 Assert.That(socket.guidedPathStops[0].shrink, Is.True);
-                Assert.That(socket.guidedPathStops[1].shrink, Is.False);
-                AssertCollapseBindings(gui);
-
-                stops.DeleteArrayElementAtIndex(1);
-                editor.serializedObject.ApplyModifiedProperties();
-                Pump(panel);
-                AssertExitInLastStop(gui, 0);
-                Assert.That(ExitCheckbox(gui).value, Is.True);
+                Assert.That(socket.guidedPathStops[1].shrink, Is.True);
                 AssertCollapseBindings(gui);
             }
         }
@@ -379,6 +528,7 @@ namespace VF.Tests {
                 Assert.That(((Label)stop[0]).text, Is.EqualTo($"Node {i + 2}"));
                 Assert.That(stop[0].style.unityFontStyleAndWeight.value, Is.EqualTo(FontStyle.Bold));
                 Assert.That(stop.Q<ObjectField>().label, Is.Null.Or.Empty);
+                Assert.That(stop.Q<ObjectField>().value, Is.EqualTo(socket.guidedPathStops[i].transform));
                 var radiusOffset = stop.Query<UnityEngine.UIElements.Toggle>().ToList().Single(field =>
                     field.bindingPath == $"guidedPathStops.Array.data[{i}].useRadiusOffset");
                 Assert.That(radiusOffset.value, Is.EqualTo(socket.guidedPathStops[i].useRadiusOffset));
