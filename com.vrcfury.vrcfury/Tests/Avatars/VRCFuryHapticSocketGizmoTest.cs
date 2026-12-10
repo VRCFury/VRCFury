@@ -10,6 +10,22 @@ using Object = UnityEngine.Object;
 
 namespace VF.Tests {
     internal class VRCFuryHapticSocketGizmoTest {
+        [TestCase(false)]
+        [TestCase(true)]
+        public void DisabledDeformationKeepsTheEntranceRadiusOffset(bool radiusOffset) {
+            var obj = new GameObject("Socket");
+            try {
+                var socket = obj.AddComponent<VRCFuryHapticSocket>();
+                socket.addLight = VRCFuryHapticSocket.AddLight.None;
+                socket.useRadiusOffset = radiusOffset;
+                var (data, _, _) = VRCFuryHapticSocketGizmo.GetEditorPreview(socket);
+                Assert.That(data.nodes, Is.Empty);
+                Assert.That(data.entranceRadiusOffset, Is.EqualTo(radiusOffset));
+            } finally {
+                Object.DestroyImmediate(obj);
+            }
+        }
+
         [Test]
         public void CachedDataObservesEditsAndKeepsLiveStopReferences() {
             var obj = new GameObject("Socket");
@@ -18,26 +34,40 @@ namespace VF.Tests {
                 var socket = obj.AddComponent<VRCFuryHapticSocket>();
                 socket.addLight = VRCFuryHapticSocket.AddLight.Hole;
                 socket.guidedPathStops.Add(new VRCFuryHapticSocket.GuidedPathStop { transform = stop.transform });
-                var data = VRCFuryHapticSocketGizmo.GetGizmoData(socket);
-                Assert.That(data.guidedPathStops[0].useRadiusOffset, Is.False);
+                var (data, _, legacyPreview) = VRCFuryHapticSocketGizmo.GetEditorPreview(socket);
+                Assert.That(legacyPreview, Is.Null);
+                Assert.That(data.nodes[1].collapse, Is.True);
+                Assert.That(data.nodes[1].radiusOffset, Is.False);
+                var playGizmo = obj.AddComponent<VRCFurySocketGizmo>();
+                playGizmo.data = data;
+                playGizmo.bakeRoot = stop;
+                Assert.That(playGizmo.IsVisible, Is.True);
+                stop.SetActive(false);
+                Assert.That(playGizmo.IsVisible, Is.False);
+                stop.SetActive(true);
+                using var serialized = new SerializedObject(playGizmo);
+                var serializedStop = serialized.FindProperty("data").FindPropertyRelative("nodes").GetArrayElementAtIndex(1);
+                Assert.That(serializedStop.FindPropertyRelative("source").objectReferenceValue, Is.EqualTo(stop.transform));
                 for (var i = 0; i < 100; i++) {
-                    Assert.That(VRCFuryHapticSocketGizmo.GetGizmoData(socket), Is.SameAs(data));
+                    Assert.That(VRCFuryHapticSocketGizmo.GetEditorPreview(socket).data, Is.SameAs(data));
                 }
                 stop.transform.position = Vector3.forward;
                 EditorChanges.Changed(transformsOnly: true);
-                Assert.That(VRCFuryHapticSocketGizmo.GetGizmoData(socket), Is.SameAs(data),
+                Assert.That(VRCFuryHapticSocketGizmo.GetEditorPreview(socket).data, Is.SameAs(data),
                     "Stop transforms are read live and must not clone/upgrade the socket again");
-                Assert.That(data.guidedPathStops[0].transform.position, Is.EqualTo(Vector3.forward));
+                Assert.That(data.nodes[1].source.position, Is.EqualTo(Vector3.forward));
 
                 socket.position = Vector3.right;
                 socket.addLight = VRCFuryHapticSocket.AddLight.Ring;
+                socket.overrideLegacyOffset = true;
                 socket.guidedPathStops[0].useRadiusOffset = true;
                 EditorChanges.Changed();
-                var changed = VRCFuryHapticSocketGizmo.GetGizmoData(socket);
+                var (changed, changedFrame, changedLegacy) = VRCFuryHapticSocketGizmo.GetEditorPreview(socket);
                 Assert.That(changed, Is.Not.SameAs(data));
-                Assert.That(changed.pos, Is.EqualTo(Vector3.right));
-                Assert.That(changed.type, Is.EqualTo(VRCFuryHapticSocket.AddLight.Ring));
-                Assert.That(changed.guidedPathStops[0].useRadiusOffset, Is.True);
+                Assert.That(changedFrame.position, Is.EqualTo(Vector3.right));
+                Assert.That(changed.nodes[1].collapse, Is.False);
+                Assert.That(changedLegacy?.node?.collapse, Is.True);
+                Assert.That(changed.nodes[1].radiusOffset, Is.True);
             } finally {
                 Object.DestroyImmediate(obj);
                 Object.DestroyImmediate(stop);
@@ -65,16 +95,16 @@ namespace VF.Tests {
                 instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
                 var original = instance.GetComponent<VRCFuryHapticSocket>();
                 var before = EditorJsonUtility.ToJson(original);
-                var data = VRCFuryHapticSocketGizmo.GetGizmoData(original);
+                var (data, _, legacyPreview) = VRCFuryHapticSocketGizmo.GetEditorPreview(original);
                 Assert.That(data.name, Is.EqualTo(HapticUtils.GetFallbackId(original.owner())));
-                Assert.That(data.legacyOffsetLocal.z, Is.EqualTo(0.1f).Within(0.00001f));
-                Assert.That(VRCFuryHapticSocketGizmo.GetGizmoData(original), Is.SameAs(data));
+                Assert.That(legacyPreview?.offset.z, Is.EqualTo(0.1f).Within(0.00001f));
+                Assert.That(VRCFuryHapticSocketGizmo.GetEditorPreview(original).data, Is.SameAs(data));
                 Assert.That(EditorJsonUtility.ToJson(original), Is.EqualTo(before));
                 Assert.That(PrefabUtility.HasPrefabInstanceAnyOverrides(instance, false), Is.False);
 
                 instance.transform.localScale = Vector3.one * 4;
-                var scaled = VRCFuryHapticSocketGizmo.GetGizmoData(original);
-                Assert.That(scaled.legacyOffsetLocal.z, Is.EqualTo(0.05f).Within(0.00001f));
+                var scaled = VRCFuryHapticSocketGizmo.GetEditorPreview(original);
+                Assert.That(scaled.legacyPreview?.offset.z, Is.EqualTo(0.05f).Within(0.00001f));
                 Assert.That(original.Version, Is.EqualTo(0));
                 Assert.That(original.name, Is.EqualTo("D P S old socket"));
             } finally {

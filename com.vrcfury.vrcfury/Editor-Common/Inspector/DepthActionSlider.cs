@@ -222,7 +222,7 @@ namespace VF.Inspector {
                 frame = new TransformData(reference);
             } else if (component is VRCFuryHapticSocket socket) {
                 if (units == VRCFuryHapticSocket.DepthActionUnits.Plugs) return;
-                frame = new TransformData(socket.owner()) * VRCFuryHapticSocketEditor.GetSocketTransformLocal(socket).Item2;
+                frame = new TransformData(socket.owner()) * VRCFuryHapticSocketEditor.GetSocketTransformLocal(socket);
             } else if (component is VRCFuryHapticPlug plug && !radius) {
                 frame = new TransformData(plug.owner()) * new TransformData(plug.position, Quaternion.Euler(plug.rotation));
                 var length = plug.autoLength
@@ -353,10 +353,12 @@ namespace VF.Inspector {
             using (new Handles.DrawingScope(gizmoColor, Matrix4x4.identity)) {
                 var socket = serialized.targetObject as VRCFuryHapticSocket;
                 var socketCenter = socket != null
-                    ? (new TransformData(socket.owner()) * VRCFuryHapticSocketEditor.GetSocketTransformLocal(socket).Item2).position
+                    ? (new TransformData(socket.owner()) * VRCFuryHapticSocketEditor.GetSocketTransformLocal(socket)).position
                     : center;
-                var path = socket != null && socket.guidedPathStops.Any(s => s?.transform != null)
-                    ? new SocketDepthPath(socket, socketCenter, rotation, center - socketCenter) : null;
+                var nodes = socket != null ? VRCFuryHapticSocketBaker.GetDeformationNodes(socket, null) : null;
+                var path = nodes?.Any(node => node.source != null) == true
+                    ? new SocketDepthPath(socket, socketCenter, rotation, center - socketCenter, nodes)
+                    : null;
                 var axis = rotation * Vector3.forward;
                 var position = center + axis * depth;
                 if (path != null) (position, axis) = path.Sample(depth);
@@ -414,18 +416,20 @@ namespace VF.Inspector {
                 VRCFuryHapticSocket socket,
                 Vector3 center,
                 Quaternion rotation,
-                Vector3 radialOffset = default
+                Vector3 radialOffset = default,
+                VRCFuryHapticSocket.DeformationNode[] nodes = null
             ) {
                 this.radialOffset = radialOffset;
-                var frame = new TransformData(socket.owner()) * VRCFuryHapticSocketEditor.GetSocketTransformLocal(socket).Item2;
+                var frame = new TransformData(socket.owner()) * VRCFuryHapticSocketEditor.GetSocketTransformLocal(socket);
                 var offset = center - frame.position;
                 var previous = new TransformData(center, rotation);
                 entranceForward = rotation * Vector3.forward;
                 points.Add(center);
                 distances.Add(0);
-                foreach (var stop in socket.guidedPathStops.Take(SpsTags.MaxUserPathStops)) {
-                    if (stop?.transform == null) continue;
-                    var next = new TransformData(stop.transform).WithPosition(stop.transform.position + offset);
+                nodes ??= VRCFuryHapticSocketBaker.GetDeformationNodes(socket, null);
+                foreach (var node in nodes) {
+                    if (node.source == null) continue;
+                    var next = new TransformData(node.source).WithPosition(node.source.position + offset);
                     var samples = Handles.MakeBezierPoints(
                         previous.position,
                         next.position,

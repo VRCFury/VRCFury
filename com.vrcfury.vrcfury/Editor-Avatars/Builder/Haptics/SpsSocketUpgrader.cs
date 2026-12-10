@@ -67,7 +67,8 @@ namespace VF.Builder.Haptics {
                     if (name.ToLower().Contains("vag"))
                         AddBlendshapeIfPresent(socket, VRCFuryEditorUtils.Rev("2ECIFIRO"), new Vector2(0, 0.03f));
                     var closestBone = ClosestBoneUtils.GetPerFrame(context.root).GetClosestHumanoidBone(socket.owner());
-                    if (VRCFuryHapticSocketBaker.ShouldSupportOgbTouch(socket, closestBone))
+                    var nodes = VRCFuryHapticSocketBaker.GetDeformationNodes(socket, closestBone);
+                    if (VRCFuryHapticSocketBaker.ShouldSupportOgbTouch(nodes, closestBone))
                         AddBlendshapeIfPresent(socket, VRCFuryEditorUtils.Rev("egluBymmuT"), new Vector2(-0.15f, 0));
                 }
             }

@@ -25,15 +25,29 @@ namespace VF.Actions {
             var target = prop.FindPropertyRelative("target");
             content.Add(VRCFuryEditorUtils.Prop(target, "Socket / Plug"));
             content.Add(VRCFuryEditorUtils.Warn("Warning: This action adds SEVERAL additional contacts per channel change. Use sparingly."));
-            content.Add(VRCFuryEditorUtils.RefreshOnChange(() => {
+            UnityEngine.Component ResolveTarget() {
                 var obj = target.objectReferenceValue as UnityEngine.GameObject;
-                if (obj == null || (obj.GetComponent<VRCFuryHapticPlug>() != null ? 1 : 0)
-                    + (obj.GetComponent<VRCFuryHapticSocket>() != null ? 1 : 0) != 1)
+                if (obj == null) return null;
+                var plug = obj.GetComponent<VRCFuryHapticPlug>();
+                var socket = obj.GetComponent<VRCFuryHapticSocket>();
+                if ((plug == null) == (socket == null)) return null;
+                return plug != null ? (UnityEngine.Component)plug : socket;
+            }
+
+            UnityEngine.Component displayedTarget = null;
+            content.Add(VRCFuryEditorUtils.RefreshOnTrigger(() => {
+                displayedTarget = ResolveTarget();
+                if (displayedTarget == null)
                     return VRCFuryEditorUtils.Info("Select an object with exactly one SPS socket or plug.");
                 return VRCFuryHapticPlugEditor.SpsChannelsEditor(
-                    obj, obj.GetComponent<VRCFuryHapticPlug>() != null,
-                    prop.FindPropertyRelative("channelSettings"));
-            }, target));
+                    displayedTarget,
+                    prop.FindPropertyRelative("channelSettings")
+                );
+            }, prop.serializedObject, out var refresh));
+            content.TrackProperty(target, _ => refresh());
+            content.TrackEditorChanges(() => {
+                if (!ReferenceEquals(displayedTarget, ResolveTarget())) refresh();
+            });
             return content;
         }
     }

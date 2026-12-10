@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.UIElements;
@@ -10,6 +11,8 @@ using UnityEngine.UIElements;
 using VF.Inspector;
 using VF.Component;
 using Object = UnityEngine.Object;
+
+[assembly: InternalsVisibleTo("VRCFury-Avatar-Tests")]
 
 namespace VF.Tests {
     internal abstract class InspectorTestBase {

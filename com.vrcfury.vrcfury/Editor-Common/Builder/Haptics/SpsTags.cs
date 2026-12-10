@@ -28,6 +28,9 @@ namespace VF.Builder.Haptics {
 
         public const string Prefix = "SPS/";
         public const string PublicChannel = "_public";
+        public const string HipsChannel = "hips";
+        public const string HipsFrontChannel = "hipsfront";
+        public const string HipsBackChannel = "hipsback";
         public const string NotHipsChannel = "nothips";
 
         // SPS3 Plug

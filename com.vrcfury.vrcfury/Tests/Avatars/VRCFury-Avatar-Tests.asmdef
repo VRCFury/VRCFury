@@ -7,6 +7,7 @@
         "VRCFury",
         "VRCFury-Editor-Common",
         "VRCFury-Editor-Avatars",
+        "VRCFury-Tests",
         "VRC.SDKBase.Editor",
         "VRC.SDK3A.Editor",
         "com.vrcfury.api"

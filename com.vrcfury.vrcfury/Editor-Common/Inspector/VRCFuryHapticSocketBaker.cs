@@ -11,6 +11,7 @@ using VF.Utils;
 using VRC.SDK3.Dynamics.Contact.Components;
 using static VF.Inspector.VRCFuryHapticSocketEditor;
 using BakeResult = VF.Inspector.VRCFuryHapticSocketEditor.BakeResult;
+using DeformationNode = VF.Component.VRCFuryHapticSocket.DeformationNode;
 
 namespace VF.Inspector {
     [VFService]
@@ -25,12 +26,13 @@ namespace VF.Inspector {
             bool tpsDepthAnimationCompatibility = false, VFGameObject avatarRoot = null) {
             if (!BuildTargetUtils.IsDesktop()) return null;
             var closestBone = autoChannelGenerator?.GetClosestBone(socket.owner());
-            var (lightType, localPosition, localRotation) = GetSocketTransform(socket, closestBone);
-            var nodes = GetDeformationNodes(socket, lightType);
+            var nodes = GetDeformationNodes(socket, closestBone);
+            if (nodes.Length > 0) ValidateGuidedPath(socket);
+            var localFrame = GetSocketTransformLocal(socket);
             var contacts = channels.Get(socket);
             var result = new BakeResult {
                 channelContacts = contacts,
-                animatorHole = nodes.Any(node => node.collapse)
+                nodes = nodes
             };
             var transform = socket.owner();
             var relocate = false;
@@ -41,8 +43,8 @@ namespace VF.Inspector {
             }
 
             var bakeRoot = GameObjects.Create("BakedSpsSocket", transform);
-            bakeRoot.localPosition = localPosition;
-            bakeRoot.localRotation = localRotation;
+            bakeRoot.localPosition = localFrame.position;
+            bakeRoot.localRotation = localFrame.rotation;
 
             if (relocate) {
                 var target = bakeRoot;
@@ -59,6 +61,13 @@ namespace VF.Inspector {
 
             var worldSpace = GameObjects.Create("WorldSpace", bakeRoot);
             ConstraintUtils.MakeWorldSpace(worldSpace);
+
+            VRCFurySocketGizmo gizmo = null;
+            if (EditorApplication.isPlaying) {
+                gizmo = transform.AddComponent<VRCFurySocketGizmo>();
+                gizmo.bakeRoot = bakeRoot;
+                gizmo.data = VRCFuryHapticSocketGizmo.BuildGizmoData(socket, nodes);
+            }
 
             var pathRoots = new VFGameObject[Math.Max(0, nodes.Length - 1)];
             if (nodes.Length > 0) {
@@ -120,12 +129,12 @@ namespace VF.Inspector {
                 }
 
                 if (legacyPlugCompatibility) {
-                    var legacyLightType = GetLegacyLightType(socket, lightType);
+                    var legacyHole = IsLegacyLightHole(socket, nodes);
                     Vector3 legacyOffset;
                     if (socket.overrideLegacyOffset) {
                         legacyOffset = socket.legacyOffsetLocal;
                     } else {
-                        legacyOffset = socket.useRadiusOffset
+                        legacyOffset = nodes[0].radiusOffset
                             ? Vector3.up * VRCFuryHapticSocketEditor.LegacyRadiusOffset
                             : Vector3.zero;
                     }
@@ -141,12 +150,10 @@ namespace VF.Inspector {
                         var mainLight = main.AddComponent<Light>();
                         mainLight.type = LightType.Point;
                         mainLight.color = Color.black;
-                        mainLight.range =
-                            (legacyLightType == VRCFuryHapticSocket.AddLight.Ring || legacyLightType == VRCFuryHapticSocket.AddLight.RingOneWay)
-                                ? 0.4204f
-                                : 0.4104f;
+                        mainLight.range = legacyHole ? 0.4104f : 0.4204f;
                         mainLight.shadows = LightShadows.None;
                         mainLight.renderMode = LightRenderMode.ForceVertex;
+                        if (gizmo != null && socket.overrideLegacyOffset) gizmo.legacyOffsetLight = mainLight;
 
                         var front = GameObjects.Create("Light - Legacy Front", legacyLights);
                         front.localPosition = Vector3.forward * 0.01f;
@@ -175,15 +182,6 @@ namespace VF.Inspector {
                 }
             }
 
-            if (EditorApplication.isPlaying) {
-                var gizmo = socket.owner().AddComponent<VRCFurySocketGizmo>();
-                gizmo.data = GetGizmoData(socket);
-                contacts.OnAllSetsAvailable(_ => {
-                    gizmo.data.useLegacyLights = result.legacyLights != null;
-                    gizmo.data.legacyLights = result.legacyLights;
-                });
-            }
-
             var receiverSpace = worldSpace;
             if (socket.useRadiusOffset) {
                 receiverSpace = GameObjects.Create("ReceiverSpace", bakeRoot);
@@ -199,57 +197,35 @@ namespace VF.Inspector {
 
         public VRCFurySocketGizmo.SocketGizmoData GetGizmoData(VRCFuryHapticSocket socket) {
             var closestBone = autoChannelGenerator?.GetClosestBone(socket.owner());
-            var (lightType, localPosition, localRotation) = GetSocketTransform(socket, closestBone);
             return VRCFuryHapticSocketGizmo.BuildGizmoData(
                 socket,
-                lightType,
-                localPosition,
-                localRotation
+                GetDeformationNodes(socket, closestBone)
             );
         }
 
         internal static bool ShouldSupportOgbTouch(
+            DeformationNode[] nodes,
+            HumanBodyBones? closestBone
+        ) => closestBone == HumanBodyBones.Hips && (nodes.Length == 0 || nodes.Any(node => node.collapse));
+
+        internal static DeformationNode[] GetDeformationNodes(
             VRCFuryHapticSocket socket,
             HumanBodyBones? closestBone
         ) {
-            if (closestBone != HumanBodyBones.Hips) return false;
-            var name = GetMenuName(socket).ToLower();
-            return !name.Contains("rubbing") && !name.Contains("job");
-        }
-
-        private static bool ShouldProbablyBeHole(
-            VRCFuryHapticSocket socket,
-            HumanBodyBones? closestBone
-        ) {
-            if (closestBone == HumanBodyBones.Head || closestBone == HumanBodyBones.Jaw) return true;
-            return ShouldSupportOgbTouch(socket, closestBone);
-        }
-
-
-        private struct DeformationNode {
-            public VFGameObject source;
-            public bool collapse;
-            public bool twoWay;
-            public bool radiusOffset;
-            public float radiusLimit;
-        }
-
-        private static DeformationNode[] GetDeformationNodes(
-            VRCFuryHapticSocket socket,
-            VRCFuryHapticSocket.AddLight type
-        ) {
-            if (type == VRCFuryHapticSocket.AddLight.None) return Array.Empty<DeformationNode>();
-
             var stops = socket.guidedPathStops;
-            for (var i = 0; i < stops.Count; i++) {
-                var stop = stops[i];
-                if (stop == null || stop.transform == null)
-                    throw new Exception($"SPS guided path stop {i + 1} is missing its transform.");
-                var source = stop.transform.asVf();
-                if (source.GetComponentsInSelfAndChildren<VRCFuryHapticSocket>().Any())
-                    throw new Exception("SPS guided path stops should not contain their own sockets. Invalid stop: "
-                        + source.GetDebugPath());
+            var type = socket.addLight;
+            if (type == VRCFuryHapticSocket.AddLight.Auto) {
+                var hole = closestBone is HumanBodyBones.Head or HumanBodyBones.Jaw;
+                if (stops.Count == 0 && closestBone == HumanBodyBones.Hips) {
+                    // Preserve the Auto deformation mode of existing Rubbing and Job sockets.
+                    var name = GetMenuName(socket).ToLower();
+                    hole = !name.Contains("rubbing") && !name.Contains("job");
+                }
+                type = stops.Count == 0 && hole
+                    ? VRCFuryHapticSocket.AddLight.Hole
+                    : VRCFuryHapticSocket.AddLight.Ring;
             }
+            if (type == VRCFuryHapticSocket.AddLight.None) return Array.Empty<DeformationNode>();
 
             var nodes = new DeformationNode[1 + Math.Min(stops.Count, SpsTags.MaxUserPathStops)];
             for (var i = 0; i < nodes.Length; i++) {
@@ -257,8 +233,8 @@ namespace VF.Inspector {
                 var radiusOffset = stop?.useRadiusOffset ?? socket.useRadiusOffset;
                 // Each authored stop describes collapse on the segment leading into it.
                 nodes[i] = new DeformationNode {
-                    source = stop?.transform.asVf(),
-                    collapse = i < stops.Count ? stops[i].shrink : type == VRCFuryHapticSocket.AddLight.Hole,
+                    source = stop?.transform,
+                    collapse = i < stops.Count ? stops[i]?.shrink == true : type == VRCFuryHapticSocket.AddLight.Hole,
                     twoWay = stops.Count == 0 && type == VRCFuryHapticSocket.AddLight.Ring,
                     radiusOffset = radiusOffset,
                     radiusLimit = radiusOffset ? stop?.maxRadiusOffset ?? socket.maxRadiusOffset : 0
@@ -267,17 +243,16 @@ namespace VF.Inspector {
             return nodes;
         }
 
-        private static Tuple<VRCFuryHapticSocket.AddLight, Vector3, Quaternion> GetSocketTransform(
-            VRCFuryHapticSocket socket,
-            HumanBodyBones? closestBone
-        ) {
-            var (type, socketTransformLocal) = GetSocketTransformLocal(socket);
-            if (type == VRCFuryHapticSocket.AddLight.Auto) {
-                type = socket.guidedPathStops.Count == 0 && ShouldProbablyBeHole(socket, closestBone)
-                    ? VRCFuryHapticSocket.AddLight.Hole
-                    : VRCFuryHapticSocket.AddLight.Ring;
+        private static void ValidateGuidedPath(VRCFuryHapticSocket socket) {
+            for (var i = 0; i < socket.guidedPathStops.Count; i++) {
+                var stop = socket.guidedPathStops[i];
+                if (stop == null || stop.transform == null)
+                    throw new Exception($"SPS guided path stop {i + 1} is missing its transform.");
+                var source = stop.transform.asVf();
+                if (source.GetComponentsInSelfAndChildren<VRCFuryHapticSocket>().Any())
+                    throw new Exception("SPS guided path stops should not contain their own sockets. Invalid stop: "
+                        + source.GetDebugPath());
             }
-            return Tuple.Create(type, socketTransformLocal.position, socketTransformLocal.rotation);
         }
 
     }

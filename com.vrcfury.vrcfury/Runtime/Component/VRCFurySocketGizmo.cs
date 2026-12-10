@@ -1,43 +1,34 @@
+#if UNITY_EDITOR
 using System;
-using System.Collections.Generic;
 using UnityEngine;
+using DeformationNode = VF.Component.VRCFuryHapticSocket.DeformationNode;
 
 namespace VF.Component {
     [AddComponentMenu("")]
     internal class VRCFurySocketGizmo : VRCFuryPlayComponent {
         [Serializable]
-        public class GuidedPathStopData {
-            public Transform transform;
-            public bool useRadiusOffset;
-        }
-
-        [Serializable]
         public class SocketGizmoData {
-            public VRCFuryHapticSocket.AddLight type;
-            public VRCFuryHapticSocket.AddLight legacyType;
-            public Vector3 pos;
-            public Quaternion rot;
-            public bool useRadiusOffset;
-            public bool useLegacyLights;
-            public GameObject legacyLights;
-            public bool overrideLegacyOffset;
-            public Vector3 legacyOffsetLocal;
+            public DeformationNode[] nodes = Array.Empty<DeformationNode>();
             public string name;
-            public List<GuidedPathStopData> guidedPathStops = new List<GuidedPathStopData>();
+            public bool entranceRadiusOffset;
         }
 
         public SocketGizmoData data = new SocketGizmoData();
-        public bool show = true;
+        public GameObject bakeRoot;
+        public Light legacyOffsetLight;
+        public bool IsVisible => bakeRoot != null && bakeRoot.activeInHierarchy;
 
-        bool lastShow = false;
+        private bool wasVisible;
 
         private void Update() {
-            if (show && !lastShow) {
+            var visible = IsVisible;
+            if (visible && !wasVisible) {
                 try { EnableSceneGizmos?.Invoke(); } catch (Exception) {}
             }
-            lastShow = show;
+            wasVisible = visible;
         }
 
         public static Action EnableSceneGizmos;
     }
 }
+#endif

@@ -49,16 +49,12 @@ namespace VF.Service {
             return legacyParameter;
         }
 
-        public VFClip GetLegacyOnClip() {
-            GetLegacyParameter();
-            return legacyOnClip;
-        }
-
         public void RegisterLegacyObject(VFGameObject obj) {
             var gate = GameObjects.Create("Legacy Mode", obj.parent);
             obj.SetParent(gate, false);
             gate.active = false;
-            GetLegacyOnClip()?.SetEnabled(gate, true);
+            GetLegacyParameter();
+            legacyOnClip?.SetEnabled(gate, true);
         }
 
         [FeatureBuilderAction(FeatureOrder.MoveSpsMenus)]

@@ -111,7 +111,7 @@ namespace VF.Tests {
             plug.channelSettings.channels.Add(new VF.Model.SpsChannelSettings.Channel { id = input });
             var configurer = injector.GetService<SpsConfigurer>();
             foreach (Party party in Enum.GetValues(typeof(Party))) {
-                Assert.That(configurer.GetChannels(plug.owner(), true, party, plug.channelSettings), Does.Contain(party == Party.Self ? SelfTag(expected) : expected));
+                Assert.That(configurer.GetChannels(plug, party, plug.channelSettings), Does.Contain(party == Party.Self ? SelfTag(expected) : expected));
             }
             var plugBake = injector.GetService<VRCFuryHapticPlugBaker>().Bake(plug);
             injector.GetService<SpsChannelsService>().Apply(plugBake.channelContacts);
@@ -122,7 +122,7 @@ namespace VF.Tests {
             socket.channelSettings.useSharedTag = false;
             socket.channelSettings.channels.Add(new VF.Model.SpsChannelSettings.Channel { id = input });
             foreach (Party party in Enum.GetValues(typeof(Party))) {
-                Assert.That(configurer.GetChannels(socket.owner(), false, party, socket.channelSettings), Does.Contain(party == Party.Self ? SelfTag(expected) : expected));
+                Assert.That(configurer.GetChannels(socket, party, socket.channelSettings), Does.Contain(party == Party.Self ? SelfTag(expected) : expected));
             }
             var socketBake = injector.GetService<VRCFuryHapticSocketBaker>().Bake(socket);
             injector.GetService<SpsChannelsService>().Apply(socketBake.channelContacts);
@@ -133,8 +133,8 @@ namespace VF.Tests {
                     useSharedTag = false, channels = { new VF.Model.SpsChannelSettings.Channel { id = input } }
                 }
             };
-            Assert.That(configurer.GetChannels(plug.owner(), true, Party.Merged, action.channelSettings), Does.Contain(expected));
-            Assert.That(configurer.GetChannels(socket.owner(), false, Party.Merged, action.channelSettings), Does.Contain(expected));
+            Assert.That(configurer.GetChannels(plug, Party.Merged, action.channelSettings), Does.Contain(expected));
+            Assert.That(configurer.GetChannels(socket, Party.Merged, action.channelSettings), Does.Contain(expected));
             Assert.That(VRCFuryHapticPlugEditor.SanitizeSpsChannel(input), Is.EqualTo(expected));
         }
 
@@ -158,7 +158,7 @@ namespace VF.Tests {
             var configurer = injector.GetService<SpsConfigurer>();
             var expected = (allowSelf ? new[] { SelfTag("custom") } : Array.Empty<string>())
                 .Concat(allowOthers ? new[] { "custom" } : Array.Empty<string>()).ToArray();
-            Assert.That(configurer.GetChannels(plug.owner(), true, Party.Merged, plug.channelSettings), Is.EquivalentTo(expected));
+            Assert.That(configurer.GetChannels(plug, Party.Merged, plug.channelSettings), Is.EquivalentTo(expected));
             if (!allowSelf && !allowOthers) {
                 Assert.Throws<Exception>(() => injector.GetService<VRCFuryHapticPlugBaker>().Bake(plug));
                 return;

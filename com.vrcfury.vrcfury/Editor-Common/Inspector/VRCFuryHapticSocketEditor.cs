@@ -327,7 +327,7 @@ namespace VF.Inspector {
                 ));
             }));
 
-            container.Add(VRCFuryHapticPlugEditor.SpsChannelsEditor(target.owner(), false, serializedObject.FindProperty("channelSettings")));
+            container.Add(VRCFuryHapticPlugEditor.SpsChannelsEditor(target, serializedObject.FindProperty("channelSettings")));
             
             var adv = new Foldout {
                 text = "Deprecated Options",
@@ -447,26 +447,21 @@ namespace VF.Inspector {
 
 
 
-        internal static VRCFuryHapticSocket.AddLight GetLegacyLightType(VRCFuryHapticSocket socket, VRCFuryHapticSocket.AddLight lightType) {
-            if (socket.overrideLegacySocketType) {
-                return socket.legacySocketType switch {
-                    VRCFuryHapticSocket.LegacySocketType.Hole => VRCFuryHapticSocket.AddLight.Hole,
-                    _ => VRCFuryHapticSocket.AddLight.Ring
-                };
-            }
-            return socket.guidedPathStops.Any(stop => stop != null && stop.transform != null)
-                ? VRCFuryHapticSocket.AddLight.Hole
-                : lightType;
-        }
+        internal static bool IsLegacyLightHole(
+            VRCFuryHapticSocket socket,
+            VRCFuryHapticSocket.DeformationNode[] nodes
+        ) => socket.overrideLegacySocketType
+            ? socket.legacySocketType == VRCFuryHapticSocket.LegacySocketType.Hole
+            : nodes.Any(node => node.source != null) || nodes.LastOrDefault().collapse;
 
-        public static Tuple<VRCFuryHapticSocket.AddLight, TransformData> GetSocketTransformLocal(
-            VRCFuryHapticSocket socket
-        ) => Tuple.Create(socket.addLight, new TransformData(socket.position, Quaternion.Euler(socket.rotation)));
+        public static TransformData GetSocketTransformLocal(VRCFuryHapticSocket socket) =>
+            new TransformData(socket.position, Quaternion.Euler(socket.rotation));
 
         public class BakeResult {
             public SpsChannelContacts channelContacts;
             public SelfAndOthersReceiverService.Receivers plugReceivers;
-            public bool animatorHole;
+            public VRCFuryHapticSocket.DeformationNode[] nodes = Array.Empty<VRCFuryHapticSocket.DeformationNode>();
+            public bool animatorHole => nodes.Any(node => node.collapse);
             public VFGameObject bakeRoot;
             public VFGameObject mainSender;
             public readonly List<(VFGameObject sender, VFGameObject scaleReference, float localLimit)> radiusOffsetLimits = new();

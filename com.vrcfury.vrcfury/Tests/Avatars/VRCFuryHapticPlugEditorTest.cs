@@ -21,7 +21,7 @@ namespace VF.Tests {
     internal class VRCFuryHapticPlugEditorTest : SpsOptionsTestBase {
         [TestCase(false)]
         [TestCase(true)]
-        public void ChannelEditorUsesSuppliedSettingsWithoutAPlugOrSocketComponent(bool isPlug) {
+        public void ChannelEditorUsesSuppliedSettingsInsteadOfComponentSettings(bool isPlug) {
             var root = new GameObject("Supplied channel settings");
             try {
                 var component = root.AddComponent<VF.Model.VRCFury>();
@@ -39,9 +39,15 @@ namespace VF.Tests {
                 var settings = serialized.FindProperty("content")
                     .FindPropertyRelative("state").FindPropertyRelative("actions").GetArrayElementAtIndex(0)
                     .FindPropertyRelative("channelSettings");
-                var editor = VRCFuryHapticPlugEditor.SpsChannelsEditor(root, isPlug, settings);
+                var target = isPlug
+                    ? (UnityEngine.Component)root.AddComponent<VRCFuryHapticPlug>()
+                    : root.AddComponent<VRCFuryHapticSocket>();
+                var editor = VRCFuryHapticPlugEditor.SpsChannelsEditor(target, settings);
                 Assert.That(editor.Query<Label>().ToList().Single(l => l.text.StartsWith("Final channel list:")).text,
                     Is.EqualTo("Final channel list:\ncustom"));
+                Object.DestroyImmediate(target);
+                var missingTargetEditor = VRCFuryHapticPlugEditor.SpsChannelsEditor(target, settings);
+                Assert.That(missingTargetEditor.Query<Label>().ToList().Any(l => l.text == "The selected SPS component is missing."));
             } finally { Object.DestroyImmediate(root); }
         }
 
@@ -81,13 +87,81 @@ namespace VF.Tests {
                     var prop = serialized.FindProperty("content").FindPropertyRelative("state")
                         .FindPropertyRelative("actions").GetArrayElementAtIndex(0);
                     preview = VF.Actions.ChangeSpsChannelsActionBuilder.Editor(prop);
-                } else preview = VRCFuryHapticPlugEditor.SpsChannelsEditor(target.owner(), !socket, serialized.FindProperty("channelSettings"));
+                } else preview = VRCFuryHapticPlugEditor.SpsChannelsEditor(target, serialized.FindProperty("channelSettings"));
                 var text = preview.Query<Label>().ToList().Single(l => l.text.StartsWith("Final channel list:")).text;
                 Assert.That(text, Is.EqualTo(action
                     ? "Final channel list:\noverride (Self)"
                     : socket ? "Final channel list:\n_public\nhead\nnothips (Self)"
                     : "Final channel list:\n_public\nothersonly (Others)\nselfonly (Self)"));
             } finally { Object.DestroyImmediate(root); }
+        }
+
+        [Test]
+        public void SocketChannelPreviewRefreshesWhenSocketChanges() {
+            var root = new GameObject("Hips");
+            var panelOwner = ScriptableObject.CreateInstance<PanelSettings>();
+            try {
+                VRCFuryPerFrameInjector.GetPerFrameInjector(root).Set("autoChannelGenerator", new HipPreviewBones(root));
+                var socketObject = GameObjects.Create("Socket", root);
+                var socket = socketObject.AddComponent<VRCFuryHapticSocket>();
+                socket.addLight = VRCFuryHapticSocket.AddLight.Hole;
+                socketObject.localPosition = Vector3.forward * 0.02f;
+
+                using var serialized = new UnityEditor.SerializedObject(socket);
+                using var settings = serialized.FindProperty("channelSettings");
+                using var panel = new InspectorTestBase.Panel(panelOwner);
+                var preview = VRCFuryHapticPlugEditor.SpsChannelsEditor(socket, settings);
+                panel.root.Add(preview);
+                string Channels() => preview.Query<Label>().ToList().Single(l => l.text.StartsWith("Final channel list:")).text;
+                Assert.That(Channels(), Does.Contain("hipsfront"));
+
+                socketObject.localPosition = Vector3.back * 0.02f;
+                EditorChanges.Changed(transformsOnly: true);
+                panel.Pump();
+                Assert.That(Channels(), Does.Contain("hipsback"));
+                Assert.That(Channels(), Does.Not.Contain("hipsfront"));
+
+                socket.addLight = VRCFuryHapticSocket.AddLight.Ring;
+                EditorChanges.Changed();
+                panel.Pump();
+                Assert.That(Channels(), Is.EqualTo("Final channel list:\n_public\nhips"));
+
+                socket.guidedPathStops.Add(new VRCFuryHapticSocket.GuidedPathStop {
+                    transform = GameObjects.Create("Guide", socketObject),
+                    shrink = true
+                });
+                EditorChanges.Changed();
+                panel.Pump();
+                Assert.That(Channels(), Does.Contain("hipsback"));
+            } finally {
+                Object.DestroyImmediate(panelOwner);
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        private sealed class HipPreviewBones : SpsAutoChannelGenerator {
+            private readonly VFGameObject hips;
+            private readonly VFGameObject leftLeg;
+            private readonly VFGameObject rightLeg;
+
+            public HipPreviewBones(VFGameObject hips) {
+                this.hips = hips;
+                leftLeg = GameObjects.Create("Left Upper Leg", hips);
+                rightLeg = GameObjects.Create("Right Upper Leg", hips);
+                leftLeg.localPosition = Vector3.left * 0.1f;
+                rightLeg.localPosition = Vector3.right * 0.1f;
+            }
+
+            public HumanBodyBones? GetClosestBone(VFGameObject obj) => HumanBodyBones.Hips;
+
+            public VFGameObject GetBone(VFGameObject obj, HumanBodyBones bone) => bone switch {
+                HumanBodyBones.Hips => hips,
+                HumanBodyBones.LeftUpperLeg => leftLeg,
+                HumanBodyBones.RightUpperLeg => rightLeg,
+                _ => null
+            };
+
+            public Vector3? GetAvatarViewPosition(VFGameObject obj) => null;
         }
 
         [TestCase(false)]

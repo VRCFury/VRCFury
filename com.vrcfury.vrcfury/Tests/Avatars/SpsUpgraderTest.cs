@@ -1812,7 +1812,7 @@ namespace VF.Tests {
                 Vector(size.localPosition, expectedPosition);
                 Assert.That(Quaternion.Angle(size.localRotation, expectedRotation), Is.LessThan(0.001f));
             } else {
-                var frame = VF.Inspector.VRCFuryHapticSocketEditor.GetSocketTransformLocal(Sockets.Single()).Item2;
+                var frame = VF.Inspector.VRCFuryHapticSocketEditor.GetSocketTransformLocal(Sockets.Single());
                 Vector(frame.position, expectedPosition);
                 Assert.That(Quaternion.Angle(frame.rotation, expectedRotation), Is.LessThan(0.001f));
             }
@@ -1832,7 +1832,7 @@ namespace VF.Tests {
             Assert.That(socket.addLight, Is.EqualTo(range == 0.41f ? LightType.Hole : LightType.Ring));
             Vector(socket.position, expectedPosition);
             Vector(Quaternion.Euler(socket.rotation) * Vector3.forward, expectedForward);
-            var frame = VF.Inspector.VRCFuryHapticSocketEditor.GetSocketTransformLocal(socket).Item2;
+            var frame = VF.Inspector.VRCFuryHapticSocketEditor.GetSocketTransformLocal(socket);
             Vector(frame.position, expectedPosition);
             Vector(frame.rotation * Vector3.forward, expectedForward);
         }

@@ -26,6 +26,17 @@ namespace VF.Component {
             Ring
         }
 
+#if UNITY_EDITOR
+        [Serializable]
+        internal struct DeformationNode {
+            public Transform source;
+            public bool collapse;
+            public bool twoWay;
+            public bool radiusOffset;
+            public float radiusLimit;
+        }
+#endif
+
         public AddLight addLight = AddLight.Auto;
         public new string name;
         public string oscId;

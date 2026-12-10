@@ -91,8 +91,8 @@ namespace VF.Builder.Haptics {
             }
         }
 
-        internal HashSet<string> GetChannels(VFGameObject obj, bool isPlug, Party party, SpsChannelSettings settings) {
-            HashSet<string> ForParty(bool self) => GetLogicalChannels(obj, isPlug, self, settings)
+        internal HashSet<string> GetChannels(UnityEngine.Component component, Party party, SpsChannelSettings settings) {
+            HashSet<string> ForParty(bool self) => GetLogicalChannels(component, self, settings)
                 .Select(c => self ? c + selfTagSuffix : c).ToHashSet();
             return party switch {
                 Party.Self => ForParty(true),
@@ -102,12 +102,12 @@ namespace VF.Builder.Haptics {
             };
         }
 
-        internal HashSet<string> GetLogicalChannels(VFGameObject obj, bool isPlug, bool self, SpsChannelSettings settings) {
+        internal HashSet<string> GetLogicalChannels(UnityEngine.Component component, bool self, SpsChannelSettings settings) {
             var channels = GetRuleChannels(settings.channels, self);
             if (settings.useSharedTag) {
-                if (!isPlug) channels.UnionWith(GetAutoSocketChannels(obj, self));
-                channels.Add(self && isPlug && settings.useHipAvoidance
-                    && IsHipAvoidanceBone(autoChannelGenerator?.GetClosestBone(obj))
+                if (component is VRCFuryHapticSocket socket) channels.UnionWith(GetAutoSocketChannels(socket, self));
+                channels.Add(self && component is VRCFuryHapticPlug && settings.useHipAvoidance
+                    && IsHipAvoidanceBone(autoChannelGenerator?.GetClosestBone(component.owner()))
                     ? SpsTags.NotHipsChannel : SpsTags.PublicChannel);
             }
             return channels;
@@ -123,52 +123,35 @@ namespace VF.Builder.Haptics {
             bone is HumanBodyBones.Hips or HumanBodyBones.LeftUpperLeg or HumanBodyBones.RightUpperLeg
                 or HumanBodyBones.Spine or HumanBodyBones.Chest or HumanBodyBones.UpperChest;
 
-        private string GetAutoHipFrontBackChannel(
-            VFGameObject socket,
-            HumanBodyBones? closestBone
+        internal string GetAutoHipFrontBackChannel(
+            VRCFuryHapticSocket socket,
+            VRCFuryHapticSocket.DeformationNode[] nodes
         ) {
-            if (closestBone != HumanBodyBones.Hips) return null;
-            if (autoChannelGenerator == null) return null;
+            if (!nodes.Any(node => node.collapse)) return null;
+            var obj = socket.owner();
+            var hips = autoChannelGenerator?.GetBone(obj, HumanBodyBones.Hips);
+            var leftLeg = autoChannelGenerator?.GetBone(obj, HumanBodyBones.LeftUpperLeg);
+            var rightLeg = autoChannelGenerator?.GetBone(obj, HumanBodyBones.RightUpperLeg);
+            if (hips == null || leftLeg == null || rightLeg == null) return null;
 
-            var root = socket.root;
-            var hips = autoChannelGenerator.GetBone(socket, HumanBodyBones.Hips);
-            var rightHand = autoChannelGenerator.GetBone(socket, HumanBodyBones.RightHand);
-            if (hips == null || rightHand == null) return null;
-
-            var right = rightHand.worldPosition - hips.worldPosition;
-            if (right.sqrMagnitude <= 0.000001f) return null;
-
-            var forward = Vector3.Cross(right.normalized, Vector3.up.normalized);
+            var right = rightLeg.worldPosition - leftLeg.worldPosition;
+            var forward = Vector3.Cross(right.normalized, Vector3.up);
             if (forward.sqrMagnitude <= 0.000001f) return null;
-            forward.Normalize();
-
-            var hipSockets = root.GetComponentsInSelfAndChildren<VRCFuryHapticSocket>()
-                .Where(other => other != null
-                    && autoChannelGenerator.GetClosestBone(other.owner()) == HumanBodyBones.Hips)
-                .OrderBy(other => {
-                    var offset = other.owner().worldPosition - hips.worldPosition;
-                    return Mathf.Abs(Vector3.Dot(offset, forward));
-                })
-                .ThenBy(other => other.owner().GetPath(root))
-                .Take(2)
-                .ToList();
-
-            if (hipSockets.Count != 2) return null;
-
-            hipSockets = hipSockets
-                .OrderBy(other => Vector3.Dot(other.owner().worldPosition - hips.worldPosition, forward))
-                .ThenBy(other => other.owner().GetPath(root))
-                .ToList();
-
-            if (hipSockets[0].owner() == socket) return "hipsback";
-            if (hipSockets[1].owner() == socket) return "hipsfront";
-            return null;
+            var offset = obj.TransformPoint(socket.position) - hips.worldPosition;
+            // Allow 1 mm of placement error for entrances directly below the hips.
+            const float frontTolerance = 0.001f;
+            return Vector3.Dot(offset, forward.normalized) < -frontTolerance
+                ? SpsTags.HipsBackChannel
+                : SpsTags.HipsFrontChannel;
         }
 
-        internal HashSet<string> GetAutoSocketChannels(VFGameObject socket, bool self) {
-            var bone = autoChannelGenerator?.GetClosestBone(socket);
+        internal HashSet<string> GetAutoSocketChannels(VRCFuryHapticSocket socket, bool self) {
+            var bone = autoChannelGenerator?.GetClosestBone(socket.owner());
             var channels = bone switch {
-                HumanBodyBones.Hips => new[] { "hips", GetAutoHipFrontBackChannel(socket, bone) },
+                HumanBodyBones.Hips => new[] {
+                    SpsTags.HipsChannel,
+                    GetAutoHipFrontBackChannel(socket, VRCFuryHapticSocketBaker.GetDeformationNodes(socket, bone))
+                },
                 HumanBodyBones.Head or HumanBodyBones.Jaw => new[] { "head" },
                 HumanBodyBones.Chest or HumanBodyBones.UpperChest => new[] { "chest" },
                 HumanBodyBones.LeftHand => new[] { "hand", "handleft" },

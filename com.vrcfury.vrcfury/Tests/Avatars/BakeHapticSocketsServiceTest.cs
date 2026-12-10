@@ -26,6 +26,7 @@ namespace VF.Tests {
     using VRC.Dynamics;
     using VRC.SDKBase;
     using Object = UnityEngine.Object;
+    using SocketMode = VF.Component.VRCFuryHapticSocket.AddLight;
 
     internal class BakeHapticSocketsServiceTest : SpsAvatarBuildTestBase {
         private BakeHapticSocketsService PrepareSocketMenuBuild() {
@@ -369,18 +370,30 @@ namespace VF.Tests {
             Assert.That(outputs, Is.Unique);
         }
 
-        [TestCase(HumanBodyBones.Hips, "Test", true)]
-        [TestCase(HumanBodyBones.Hips, "Rubbing Job", false)]
-        [TestCase(HumanBodyBones.Hips, "Rubbing", false)]
-        [TestCase(HumanBodyBones.Hips, "Job", false)]
-        [TestCase(HumanBodyBones.Head, "Test", false)]
-        [TestCase(HumanBodyBones.Spine, "Test", false)]
-        [TestCase(HumanBodyBones.LeftUpperLeg, "Test", false)]
-        [TestCase(HumanBodyBones.LastBone, "Test", false)]
-        public void SocketTouchReceiversUseSharedEligibility(HumanBodyBones bone, string menuName, bool supportsTouch) {
+        [TestCase(HumanBodyBones.Hips, SocketMode.Auto, 0, null, false, false)]
+        [TestCase(HumanBodyBones.Hips, SocketMode.Hole, 0, null, true, true)]
+        [TestCase(HumanBodyBones.Hips, SocketMode.Hole, -0.02f, null, true, false)]
+        [TestCase(HumanBodyBones.Hips, SocketMode.None, 0, null, true, false)]
+        [TestCase(HumanBodyBones.Hips, SocketMode.Ring, 0, null, false, false)]
+        [TestCase(HumanBodyBones.Hips, SocketMode.RingOneWay, 0, null, false, false)]
+        [TestCase(HumanBodyBones.Hips, SocketMode.Ring, 0, true, true, true)]
+        [TestCase(HumanBodyBones.Hips, SocketMode.Ring, 0, false, false, false)]
+        [TestCase(HumanBodyBones.Hips, SocketMode.Hole, 0, false, true, true)]
+        [TestCase(HumanBodyBones.Head, SocketMode.Hole, 0, null, false, false)]
+        [TestCase(HumanBodyBones.Spine, SocketMode.Hole, 0, null, false, false)]
+        [TestCase(HumanBodyBones.LeftUpperLeg, SocketMode.Hole, 0, null, false, false)]
+        [TestCase(HumanBodyBones.LastBone, SocketMode.Hole, 0, null, false, false)]
+        public void SocketHapticsUsePathCollapseAndHipChannel(
+            HumanBodyBones bone,
+            SocketMode mode,
+            float depth,
+            bool? entranceCollapses,
+            bool supportsTouch,
+            bool supportsFrot
+        ) {
             if (!BuildTargetUtils.IsDesktop()) Assert.Ignore("Requires desktop SPS baking");
             if (!VF.Menu.HapticsToggleMenuItem.Get()) Assert.Ignore("OGB haptics are disabled");
-            injector.Set("autoChannelGenerator", new TouchBoneChannels(bone == HumanBodyBones.LastBone ? null : bone));
+            injector.Set("autoChannelGenerator", new TouchBoneChannels(bone == HumanBodyBones.LastBone ? null : bone, root));
             injector.Set("componentObject", new Func<VFGameObject>(() => root));
             var globals = injector.GetService<GlobalsService>();
             globals.allBuildersInRun = new List<VF.Feature.Base.FeatureBuilder>();
@@ -389,10 +402,17 @@ namespace VF.Tests {
             };
             globals.addOtherFeature = _ => { };
             var socket = root.AddComponent<VRCFuryHapticSocket>();
-            socket.name = menuName;
+            socket.name = "Rubbing Job";
             socket.oscId = "Test";
             socket.addMenuItem = false;
-            socket.addLight = VRCFuryHapticSocket.AddLight.Hole;
+            socket.addLight = mode;
+            socket.position = Vector3.forward * depth;
+            if (entranceCollapses.HasValue) {
+                socket.guidedPathStops.Add(new VRCFuryHapticSocket.GuidedPathStop {
+                    transform = GameObjects.Create("Guide", root),
+                    shrink = entranceCollapses.Value
+                });
+            }
 #pragma warning disable 0612
             // Obsolete touch settings, including an explicit opposite choice, must be ignored.
             socket.length = 999;
@@ -401,11 +421,12 @@ namespace VF.Tests {
 #pragma warning restore 0612
             injector.GetService<BakeHapticSocketsService>().Apply();
             var receivers = root.GetComponentsInChildren<VRCContactReceiver>(true).Where(r => r.localOnly).ToArray();
-            Assert.That(receivers, Has.Length.EqualTo(supportsTouch ? 3 : 0));
-            Assert.That(fx.TryGetParam("OGB/Enabled", out _), Is.EqualTo(supportsTouch));
-            Assert.That(injector.GetService<ExpressionParamsService>().Any(p => p.name == "OGB/Enabled"), Is.EqualTo(supportsTouch));
-            if (!supportsTouch) return;
-            foreach (var self in new[] { true, false }) {
+            Assert.That(receivers, Has.Length.EqualTo((supportsTouch ? 2 : 0) + (supportsFrot ? 1 : 0)));
+            Assert.That(fx.TryGetParam("OGB/Enabled", out _), Is.EqualTo(supportsTouch || supportsFrot));
+            Assert.That(injector.GetService<ExpressionParamsService>().Any(p => p.name == "OGB/Enabled"),
+                Is.EqualTo(supportsTouch || supportsFrot));
+            if (receivers.Length == 0) return;
+            foreach (var self in supportsTouch ? new[] { true, false } : Array.Empty<bool>()) {
                 var receiver = receivers.Single(r => r.parameter == "OGB/Socket/Test/" + (self ? "TouchSelf" : "TouchOthers"));
                 Assert.That(receiver.name, Is.EqualTo("Receiver - Touch (" + (self ? "Self" : "Others") + ")"));
                 Assert.That(receiver.shapeType, Is.EqualTo(ContactBase.ShapeType.Sphere));
@@ -421,22 +442,24 @@ namespace VF.Tests {
                 Assert.That(receiver.gameObject.activeSelf, Is.False);
             }
 
-            var socketTouch = receivers.Single(r => r.parameter == "OGB/Socket/Test/FrotOthers");
-            var publicSocketTag = SpsTags.FormatSocket(SpsTags.PublicChannel);
-            Assert.That(socketTouch.shapeType, Is.EqualTo(ContactBase.ShapeType.Sphere));
-            Assert.That(socketTouch.receiverType, Is.EqualTo(ContactReceiver.ReceiverType.Proximity));
-            Assert.That(socketTouch.advancedParameters, Is.EqualTo(ContactReceiver.AdvancedParameter.SenderVelocity));
-            Assert.That(socketTouch.allowSelf, Is.False);
-            Assert.That(socketTouch.allowOthers, Is.True);
-            Assert.That(socketTouch.collisionTags, Is.EquivalentTo(new[] { publicSocketTag, SpsTags.LegacySocket }));
-            Assert.That(socketTouch.radius, Is.EqualTo(0.1f).Within(0.0001f));
-            Assert.That(socketTouch.position, Is.EqualTo(Vector3.zero));
-            Assert.That(socketTouch.gameObject.activeSelf, Is.False);
+            if (supportsFrot) {
+                var socketTouch = receivers.Single(r => r.parameter == "OGB/Socket/Test/FrotOthers");
+                var publicSocketTag = SpsTags.FormatSocket(SpsTags.PublicChannel);
+                Assert.That(socketTouch.shapeType, Is.EqualTo(ContactBase.ShapeType.Sphere));
+                Assert.That(socketTouch.receiverType, Is.EqualTo(ContactReceiver.ReceiverType.Proximity));
+                Assert.That(socketTouch.advancedParameters, Is.EqualTo(ContactReceiver.AdvancedParameter.SenderVelocity));
+                Assert.That(socketTouch.allowSelf, Is.False);
+                Assert.That(socketTouch.allowOthers, Is.True);
+                Assert.That(socketTouch.collisionTags, Is.EquivalentTo(new[] { publicSocketTag, SpsTags.LegacySocket }));
+                Assert.That(socketTouch.radius, Is.EqualTo(0.1f).Within(0.0001f));
+                Assert.That(socketTouch.position, Is.EqualTo(Vector3.zero));
+                Assert.That(socketTouch.gameObject.activeSelf, Is.False);
 
-            injector.GetService<ChangeSpsChannelsService>().Apply();
-            var sender = root.GetComponentsInChildren<VRCContactSender>(true)
-                .Single(s => s.collisionTags.Contains(publicSocketTag));
-            Assert.That(sender.collisionTags.Intersect(socketTouch.collisionTags), Is.EqualTo(new[] { publicSocketTag }));
+                injector.GetService<ChangeSpsChannelsService>().Apply();
+                var sender = root.GetComponentsInChildren<VRCContactSender>(true)
+                    .Single(s => s.collisionTags.Contains(publicSocketTag));
+                Assert.That(sender.collisionTags.Intersect(socketTouch.collisionTags), Is.EqualTo(new[] { publicSocketTag }));
+            }
 
             Start();
             playable.SetFloat("IsLocal", 1);
@@ -536,7 +559,7 @@ namespace VF.Tests {
         public void SocketFramesKeepWorldDimensionsLocalUnitsAndIndependentHapticAndLegacySwitches() {
             if (!BuildTargetUtils.IsDesktop()) Assert.Ignore("Requires desktop SPS baking");
             if (!VF.Menu.HapticsToggleMenuItem.Get()) Assert.Ignore("OGB haptics are disabled");
-            injector.Set("autoChannelGenerator", new TouchBoneChannels(HumanBodyBones.Hips));
+            injector.Set("autoChannelGenerator", new TouchBoneChannels(HumanBodyBones.Hips, root));
             root.transform.localScale = Vector3.one * 2;
             injector.Set("componentObject", new Func<VFGameObject>(() => root));
             var globals = injector.GetService<GlobalsService>();
@@ -553,7 +576,7 @@ namespace VF.Tests {
             socket.useRadiusOffset = true;
             var stop = GameObjects.Create("Guide", root);
             stop.localPosition = Vector3.forward;
-            socket.guidedPathStops.Add(new VRCFuryHapticSocket.GuidedPathStop { transform = stop });
+            socket.guidedPathStops.Add(new VRCFuryHapticSocket.GuidedPathStop { transform = stop, shrink = true });
             var detector = injector.GetService<WorldScaleDetectorService>();
             foreach (var (source, output) in new[] { (SpsDepthMeters, "Depth meters"), (SpsDepthLocal, "Depth local"),
                          (SpsPlugRadiusLocal, "Radius local") }) {
@@ -752,9 +775,26 @@ namespace VF.Tests {
 
         private sealed class TouchBoneChannels : SpsAutoChannelGenerator {
             private readonly HumanBodyBones? bone;
-            public TouchBoneChannels(HumanBodyBones? bone) => this.bone = bone;
+            private readonly VFGameObject hips;
+            private readonly VFGameObject leftLeg;
+            private readonly VFGameObject rightLeg;
+
+            public TouchBoneChannels(HumanBodyBones? bone, VFGameObject root) {
+                this.bone = bone;
+                hips = root;
+                leftLeg = GameObjects.Create("Left Upper Leg", root);
+                rightLeg = GameObjects.Create("Right Upper Leg", root);
+                leftLeg.localPosition = Vector3.left * 0.1f;
+                rightLeg.localPosition = Vector3.right * 0.1f;
+            }
+
             public HumanBodyBones? GetClosestBone(VFGameObject obj) => bone;
-            public VFGameObject GetBone(VFGameObject obj, HumanBodyBones requested) => null;
+            public VFGameObject GetBone(VFGameObject obj, HumanBodyBones requested) => requested switch {
+                HumanBodyBones.Hips => hips,
+                HumanBodyBones.LeftUpperLeg => leftLeg,
+                HumanBodyBones.RightUpperLeg => rightLeg,
+                _ => null
+            };
             public Vector3? GetAvatarViewPosition(VFGameObject obj) => new Vector3(0, 2, 0);
         }
 

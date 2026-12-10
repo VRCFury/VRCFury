@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -7,14 +8,14 @@ using VF.Builder.Haptics;
 using VF.Component;
 using VF.Injector;
 using VF.Utils;
+using DeformationNode = VF.Component.VRCFuryHapticSocket.DeformationNode;
 
 namespace VF.Inspector {
     [CustomEditor(typeof(VRCFurySocketGizmo), true)]
     internal class VRCFuryHapticPlaySocketEditor : UnityEditor.Editor {
         private void OnSceneGUI() {
-            if (!(target is VRCFurySocketGizmo gizmo) || !gizmo.show || gizmo.data?.guidedPathStops == null) return;
-            VRCFuryHapticSocketGizmo.DrawEditableStops(gizmo.data.guidedPathStops
-                .Where(stop => stop != null).Select(stop => stop.transform));
+            if (!(target is VRCFurySocketGizmo gizmo) || !gizmo.IsVisible || gizmo.data?.nodes == null) return;
+            VRCFuryHapticSocketGizmo.DrawEditableStops(gizmo.data.nodes.Skip(1).Select(node => node.source));
         }
 
         [VFInit]
@@ -27,9 +28,25 @@ namespace VF.Inspector {
 
         [DrawGizmo(GizmoType.Selected | GizmoType.NonSelected | GizmoType.Pickable)]
         static void DrawGizmo2(VRCFurySocketGizmo gizmo, GizmoType gizmoType) {
-            if (!gizmo.show) return;
-            if (gizmo.data == null) return;
-            VRCFuryHapticSocketGizmo.DrawGizmo(gizmo.owner(), gizmo.data);
+            if (!gizmo.IsVisible || gizmo.data == null) return;
+            (DeformationNode? node, Vector3 position, Quaternion rotation)? legacy = null;
+            var light = gizmo.legacyOffsetLight;
+            if (light != null && light.isActiveAndEnabled) {
+                var hole = DpsUtils.GetLegacyDpsLightType(light) == DpsUtils.LegacyDpsLightType.Hole;
+                legacy = (
+                    new DeformationNode { collapse = hole, twoWay = !hole },
+                    light.transform.position,
+                    light.transform.rotation
+                );
+            }
+            var bakeTransform = gizmo.bakeRoot.transform;
+            VRCFuryHapticSocketGizmo.DrawGizmo(
+                gizmo.owner(),
+                gizmo.data,
+                bakeTransform.position,
+                bakeTransform.rotation,
+                legacy
+            );
         }
     }
 
@@ -66,22 +83,21 @@ namespace VF.Inspector {
             VRCFuryGizmoUtils.DrawArrow(worldPos, worldPos + worldUp * 0.02f, color);
         }
 
-        static string GetSocketText(VRCFuryHapticSocket.AddLight type, string name, string system = "SPS") {
-            var orange = new Color(1f, 0.5f, 0);
+        static string GetSocketText(DeformationNode? node, string name, string system = "SPS") {
             var text = "SPS Socket";
             if (!string.IsNullOrWhiteSpace(name)) text += $" '{name}'";
             if (!BuildTargetUtils.IsDesktop()) {
                 text += " (Deformation Disabled)\nThis is an Android/iOS project!";
-            } else if (type == VRCFuryHapticSocket.AddLight.Hole) {
+            } else if (!node.HasValue) {
+                text += " (Deformation disabled)";
+            } else if (node.Value.collapse) {
                 text += $" (Hole)\n{(system == "SPS3" ? "SPS3 plug" : "Plug")} follows orange arrow";
-            } else if (type == VRCFuryHapticSocket.AddLight.Ring) {
+            } else if (node.Value.twoWay) {
                 text += system == "SPS3"
                     ? " (Ring)\nSPS3 plug enters either direction"
                     : $" (Ring)\n{system} enters either direction\nDPS/TPS only follow orange arrow";
-            } else if (type == VRCFuryHapticSocket.AddLight.RingOneWay) {
-                text += $" (One-Way Ring)\n{(system == "SPS3" ? "SPS3 plug" : "Plug")} follows orange arrow";
             } else {
-                text += " (Deformation disabled)";
+                text += $" (One-Way Ring)\n{(system == "SPS3" ? "SPS3 plug" : "Plug")} follows orange arrow";
             }
             return text;
         }
@@ -89,15 +105,14 @@ namespace VF.Inspector {
         static void DrawSocketGizmo(
             Vector3 worldPos,
             Quaternion worldRot,
-            VRCFuryHapticSocket.AddLight type,
+            DeformationNode? node,
             Color primaryColor,
             Color secondaryColor,
             Color? ringArrowColor = null,
             bool drawCross = false
         ) {
-            var orange = new Color(1f, 0.5f, 0);
             var markerColor = primaryColor;
-            if (!BuildTargetUtils.IsDesktop() || type == VRCFuryHapticSocket.AddLight.None) {
+            if (!BuildTargetUtils.IsDesktop() || !node.HasValue) {
                 markerColor = Color.red;
             }
 
@@ -111,13 +126,13 @@ namespace VF.Inspector {
                 VRCFuryGizmoUtils.DrawDisc(worldPos, worldForward, 0.02f, markerColor);
                 VRCFuryGizmoUtils.DrawDisc(worldPos, worldForward, 0.04f, markerColor);
             }
-            if (type == VRCFuryHapticSocket.AddLight.RingOneWay) {
+            if (node.HasValue && !node.Value.collapse && !node.Value.twoWay) {
                 VRCFuryGizmoUtils.DrawArrow(
                     worldPos + worldForward * 0.05f,
                     worldPos + worldForward * -0.05f,
                     primaryColor
                 );
-            } else if (type == VRCFuryHapticSocket.AddLight.Ring) {
+            } else if (node.HasValue && !node.Value.collapse && node.Value.twoWay) {
                 VRCFuryGizmoUtils.DrawArrow(
                     worldPos,
                     worldPos + worldForward * -0.05f,
@@ -143,71 +158,45 @@ namespace VF.Inspector {
         static void DrawGizmo(
             Vector3 worldPos,
             Quaternion worldRot,
-            VRCFuryHapticSocket.AddLight type,
+            DeformationNode? node,
             bool radiusOffset,
             Color primaryColor,
             Color secondaryColor,
             bool drawCross
         ) {
-            if (!radiusOffset) {
-                DrawSocketGizmo(worldPos, worldRot, type, primaryColor, secondaryColor, drawCross: drawCross);
-                return;
+            if (radiusOffset) {
+                DrawRadiusOffsetPlane(worldPos, worldRot);
+                worldPos += worldRot * (Vector3.up * VRCFuryHapticSocketEditor.GizmoRadiusOffset);
             }
-
-            var offsetPos = worldPos + worldRot * (Vector3.up * VRCFuryHapticSocketEditor.GizmoRadiusOffset);
-            DrawRadiusOffsetPlane(worldPos, worldRot);
-            DrawSocketGizmo(offsetPos, worldRot, type, primaryColor, secondaryColor, drawCross: drawCross);
+            DrawSocketGizmo(worldPos, worldRot, node, primaryColor, secondaryColor, drawCross: drawCross);
         }
 
         internal static VRCFurySocketGizmo.SocketGizmoData BuildGizmoData(
             VRCFuryHapticSocket socket,
-            VRCFuryHapticSocket.AddLight lightType,
-            Vector3 localPosition,
-            Quaternion localRotation
+            DeformationNode[] nodes
+        ) => new VRCFurySocketGizmo.SocketGizmoData {
+            nodes = nodes,
+            name = VRCFuryHapticSocketEditor.GetMenuName(socket),
+            entranceRadiusOffset = socket.useRadiusOffset
+        };
+
+        internal static void DrawGizmo(
+            VFGameObject owner,
+            VRCFurySocketGizmo.SocketGizmoData data,
+            Vector3 worldStart,
+            Quaternion worldRotation,
+            (DeformationNode? node, Vector3 position, Quaternion rotation)? legacy
         ) {
-            var data = new VRCFurySocketGizmo.SocketGizmoData {
-                type = lightType,
-                legacyType = VRCFuryHapticSocketEditor.GetLegacyLightType(socket, lightType),
-                pos = localPosition,
-                rot = localRotation,
-                useRadiusOffset = socket.useRadiusOffset,
-                useLegacyLights = true,
-                overrideLegacyOffset = socket.overrideLegacyOffset,
-                legacyOffsetLocal = socket.legacyOffsetLocal,
-                name = HapticUtils.GetPreferredId(
-                    socket,
-                    s => s.name,
-                    s => HapticUtils.GetFallbackId(s.owner())
-                )
-            };
-
-            var guidedPathStops = socket.guidedPathStops
-                .Take(SpsTags.MaxUserPathStops)
-                .Where(stop => stop != null && stop.transform != null)
-                .ToList();
-            for (var i = 0; i < guidedPathStops.Count; i++) {
-                var stop = guidedPathStops[i];
-                data.guidedPathStops.Add(new VRCFurySocketGizmo.GuidedPathStopData {
-                    transform = stop.transform,
-                    useRadiusOffset = stop.useRadiusOffset
-                });
-            }
-
-            return data;
-        }
-
-        public static void DrawGizmo(VFGameObject owner, VRCFurySocketGizmo.SocketGizmoData data) {
             var socket = owner.GetComponent<VRCFuryHapticSocket>();
-            var drawCross = owner.IsSelected() && !Tools.hidden && socket != null
+            var selected = owner.IsSelected();
+            var drawCross = selected && !Tools.hidden && socket != null
                 && !PrefabUtility.IsPartOfPrefabInstance(socket)
                 && (socket.plugEntryRadiusActions.Count > 0 || socket.depthActions2.Any(action =>
                     action.units != VRCFuryHapticSocket.DepthActionUnits.Plugs));
-            var guidedPathStops = (data.guidedPathStops ?? new List<VRCFurySocketGizmo.GuidedPathStopData>())
-                .Take(SpsTags.MaxUserPathStops).ToList();
-            var socketTransformWorld = new TransformData(owner) * new TransformData(data.pos, data.rot);
-            var worldStart = socketTransformWorld.position;
-            var worldRotation = owner.worldRotation * data.rot;
-            if (owner.IsSelected() && socket != null) {
+            var nodes = data.nodes ?? Array.Empty<DeformationNode>();
+            var terminal = nodes.LastOrDefault();
+            var lastStopIndex = Array.FindLastIndex(nodes, node => node.source != null);
+            if (selected && socket != null) {
                 var depths = socket.depthActions2
                     .Where(action => action.units != VRCFuryHapticSocket.DepthActionUnits.Plugs)
                     .SelectMany(action => {
@@ -218,7 +207,7 @@ namespace VF.Inspector {
                     .Where(depth => !float.IsNaN(depth) && !float.IsInfinity(depth))
                     .ToArray();
                 if (depths.Length > 0) {
-                    var path = new DepthActionSlider.SocketDepthPath(socket, worldStart, worldRotation);
+                    var path = new DepthActionSlider.SocketDepthPath(socket, worldStart, worldRotation, nodes: nodes);
                     var points = path.RangePoints(Mathf.Min(0, depths.Min()), Mathf.Max(0, depths.Max()));
                     VRCFuryGizmoUtils.WithHandles(() => {
                         Handles.color = new Color(0.5f, 0.5f, 0.5f, 0.5f);
@@ -226,45 +215,45 @@ namespace VF.Inspector {
                     });
                 }
             }
-            var showLegacyOffset = data.useLegacyLights && data.overrideLegacyOffset
-                && (!EditorApplication.isPlaying || (data.legacyLights != null && data.legacyLights.activeInHierarchy));
-            if (guidedPathStops.Count > 0 && data.type != VRCFuryHapticSocket.AddLight.None) {
+            var system = legacy.HasValue ? "SPS3" : "SPS";
+            if (lastStopIndex > 0) {
+                var entrance = nodes[0];
+                // The arrows along a guided path point toward the exit, where we show the terminal collapse.
+                entrance.collapse = false;
                 DrawGizmo(
                     worldStart,
                     worldRotation,
-                    VRCFuryHapticSocket.AddLight.RingOneWay,
-                    data.useRadiusOffset,
+                    entrance,
+                    data.entranceRadiusOffset,
                     new Color(1f, 0.5f, 0),
                     Color.white,
                     drawCross
                 );
-                if (owner.IsSelected()) {
+                if (selected) {
                     VRCFuryGizmoUtils.DrawText(
                         worldStart,
-                        "\n" + GetSocketText(VRCFuryHapticSocket.AddLight.RingOneWay, data.name, showLegacyOffset ? "SPS3" : "SPS"),
+                        "\n" + GetSocketText(entrance, data.name, system),
                         Color.gray,
                         true,
                         true
                     );
                 }
-                var previousTransformWorld = socketTransformWorld.WithPosition(
-                    worldStart + (data.useRadiusOffset
+                var previousTransformWorld = new TransformData(
+                    worldStart + (data.entranceRadiusOffset
                         ? worldRotation * (Vector3.up * VRCFuryHapticSocketEditor.GizmoRadiusOffset)
-                        : Vector3.zero)
+                        : Vector3.zero),
+                    worldRotation
                 );
-                for (var i = 0; i < guidedPathStops.Count; i++) {
-                    var stop = guidedPathStops[i];
-                    if (stop == null || stop.transform == null) continue;
-                    TransformData stopTransformWorld = stop.transform;
+                for (var i = 1; i <= lastStopIndex; i++) {
+                    var stop = nodes[i];
+                    if (stop.source == null) continue;
+                    TransformData stopTransformWorld = stop.source;
                     var stopPosition = stopTransformWorld.position;
-                    if (stop.useRadiusOffset) {
+                    if (stop.radiusOffset) {
                         stopTransformWorld = stopTransformWorld.WithPosition(stopPosition
                             + stopTransformWorld.TransformDirection(Vector3.up) * VRCFuryHapticSocketEditor.GizmoRadiusOffset);
                     }
-                    var isLast = i == guidedPathStops.Count - 1;
-                    var stopType = isLast && data.type == VRCFuryHapticSocket.AddLight.Hole
-                        ? VRCFuryHapticSocket.AddLight.Hole
-                        : VRCFuryHapticSocket.AddLight.RingOneWay;
+                    stop.collapse = i == lastStopIndex && terminal.collapse;
                     var previousOut = GetDefaultTangentOut(previousTransformWorld, stopTransformWorld);
                     var currentIn = GetDefaultTangentIn(previousTransformWorld, stopTransformWorld);
                     Handles.DrawBezier(
@@ -279,8 +268,8 @@ namespace VF.Inspector {
                     DrawGizmo(
                         stopPosition,
                         stopTransformWorld.rotation,
-                        stopType,
-                        stop.useRadiusOffset,
+                        stop,
+                        stop.radiusOffset,
                         new Color(1f, 0.5f, 0),
                         Color.white,
                         drawCross
@@ -288,11 +277,20 @@ namespace VF.Inspector {
                     previousTransformWorld = stopTransformWorld;
                 }
             } else {
-                DrawGizmo(worldStart, worldRotation, data.type, data.useRadiusOffset, new Color(1f, 0.5f, 0), Color.white, drawCross);
-                if (owner.IsSelected()) {
+                DeformationNode? marker = nodes.Length > 0 ? nodes[0] : null;
+                DrawGizmo(
+                    worldStart,
+                    worldRotation,
+                    marker,
+                    data.entranceRadiusOffset,
+                    new Color(1f, 0.5f, 0),
+                    Color.white,
+                    drawCross
+                );
+                if (selected) {
                     VRCFuryGizmoUtils.DrawText(
                         worldStart,
-                        "\n" + GetSocketText(data.type, data.name, showLegacyOffset ? "SPS3" : "SPS"),
+                        "\n" + GetSocketText(marker, data.name, system),
                         Color.gray,
                         true,
                         true
@@ -300,21 +298,21 @@ namespace VF.Inspector {
                 }
             }
 
-            if (showLegacyOffset) {
-                var legacyOrigin = socketTransformWorld.TransformPoint(data.legacyOffsetLocal);
+            if (legacy.HasValue) {
+                var (legacyNode, legacyOrigin, legacyRotation) = legacy.Value;
                 DrawSocketGizmo(
                     legacyOrigin,
-                    worldRotation,
-                    data.legacyType,
+                    legacyRotation,
+                    legacyNode,
                     Color.gray,
                     Color.gray,
                     new Color(1f, 0.5f, 0),
                     drawCross
                 );
-                if (owner.IsSelected()) {
+                if (selected) {
                     VRCFuryGizmoUtils.DrawText(
                         legacyOrigin,
-                        "\nLegacy " + GetSocketText(data.legacyType, "", "SPS1/SPS2").Replace("SPS Socket", "SPS Socket Override"),
+                        "\nLegacy " + GetSocketText(legacyNode, "", "SPS1/SPS2").Replace("SPS Socket", "SPS Socket Override"),
                         Color.gray,
                         true,
                         true
@@ -331,7 +329,7 @@ namespace VF.Inspector {
 
             var owner = socket.owner();
             var socketTransformWorld = new TransformData(owner)
-                                       * VRCFuryHapticSocketEditor.GetSocketTransformLocal(socket).Item2;
+                                       * VRCFuryHapticSocketEditor.GetSocketTransformLocal(socket);
 
             EditorGUI.BeginChangeCheck();
             var offsetWorld = socketTransformWorld.TransformPoint(socket.legacyOffsetLocal);
@@ -350,32 +348,59 @@ namespace VF.Inspector {
             public long version = -1;
             public Matrix4x4 transform;
             public VRCFurySocketGizmo.SocketGizmoData data;
+            public TransformData localFrame;
+            public (DeformationNode? node, Vector3 offset)? legacyPreview;
         }
 
         private static readonly ConditionalWeakTable<VRCFuryHapticSocket, GizmoCache> gizmoCache =
             new ConditionalWeakTable<VRCFuryHapticSocket, GizmoCache>();
 
-        internal static VRCFurySocketGizmo.SocketGizmoData GetGizmoData(VRCFuryHapticSocket socket) {
+        internal static (
+            VRCFurySocketGizmo.SocketGizmoData data,
+            TransformData localFrame,
+            (DeformationNode? node, Vector3 offset)? legacyPreview
+        ) GetEditorPreview(VRCFuryHapticSocket socket) {
             var cache = gizmoCache.GetOrCreateValue(socket);
             var transform = socket.transform.localToWorldMatrix;
-            if (cache.version == EditorChanges.NonTransformVersion && cache.transform == transform) return cache.data;
+            if (cache.version == EditorChanges.NonTransformVersion && cache.transform == transform)
+                return (cache.data, cache.localFrame, cache.legacyPreview);
 
             var copy = VRCFuryComponentEditor.CreateUpgradedClone(socket, out var cloneObject);
             try {
                 var baker = VRCFuryPerFrameInjector.GetPerFrameInjector(socket.owner())
                     .GetService<VRCFuryHapticSocketBaker>();
                 cache.data = baker.GetGizmoData(copy);
+                cache.localFrame = VRCFuryHapticSocketEditor.GetSocketTransformLocal(copy);
+                cache.legacyPreview = null;
+                if (copy.overrideLegacyOffset) {
+                    var nodes = cache.data.nodes;
+                    DeformationNode? legacyNode = null;
+                    if (nodes.Length > 0 || copy.overrideLegacySocketType) {
+                        var hole = VRCFuryHapticSocketEditor.IsLegacyLightHole(copy, nodes);
+                        legacyNode = new DeformationNode { collapse = hole, twoWay = !hole };
+                    }
+                    cache.legacyPreview = (legacyNode, copy.legacyOffsetLocal);
+                }
             } finally {
                 UnityEngine.Object.DestroyImmediate(cloneObject);
             }
             cache.version = EditorChanges.NonTransformVersion;
             cache.transform = transform;
-            return cache.data;
+            return (cache.data, cache.localFrame, cache.legacyPreview);
         }
 
         [DrawGizmo(GizmoType.Selected | GizmoType.NonSelected | GizmoType.Pickable)]
         static void DrawGizmo2(VRCFuryHapticSocket socket, GizmoType gizmoType) {
-            DrawGizmo(socket.owner(), GetGizmoData(socket));
+            var owner = socket.owner();
+            var (data, localFrame, preview) = GetEditorPreview(socket);
+            var worldStart = owner.TransformPoint(localFrame.position);
+            var worldRotation = owner.worldRotation * localFrame.rotation;
+            (DeformationNode? node, Vector3 position, Quaternion rotation)? legacy = null;
+            if (!EditorApplication.isPlaying && preview.HasValue) {
+                var (node, offset) = preview.Value;
+                legacy = (node, owner.TransformPoint(localFrame.TransformPoint(offset)), worldRotation);
+            }
+            DrawGizmo(owner, data, worldStart, worldRotation, legacy);
         }
     }
 }

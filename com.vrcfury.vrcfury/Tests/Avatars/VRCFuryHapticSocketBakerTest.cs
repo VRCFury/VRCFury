@@ -208,6 +208,23 @@ namespace VF.Tests {
             }
         }
 
+        [TestCase("Hip Socket", "Front Rubbing Socket")]
+        [TestCase("Front Job Socket", "")]
+        public void AutoHipSocketsPreserveNamedRings(string objectName, string menuName) {
+            if (!BuildTargetUtils.IsDesktop()) Assert.Ignore("Requires desktop SPS baking");
+            injector.Set("autoChannelGenerator", new AutoChannels(HumanBodyBones.Hips));
+            var socket = GameObjects.Create(objectName, root).AddComponent<VRCFuryHapticSocket>();
+            socket.name = menuName;
+            socket.addLight = Flags.Auto;
+
+            var result = injector.GetService<VRCFuryHapticSocketBaker>().Bake(socket);
+            injector.GetService<SpsChannelsService>().Apply(result.channelContacts);
+
+            CheckNode(NativeSocketSenders(result.bakeRoot).Single(), 1, 0, Flags.Ring);
+            Assert.That(result.legacyLights.GetComponentsInSelfAndChildren<Light>().Select(l => l.range),
+                Does.Contain(0.4204f));
+        }
+
         [Test]
         public void EachBakeGetsAUniqueGroupId() {
             if (!BuildTargetUtils.IsDesktop()) return;
@@ -281,13 +298,13 @@ namespace VF.Tests {
             var configurer = injector.GetService<SpsConfigurer>();
             var expected = new[] { "my channel", "other", "hand", "handleft", "_public" }
                 .SelectMany(c => new[] { c, SelfTag(c) }).Append(SelfTag("nothips")).ToArray();
-            Assert.That(configurer.GetChannels(socket.owner(), false, Party.Merged, socket.channelSettings), Is.EquivalentTo(expected));
+            Assert.That(configurer.GetChannels(socket, Party.Merged, socket.channelSettings), Is.EquivalentTo(expected));
 
             var result = injector.GetService<VRCFuryHapticSocketBaker>().Bake(socket);
             injector.GetService<SpsChannelsService>().Apply(result.channelContacts);
             var tags = NativeSocketSenders(result.bakeRoot).Single().collisionTags;
             Assert.That(tags.Where(tag => tag.StartsWith("SPS/Socket/")), Is.EquivalentTo(expected.Select(SpsTags.FormatSocket)));
-            Assert.That(configurer.GetChannels(socket.owner(), false, Party.Merged, socket.channelSettings), Is.EquivalentTo(expected));
+            Assert.That(configurer.GetChannels(socket, Party.Merged, socket.channelSettings), Is.EquivalentTo(expected));
             socket.channelSettings.channels[0].id = "Changed Later";
             Assert.That(tags, Does.Contain("SPS/Socket/my channel"));
             Assert.That(tags, Does.Not.Contain("SPS/Socket/changed later"));
@@ -399,6 +416,8 @@ namespace VF.Tests {
             var contacts = NativeSocketSenders(result.bakeRoot);
             Assert.That(contacts.Length, Is.EqualTo(SpsTags.MaxUserPathStops + 1));
             CheckNode(contacts.Last(), 1, SpsTags.MaxUserPathStops, Flags.RingOneWay);
+            Assert.That(result.animatorHole, Is.False);
+            Assert.That(VRCFuryHapticSocketBaker.ShouldSupportOgbTouch(result.nodes, HumanBodyBones.Hips), Is.False);
         }
 
         [Test]

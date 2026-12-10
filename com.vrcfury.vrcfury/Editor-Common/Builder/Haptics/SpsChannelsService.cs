@@ -54,10 +54,9 @@ namespace VF.Builder.Haptics {
         public SpsChannelContacts Get(UnityEngine.Component component) => components.GetOrCreate(component,
             () => new SpsChannelContacts(component, settings => {
                 settings ??= component is VRCFuryHapticPlug p ? p.channelSettings : ((VRCFuryHapticSocket)component).channelSettings;
-                IEnumerable<string> Channels(Party party) =>
-                    configurer.GetChannels(component.owner(), component is VRCFuryHapticPlug, party, settings);
-                var set = new ChannelSet(settings.useSharedTag, Channels(Party.Merged),
-                    Channels(Party.Self), Channels(Party.Others));
+                var self = configurer.GetChannels(component, Party.Self, settings);
+                var others = configurer.GetChannels(component, Party.Others, settings);
+                var set = new ChannelSet(settings.useSharedTag, self.Union(others), self, others);
                 if (set.sender.Length == 0) throw new Exception(
                     "SPS requires at least one channel that allows Self or Others. Enable the public channel or add a custom channel."
                     + "\nComponent: " + component.owner().GetDebugPath());

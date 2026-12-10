@@ -197,19 +197,31 @@ namespace VF.Inspector {
             return new string(chars);
         }
 
-        private static VisualElement FinalSpsChannels(VFGameObject target, bool isPlug, SerializedProperty settings) {
-            return VRCFuryEditorUtils.RefreshOnChange(() => {
-                var configurer = VRCFuryPerFrameInjector.GetPerFrameInjector(target).GetService<SpsConfigurer>();
-                var value = (SpsChannelSettings)settings.GetObject();
-                var self = configurer.GetLogicalChannels(target, isPlug, true, value);
-                var others = configurer.GetLogicalChannels(target, isPlug, false, value);
+        private static VisualElement FinalSpsChannels(UnityEngine.Component target, SerializedProperty settings) {
+            var preview = VRCFuryEditorUtils.Info("");
+            var label = preview.Q<Label>();
+            void Refresh() {
+                if (target == null) {
+                    label.text = "The selected SPS component is missing.";
+                    return;
+                }
+                if (settings.GetObject() is not SpsChannelSettings value) return;
+                var configurer = VRCFuryPerFrameInjector.GetPerFrameInjector(target.owner()).GetService<SpsConfigurer>();
+                var self = configurer.GetLogicalChannels(target, true, value);
+                var others = configurer.GetLogicalChannels(target, false, value);
                 var channels = self.Union(others).OrderBy(c => c, StringComparer.Ordinal)
                     .Select(c => c + (self.Contains(c) && others.Contains(c) ? "" : self.Contains(c) ? " (Self)" : " (Others)"));
-                return VRCFuryEditorUtils.Info("Final channel list:\n" + string.Join("\n", channels.DefaultIfEmpty("none")));
-            }, settings);
+                label.text = "Final channel list:\n" + string.Join("\n", channels.DefaultIfEmpty("none"));
+            }
+
+            preview.TrackProperty(settings, _ => Refresh());
+            if (target is VRCFuryHapticSocket) preview.TrackEditorChanges(Refresh);
+            Refresh();
+            return preview;
         }
 
-        internal static VisualElement SpsChannelsEditor(VFGameObject target, bool isPlug, SerializedProperty settings) {
+        internal static VisualElement SpsChannelsEditor(UnityEngine.Component target, SerializedProperty settings) {
+            var isPlug = target is VRCFuryHapticPlug;
             SerializedProperty Prop(string name) => settings.FindPropertyRelative(name);
             var content = VRCFuryEditorUtils.Section("Channels", isPlug
                 ? "Filter which sockets this plug will target" : "Filter which plugs can target this socket");
@@ -237,7 +249,7 @@ namespace VF.Inspector {
                         tooltip: "If this plug is on your hips, its public channel excludes sockets on your hips. Custom channels can still match them.")
                     : new VisualElement(), useSharedTag));
             }
-            content.Add(FinalSpsChannels(target, isPlug, settings));
+            content.Add(FinalSpsChannels(target, settings));
             return content;
         }
 
@@ -436,7 +448,7 @@ namespace VF.Inspector {
                 ));
             }));
 
-            container.Add(SpsChannelsEditor(target.owner(), true, serializedObject.FindProperty("channelSettings")));
+            container.Add(SpsChannelsEditor(target, serializedObject.FindProperty("channelSettings")));
 
             var adv = new Foldout {
                 text = "Deprecated Options",
