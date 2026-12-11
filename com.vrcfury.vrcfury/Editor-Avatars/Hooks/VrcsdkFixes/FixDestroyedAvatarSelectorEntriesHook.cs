@@ -1,3 +1,4 @@
+#if !VRCSDK_HAS_FIXED_DESTROYED_AVATAR_SELECTOR_ENTRIES
 using System.Collections.Generic;
 using VF.Utils;
 using VRC.SDKBase;
@@ -40,3 +41,4 @@ namespace VF.Hooks.VrcsdkFixes {
         }
     }
 }
+#endif

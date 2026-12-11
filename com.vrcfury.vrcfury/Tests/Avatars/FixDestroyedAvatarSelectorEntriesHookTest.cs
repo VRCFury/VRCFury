@@ -1,3 +1,4 @@
+#if !VRCSDK_HAS_FIXED_DESTROYED_AVATAR_SELECTOR_ENTRIES
 using System.Collections.Generic;
 using System.Runtime.Serialization;
 using NUnit.Framework;
@@ -43,3 +44,4 @@ namespace VF.Tests {
         }
     }
 }
+#endif
