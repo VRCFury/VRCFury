@@ -16,7 +16,6 @@ namespace VF.Tests {
     using VF.Component;
     using VF.Injector;
     using VF.Inspector;
-    using VF.Model.Feature;
     using VF.Service;
     using VF.Utils;
     using VF.Utils.Controller;
@@ -32,9 +31,6 @@ namespace VF.Tests {
         public void ObjectTreeCapturesLateDefaultsWithoutAnimatingSdkInputs(bool optimize) {
             if (!BuildTargetUtils.IsDesktop()) Assert.Ignore("Requires desktop SPS baking");
             optimizeTrees = optimize;
-            var globals = injector.GetService<GlobalsService>();
-            globals.allBuildersInRun = new List<VF.Feature.Base.FeatureBuilder>();
-            globals.allFeaturesInRun = new List<FeatureModel>();
             var owner = GameObjects.Create("Owner", root);
             owner.localScale = Vector3.one * 2;
             var enabled = fx.CreateUniqueFloat("Owner enabled", 1);

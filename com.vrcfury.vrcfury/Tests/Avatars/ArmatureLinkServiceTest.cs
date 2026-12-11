@@ -40,8 +40,9 @@ namespace VF.Tests {
                 injector.GetService<GlobalsService>().allBuildersInRun = new List<FeatureBuilder> { builder };
 
                 var service = injector.GetService<ArmatureLinkService>();
-                var error = Assert.Throws<ExceptionWithCause>(service.ApplyForceMergedNamesEarly);
+                var error = Assert.Catch<ExceptionWithCause>(service.ApplyForceMergedNamesEarly);
 
+                Assert.That(error.Message, Does.Contain("Armature Link on Avatar"));
                 Assert.That(error.Message, Does.Contain("External source is not a child of Avatar"));
                 Assert.That(external.transform.parent, Is.Null);
                 Assert.That(external.name, Is.EqualTo("External source"));
@@ -187,6 +188,10 @@ namespace VF.Tests {
                 Assert.That(other.sharedMesh, Is.SameAs(source));
                 Assert.That(other.bones, Is.EqualTo(new[] { untouched }));
                 Assert.That(source.bindposes, Is.EqualTo(originalPoses));
+                Assert.That(
+                    skin.sharedMesh.GetWorkLog().Count(item => item == "Updated bind poses to reuse bones on the base armature"),
+                    Is.EqualTo(1)
+                );
                 var actual = skin.sharedMesh.bindposes;
                 Assert.That(actual.Length, Is.EqualTo(Math.Min(3, bindPoseCount)));
                 for (var i = 0; i < actual.Length; i++) {

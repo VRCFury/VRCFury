@@ -48,18 +48,31 @@ namespace VF.Service {
                 return cache[original] = newTexture;
             }
             
+            var menu = this.menu;
             menu.GetRaw().ForEachMenu(ForEachItem: (control, path) => {
-                var strPath = path.Join('/');
-                control.icon = Optimize(control.icon, strPath);
+                var itemPath = MenuManager.FormatPath(path);
+                control.icon = OptimizeAndLog(control.icon, itemPath, $"icon on {itemPath}");
                 if (control.labels != null) {
-                    control.labels = control.labels.Select(label => {
-                        label.icon = Optimize(label.icon, strPath);
+                    control.labels = control.labels.Select((label, index) => {
+                        label.icon = OptimizeAndLog(label.icon, itemPath, $"label {index + 1} icon on {itemPath}");
                         return label;
                     }).ToArray();
                 }
-
                 return VRCExpressionsMenuExtensions.ForEachMenuItemResult.Continue;
             });
+
+            Texture2D OptimizeAndLog(Texture2D original, string path, string label) {
+                var updated = Optimize(original, path);
+                if (updated != original) {
+                    var asset = original.GetPathAndName();
+                    var message = updated == null
+                        ? $"Discarded the corrupted {label} ({asset})"
+                        : $"Optimized the {label} ({asset}) from {original.width}x{original.height} to "
+                          + $"{updated.width}x{updated.height} to meet SDK size and compression requirements";
+                    menu.LogChange(message);
+                }
+                return updated;
+            }
         }
     }
 }

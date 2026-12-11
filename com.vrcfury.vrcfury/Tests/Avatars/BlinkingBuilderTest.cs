@@ -34,7 +34,7 @@ namespace VF.Tests {
                 var settings = FaceTrackingUtils.CreateBlendshapeSet("Covered");
                 SetMapping(settings, eyelids ? (int)VRCAvatarDescriptor.FaceTrackingKey.EyeClosedLeft : 1,
                     "Smile", visemes: !eyelids);
-                build.globals.allFeaturesInRun.Add(new FullController {
+                build.AddFullController(new FullController {
                     faceTrackingMeshes = { (ObjectReference<SkinnedMeshRenderer>)covered },
                     faceTrackingBlendshapeSets = { settings }
                 });

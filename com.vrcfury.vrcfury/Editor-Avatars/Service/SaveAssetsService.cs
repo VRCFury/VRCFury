@@ -26,7 +26,9 @@ namespace VF.Service {
         public SaveAssetsService() {
             session = new Lazy<SaveAssetsSession>(() => {
                 var outputDirName = originalAvatarService.GetOriginalName() ?? avatarObject.name;
-                return new SaveAssetsSession(outputDirName, workLog.RecordSavedAsset);
+                return new SaveAssetsSession(outputDirName, (asset, isMainAsset) => {
+                    if (asset is not VRCExpressionsMenu) workLog.RecordSavedAsset(asset, isMainAsset);
+                });
             });
         }
 

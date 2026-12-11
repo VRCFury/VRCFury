@@ -35,10 +35,7 @@ namespace VF.Tests {
             if (!BuildTargetUtils.IsDesktop()) Assert.Ignore("Contact senders are desktop-only.");
             injector.Set("componentObject", new Func<VFGameObject>(() => root));
             var globals = injector.GetService<GlobalsService>();
-            globals.allBuildersInRun = new List<VF.Feature.Base.FeatureBuilder>();
-            globals.allFeaturesInRun = new List<FeatureModel> {
-                new SpsOptions { legacySocketCompatibility = enabled, legacyModeAvailable = legacyAvailable }
-            };
+            AddSpsOptions(new SpsOptions { legacySocketCompatibility = enabled, legacyModeAvailable = legacyAvailable });
             globals.addOtherFeature = _ => { };
             var plug = root.AddComponent<VRCFuryHapticPlug>();
             plug.autoRenderer = plug.autoLength = plug.autoRadius = plug.enableSps = false;
@@ -73,11 +70,13 @@ namespace VF.Tests {
             if (!BuildTargetUtils.IsDesktop()) Assert.Ignore("Requires desktop SPS baking");
             injector.Set("componentObject", new Func<VFGameObject>(() => root));
             var globals = injector.GetService<GlobalsService>();
-            globals.allBuildersInRun = new List<VF.Feature.Base.FeatureBuilder>();
-            globals.allFeaturesInRun = new List<FeatureModel> {
-                new SpsOptions { autoModeAvailable = withSocket, legacyModeAvailable = available,
-                    legacyModeEnabledOnAvatarLoad = defaultOn, addDpsTipLight = available, tpsDepthAnimationCompatibility = available }
-            };
+            AddSpsOptions(new SpsOptions {
+                autoModeAvailable = withSocket,
+                legacyModeAvailable = available,
+                legacyModeEnabledOnAvatarLoad = defaultOn,
+                addDpsTipLight = available,
+                tpsDepthAnimationCompatibility = available
+            });
             globals.addOtherFeature = _ => { };
             var plug = GameObjects.Create("Plug", root).AddComponent<VRCFuryHapticPlug>();
             plug.autoRenderer = plug.autoLength = plug.autoRadius = plug.enableSps = false;
@@ -147,17 +146,14 @@ namespace VF.Tests {
             if (!BuildTargetUtils.IsDesktop()) Assert.Ignore("Requires desktop SPS baking");
             injector.Set("componentObject", new Func<VFGameObject>(() => root));
             var globals = injector.GetService<GlobalsService>();
-            globals.allBuildersInRun = new List<VF.Feature.Base.FeatureBuilder>();
-            globals.allFeaturesInRun = new List<FeatureModel> {
-                new SpsOptions {
-                    autoModeAvailable = false,
-                    legacyModeAvailable = legacyPlugs,
-                    legacySocketCompatibility = legacySockets,
-                    tpsDepthAnimationCompatibility = tpsAnimations,
-                    addDpsTipLight = dpsAnimations,
-                    legacyModeEnabledOnAvatarLoad = true
-                }
-            };
+            AddSpsOptions(new SpsOptions {
+                autoModeAvailable = false,
+                legacyModeAvailable = legacyPlugs,
+                legacySocketCompatibility = legacySockets,
+                tpsDepthAnimationCompatibility = tpsAnimations,
+                addDpsTipLight = dpsAnimations,
+                legacyModeEnabledOnAvatarLoad = true
+            });
             globals.addOtherFeature = _ => { };
             var plug = GameObjects.Create("Plug", root).AddComponent<VRCFuryHapticPlug>();
             plug.autoRenderer = plug.autoLength = plug.autoRadius = plug.enableSps = false;
@@ -235,7 +231,7 @@ namespace VF.Tests {
                     legacyModeAvailable = available, legacyModeEnabledOnAvatarLoad = defaultOn, legacyModeSaved = saved,
                     saveSockets = !saved
                 };
-                injector.GetService<GlobalsService>().allFeaturesInRun = new List<FeatureModel> { options };
+                injector.GetService<GlobalsService>().allBuildersInRun.Add(new VF.Feature.SpsOptionsBuilder { model = options, featureBaseObject = root });
                 var controllers = injector.GetService<ControllersService>();
                 controllers.ClearCache(applyBaseMask: false);
                 var service = injector.GetService<SpsOptionsService>();

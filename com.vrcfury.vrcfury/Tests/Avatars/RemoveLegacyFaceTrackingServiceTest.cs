@@ -37,7 +37,7 @@ namespace VF.Tests {
                 build.avatar.enableEyeLook = true;
                 build.avatar.customEyeLookSettings.eyelidType = VRCAvatarDescriptor.EyelidType.Blendshapes;
                 build.avatar.customEyeLookSettings.eyelidsSkinnedMesh = covered;
-                build.globals.allFeaturesInRun.Add(new FullController {
+                build.AddFullController(new FullController {
                     faceTrackingMeshes = { (ObjectReference<SkinnedMeshRenderer>)covered },
                     faceTrackingParameterBehaviors = {
                         new VRCAvatarDescriptor.FaceTrackingParameterBehavior {
@@ -73,7 +73,7 @@ namespace VF.Tests {
                     : VRC.SDKBase.VRC_AvatarDescriptor.LipSyncStyle.VisemeBlendShape;
                 build.avatar.VisemeBlendShapes = Enumerable.Repeat("Smile", FaceTrackingUtils.VisemeCount).ToArray();
                 build.avatar.MouthOpenBlendShapeName = "Smile";
-                build.globals.allFeaturesInRun.Add(new FullController {
+                build.AddFullController(new FullController {
                     faceTrackingMeshes = { (ObjectReference<SkinnedMeshRenderer>)covered },
                     faceTrackingParameterBehaviors = {
                         new VRCAvatarDescriptor.FaceTrackingParameterBehavior {
@@ -117,7 +117,7 @@ namespace VF.Tests {
                 var settings = FaceTrackingUtils.CreateBlendshapeSet("Covered");
                 SetMapping(settings, group == "visemes" ? 1 : (int)key, shape, visemes: group == "visemes");
                 // The prepass sees all components, including the one applied last.
-                build.globals.allFeaturesInRun.Add(new FullController {
+                build.AddFullController(new FullController {
                     faceTrackingMeshes = { (ObjectReference<SkinnedMeshRenderer>)covered },
                     faceTrackingBlendshapeSets = { settings }
                 });
@@ -157,7 +157,7 @@ namespace VF.Tests {
                 build.avatar.customEyeLookSettings.eyelidType = eyelidType;
                 build.avatar.customEyeLookSettings.eyelidsSkinnedMesh = legacy;
                 build.avatar.customEyeLookSettings.eyelidsBlendshapes = new[] { 0, -1, -1 };
-                build.globals.allFeaturesInRun.Add(new RemoveBlinking());
+                build.globals.allBuildersInRun.Add(new RemoveBlinkingBuilder { model = new RemoveBlinking() });
                 build.RemoveBuiltIns();
                 build.Full(imported.gameObject, importedKey);
                 build.Run();

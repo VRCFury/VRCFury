@@ -78,10 +78,7 @@ namespace VF.Tests {
             if (!BuildTargetUtils.IsDesktop()) Assert.Ignore("Requires desktop SPS baking");
             injector.Set("componentObject", new Func<VFGameObject>(() => root));
             var globals = injector.GetService<GlobalsService>();
-            globals.allBuildersInRun = new List<VF.Feature.Base.FeatureBuilder>();
-            globals.allFeaturesInRun = new List<FeatureModel> {
-                new SpsOptions { autoModeAvailable = false, legacyModeAvailable = false }
-            };
+            AddSpsOptions(new SpsOptions { autoModeAvailable = false, legacyModeAvailable = false });
             globals.addOtherFeature = _ => { };
             var socket = root.AddComponent<VRCFuryHapticSocket>();
             socket.addMenuItem = true;

@@ -60,9 +60,7 @@ namespace VF.Tests {
                 avatar.baseAnimationLayers = System.Array.Empty<VRCAvatarDescriptor.CustomAnimLayer>();
                 avatar.specialAnimationLayers = System.Array.Empty<VRCAvatarDescriptor.CustomAnimLayer>();
                 globals = new GlobalsService {
-                    avatarObject = root,
-                    allBuildersInRun = new List<FeatureBuilder>(),
-                    allFeaturesInRun = new List<FeatureModel>()
+                    avatarObject = root
                 };
                 Inject(controllers, "avatar", avatar);
                 Inject(controllers, "globals", globals);
@@ -132,7 +130,7 @@ namespace VF.Tests {
                         visemeDampenAmount = dampenAmount
                     }
                 };
-                Add(builder, builder.model);
+                Add(builder);
                 Inject(builder, "animatorLayerControlManager", new AnimatorLayerControlOffsetService());
                 globals.currentFeatureNum = globals.allBuildersInRun.Count;
                 builder.Apply();
@@ -148,13 +146,12 @@ namespace VF.Tests {
                         linkSkins = { new BlendShapeLink.LinkSkin { renderer = target } }
                     }
                 };
-                Add(builder, builder.model);
+                Add(builder);
                 Inject(builder, "avatarObject", (VFGameObject)root);
             }
 
             public VF.Utils.Controller.VFBehaviour ControlSet(string name) {
                 var layerSource = new LayerSourceService();
-                Inject(layerSource, "globals", globals);
                 var controller = new VFAvatarController(
                     VF.Utils.Controller.VFController.Create(),
                     VRCAvatarDescriptor.AnimLayerType.FX,
@@ -182,16 +179,15 @@ namespace VF.Tests {
 
             public bool MigrateVisemes(Visemes model) {
                 var builder = new VisemesBuilder { model = model, featureBaseObject = root };
-                Add(builder, model);
+                Add(builder);
                 Inject(builder, "avatarObject", (VFGameObject)root);
                 globals.currentFeatureNum = globals.allBuildersInRun.Count;
                 return (bool)typeof(VisemesBuilder).VFMethod("MigrateBlendshapeVisemesToFaceTracking").Invoke(builder, null);
             }
 
-            private void Add(FeatureBuilder builder, FeatureModel model) {
+            private void Add(FeatureBuilder builder) {
                 if (builder is FullControllerBuilder) Inject(builder, "uniqueParams", uniqueParams);
                 globals.allBuildersInRun.Add(builder);
-                globals.allFeaturesInRun.Add(model);
                 Inject(builder, "globals", globals);
                 Inject(builder, "avatar", avatar);
                 Inject(builder, "controllers", controllers);
@@ -212,13 +208,12 @@ namespace VF.Tests {
                 var service = new RemoveLegacyFaceTrackingService();
                 Inject(service, "globals", globals);
                 Inject(service, "avatar", avatar);
-                foreach (var model in globals.allFeaturesInRun.OfType<FullController>()) {
-                    var builder = new FullControllerBuilder { model = model, featureBaseObject = root };
-                    Inject(builder, "avatar", avatar);
-                    globals.allBuildersInRun.Add(builder);
-                }
                 service.Apply();
                 return service;
+            }
+
+            public void AddFullController(FullController model) {
+                Add(new FullControllerBuilder { model = model, featureBaseObject = root });
             }
 
             public void Dispose() {

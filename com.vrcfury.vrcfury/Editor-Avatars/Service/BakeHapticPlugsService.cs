@@ -6,7 +6,6 @@ using UnityEngine;
 using VF.Builder;
 using VF.Builder.Haptics;
 using VF.Component;
-using VF.Exceptions;
 using VF.Feature.Base;
 using VF.Injector;
 using VF.Inspector;
@@ -64,12 +63,12 @@ namespace VF.Service {
             var desktop = BuildTargetUtils.IsDesktop();
             var legacy = spsOptions.GetOptions().legacySocketCompatibility;
             foreach (var plug in avatarObject.GetComponentsInSelfAndChildren<VRCFuryHapticPlug>()) {
-                try {
+                BuildScope.Run($"SPS Plug on {plug.owner().GetDebugPath()}", () => {
                     PhysboneUtils.RemoveFromPhysbones(plug.owner());
                     var path = plug.owner().GetPath(avatarObject, true);
                     if (!desktop) {
                         report.Add($"* {path}: Plug bake skipped on this platform.");
-                        continue;
+                        return;
                     }
 
                     var baked = plugBaker.Bake(
@@ -90,14 +89,13 @@ namespace VF.Service {
                     baked.bakeRoot.active = plug.spsAnimatedEnabled > 0;
                     channels.Register(plug, new Lazy<VFBlendTreeDirect>(() => objectTrees.Get(bakeResults[plug].bakeRoot)));
 
-                    var postBakeClip = actionClipService.LoadStateAdv("sps_postbake", plug.postBakeActions, plug.owner());
-                    restingState.ApplyClipToRestingState(
-                        postBakeClip.onClip.EvaluateMotion(1).FlattenToClip(VFMotionFlattenMode.DefaultVisibleClips),
-                        owner: "Post-bake clip for plug on " + plug.owner().GetPath(avatarObject)
-                    );
-                } catch (Exception e) {
-                    throw new ExceptionWithCause($"Failed to build SPS Plug: {plug.owner().GetDebugPath()}", e);
-                }
+                    BuildScope.Run("Post-bake clip", () => {
+                        var postBakeClip = actionClipService.LoadStateAdv("sps_postbake", plug.postBakeActions, plug.owner());
+                        restingState.ApplyClipToRestingState(
+                            postBakeClip.onClip.EvaluateMotion(1).FlattenToClip(VFMotionFlattenMode.DefaultVisibleClips)
+                        );
+                    });
+                });
             }
             if (report.Count > 0) workLog.AddSection("SPS Plug Bake Report", report.Join('\n'));
         }
@@ -112,12 +110,11 @@ namespace VF.Service {
             var addDpsTipLight = options.legacySocketCompatibility && options.addDpsTipLight;
 
             foreach (var plug in plugs) {
-                try {
-                    if (!bakeResults.TryGetValue(plug, out var bakeInfo)) continue;
-                    ApplyPlug(plug, bakeInfo, addDpsTipLight, usedNames);
-                } catch (Exception e) {
-                    throw new ExceptionWithCause($"Failed to build SPS Plug: {plug.owner().GetPath(avatarObject)}", e);
-                }
+                if (!bakeResults.TryGetValue(plug, out var bakeInfo)) continue;
+                BuildScope.Run(
+                    $"SPS Plug on {plug.owner().GetDebugPath()}",
+                    () => ApplyPlug(plug, bakeInfo, addDpsTipLight, usedNames)
+                );
             }
         }
         
@@ -413,13 +410,9 @@ namespace VF.Service {
                     }
                 }
 
-                try {
+                BuildScope.Run($"Patching materials for SPS Plug on {rewrite.plugObject.GetDebugPath()}", () => {
                     foreach (var clip in clips) {
-                        try {
-                            RewriteClip(clip);
-                        } catch (Exception e) {
-                            throw new ExceptionWithCause($"Failed to patch clip: {clip.name}", e);
-                        }
+                        BuildScope.Run($"Clip {clip.name}", () => RewriteClip(clip));
                     }
 
                     var materials = rewrite.skin.sharedMaterials;
@@ -439,10 +432,7 @@ namespace VF.Service {
                             report.Add($"  Slot {slot} ({material.name}): Patched for SPS.");
                         }
                     }
-                } catch (Exception e) {
-                    throw new ExceptionWithCause(
-                        $"Failed to patch materials for SPS Plug: {rewrite.plugObject.GetDebugPath()}", e);
-                }
+                });
             }
             workLog.AddSection("SPS Plug Materials", report.Join('\n'));
         }

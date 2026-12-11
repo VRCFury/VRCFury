@@ -6,7 +6,6 @@ using System.Reflection;
 using UnityEditor;
 using UnityEngine;
 using VF.Component;
-using VF.Exceptions;
 using VF.Feature.Base;
 using VF.Hooks;
 using VF.Inspector;
@@ -93,7 +92,6 @@ namespace VF.Builder {
             StepTimings timings
         ) {
             timings.StartStep("Setting up build services");
-            var currentModelName = "";
             var currentServiceNumber = 0;
             var currentServiceGameObject = avatarObject;
 
@@ -102,7 +100,6 @@ namespace VF.Builder {
             var actions = new SortedSet<(FeatureBuilderAction action, int insertionOrder)>();
             var totalActionCount = 0;
             var totalServiceCount = 0;
-            var collectedModels = new List<FeatureModel>();
             var collectedBuilders = new List<FeatureBuilder>();
 
             var avatar = avatarObject.GetComponent<VRCAvatarDescriptor>();
@@ -115,7 +112,6 @@ namespace VF.Builder {
 
             var globals = injector.GetService<GlobalsService>();
             globals.addOtherFeature = (feature) => AddComponent(feature, currentServiceGameObject, currentServiceNumber);
-            globals.allFeaturesInRun = collectedModels;
             globals.allBuildersInRun = collectedBuilders;
             
             foreach (var service in injector.GetServices<object>()) {
@@ -123,17 +119,10 @@ namespace VF.Builder {
             }
 
             void AddComponent(FeatureModel component, VFGameObject configObject, int? serviceNumOverride = null) {
-                collectedModels.Add(component);
-
-                FeatureBuilder builder;
-                try {
-                    builder = FeatureFinder.GetBuilder(component, configObject, injector);
-                } catch (Exception e) {
-                    throw new ExceptionWithCause(
-                        $"Failed to load VRCFury component: {configObject.GetDebugPath()}",
-                        e
-                    );
-                }
+                var builder = BuildScope.Run(
+                    $"Loading VRCFury component on {configObject.GetDebugPath()}",
+                    () => FeatureFinder.GetBuilder(component, configObject, injector)
+                );
 
                 if (builder == null) return;
                 AddActionsFromObject(builder, configObject, serviceNumOverride);
@@ -258,18 +247,14 @@ namespace VF.Builder {
 
                 globals.currentMenuSortPosition = globals.currentFeatureNum = currentServiceNumber = action.serviceNum;
                 var objectName = action.configObject.GetDebugPath();
-                globals.currentFeatureName = currentModelName = $"{service.GetType().Name}.{action.GetName()} on {objectName}";
+                var actionName = $"{service.GetType().Name}.{action.GetName()} on {objectName}";
                 currentServiceGameObject = action.configObject;
 
-                var statusMessage = $"{service.GetType().Name}.{action.GetName()} on {objectName} ({currentServiceNumber})";
+                var statusMessage = $"{actionName} ({currentServiceNumber})";
                 UpdateProgress(1 - (actions.Count / (float)totalActionCount), statusMessage);
 
                 timings.StartStep(statusMessage);
-                try {
-                    action.Call();
-                } catch (Exception e) {
-                    throw new ExceptionWithCause($"Failed to build VRCFury component: {currentModelName}", VRCFExceptionUtils.GetGoodCause(e));
-                }
+                BuildScope.Run(actionName, action.Call);
                 timings.StartStep(scheduling);
             }
 

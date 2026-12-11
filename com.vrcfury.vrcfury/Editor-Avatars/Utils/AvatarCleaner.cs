@@ -129,9 +129,8 @@ namespace VF.Utils {
 
                 var menuService = ShouldRemoveParam != null ? injector.GetService<MenuService>() : null;
                 var m = menuService?.GetReadOnlyMenu();
-                if (m != null && perform) {
-                    m = menuService.GetMenu().GetRaw();
-                }
+                var menuManager = m != null && perform ? menuService.GetMenu() : null;
+                if (menuManager != null) m = menuManager.GetRaw();
                 if (m != null) {
                     var removeControls = new HashSet<VRCExpressionsMenu.Control>();
                     bool ShouldRemoveMenuItem(VRCExpressionsMenu.Control item) {
@@ -165,13 +164,15 @@ namespace VF.Utils {
                     }
 
                     m.ForEachMenu(dirtyAll: false, ForEachItem: (item, path) => {
-                        if (removeControls.Contains(item)) {
-                            removeItems.Add("Menu Item: " + path.Join('/'));
-                            return perform
-                                ? VRCExpressionsMenuExtensions.ForEachMenuItemResult.Delete
-                                : VRCExpressionsMenuExtensions.ForEachMenuItemResult.Skip;
-                        }
-                        return VRCExpressionsMenuExtensions.ForEachMenuItemResult.Continue;
+                        if (!removeControls.Contains(item)) return VRCExpressionsMenuExtensions.ForEachMenuItemResult.Continue;
+                        removeItems.Add("Menu Item: " + path.Join('/'));
+                        if (!perform) return VRCExpressionsMenuExtensions.ForEachMenuItemResult.Skip;
+
+                        var reason = item.type == VRCExpressionsMenu.Control.ControlType.SubMenu
+                            ? "all its controls were slated for cleanup"
+                            : $"its parameter {item.parameter.name} was slated for cleanup";
+                        menuManager.LogChange($"Removed {MenuManager.FormatPath(path)} because {reason}");
+                        return VRCExpressionsMenuExtensions.ForEachMenuItemResult.Delete;
                     });
                 }
             }

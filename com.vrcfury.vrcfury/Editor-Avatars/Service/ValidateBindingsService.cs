@@ -19,6 +19,10 @@ namespace VF.Service {
             return clip.GetAllBindings().Any(binding => IsValid(binding, bindingRoot));
         }
 
+        public bool HasValidBinding(VFLayer layer, Func<VFBinding, bool> isValid) {
+            return new AnimatorIterator.Clips().From(layer).Any(clip => clip.GetAllBindings().Any(isValid));
+        }
+
         public bool IsValid(VFBinding binding, VFGameObject bindingRoot) {
             var obj = binding.target;
             if (binding.type == null) return false;

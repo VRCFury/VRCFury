@@ -31,13 +31,15 @@ namespace VF.Tests {
             return menu.controls.Where(control => control.name == name).ElementAt(index).subMenu;
         }
 
-        private MenuManager Manager(VRCExpressionsMenu root) {
+        private MenuManager Manager(VRCExpressionsMenu root, Action<string> recordChange = null) {
             var controlsCreated = 0;
-            return new MenuManager(root, () => {
+            return new MenuManager(root, SortPosition, recordChange: recordChange);
+
+            int SortPosition() {
                 // Fail runaway expansion safely instead of overflowing Unity's editor stack.
                 if (++controlsCreated > 100) throw new Exception("Menu merge expanded a cycle");
                 return 0;
-            });
+            }
         }
 
         [TearDown]
@@ -79,6 +81,49 @@ namespace VF.Tests {
         }
 
         [Test]
+        public void MergeTreatsNullAndEmptyNamesAsBlank() {
+            var root = Menu();
+            var existing = Menu();
+            Link(root, "", existing);
+            var source = Menu();
+            var first = Menu();
+            var second = Menu();
+            Link(source, null, first);
+            Link(source, "", second);
+            first.controls.Add(new VRCExpressionsMenu.Control { name = "First" });
+            second.controls.Add(new VRCExpressionsMenu.Control { name = "Second" });
+            source.controls.Add(new VRCExpressionsMenu.Control { name = null });
+
+            Manager(root).MergeMenu(source);
+
+            Assert.That(root.controls.Select(control => control.name), Is.EqualTo(new[] { "", "", "" }));
+            Assert.That(root.controls[0].subMenu, Is.SameAs(existing));
+            Assert.That(existing.controls.Single().name, Is.EqualTo("First"));
+            Assert.That(root.controls[1].subMenu.controls.Single().name, Is.EqualTo("Second"));
+            Assert.That(source.controls[0].name, Is.Null);
+        }
+
+        [Test]
+        public void MergeReportsNewSubmenuLinksAndSkipsUnchangedSubmenus() {
+            var root = Menu();
+            var source = Menu();
+            Link(root, "Existing", Menu());
+            Link(source, "Existing", Menu());
+            var changes = new List<string>();
+            var manager = Manager(root, changes.Add);
+
+            manager.MergeMenu(source);
+            Assert.That(changes, Is.Empty);
+
+            Link(source, "New", Menu());
+            manager.MergeMenu(source);
+            Assert.That(changes.Single().Split('\n'), Is.EqualTo(new[] {
+                $"Merged menu {source.GetPathAndName()}",
+                "  - New"
+            }));
+        }
+
+        [Test]
         public void MergePreservesSelfLoopsSharedMenusAndControlMetadata() {
             var source = Menu();
             var shared = Menu();
@@ -89,15 +134,32 @@ namespace VF.Tests {
             Link(shared, "Back", source);
             source.controls[2].value = 0.75f;
             source.controls[2].parameter = new VRCExpressionsMenu.Control.Parameter { name = "MenuParam" };
+            source.controls[2].subParameters = new[] {
+                new VRCExpressionsMenu.Control.Parameter { name = "SubParam" },
+                null
+            };
 
-            Manager(root).MergeMenu(source);
+            var changes = new List<string>();
+            Manager(root, changes.Add).MergeMenu(Array.Empty<string>(), source, rewriteParameter: name => "VF_" + name);
+
+            Assert.That(changes.Single().Split('\n'), Is.EqualTo(new[] {
+                $"Merged menu {source.GetPathAndName()}",
+                "  - Self",
+                "  - First",
+                "  - First/Back",
+                "  - Alias"
+            }));
 
             Assert.That(Child(root, "Self"), Is.SameAs(root));
             Assert.That(Child(root, "First"), Is.SameAs(Child(root, "Alias")));
             Assert.That(Child(Child(root, "First"), "Back"), Is.SameAs(root));
             Assert.That(root.controls.Select(control => control.name), Is.EqualTo(new[] { "Self", "First", "Alias" }));
             Assert.That(root.controls[2].value, Is.EqualTo(0.75f));
-            Assert.That(root.controls[2].parameter.name, Is.EqualTo("MenuParam"));
+            Assert.That(root.controls[2].parameter.name, Is.EqualTo("VF_MenuParam"));
+            Assert.That(root.controls[2].subParameters[0].name, Is.EqualTo("VF_SubParam"));
+            Assert.That(root.controls[2].subParameters[1], Is.Null);
+            Assert.That(source.controls[2].parameter.name, Is.EqualTo("MenuParam"));
+            Assert.That(source.controls[2].subParameters[0].name, Is.EqualTo("SubParam"));
             Assert.That(root.controls[2].parameter, Is.Not.SameAs(source.controls[2].parameter));
             var visited = 0;
             root.ForEachMenu((menu, path) => visited++);
@@ -137,15 +199,15 @@ namespace VF.Tests {
             control.value = 0.75f;
             control.parameter = new VRCExpressionsMenu.Control.Parameter { name = "Enabled" };
 
-            var manager = Manager(root);
+            var changes = new List<string>();
+            var manager = Manager(root, changes.Add);
             Assert.That(manager.Move("Original", "Parent/Renamed"), Is.True);
             Assert.That(manager.Move("Original", "Parent/Missing"), Is.False);
             Assert.That(manager.Move("Parent/Renamed", "Parent/Renamed"), Is.True);
             Assert.That(
-                Child(root, "Parent").GetWorkLog().Where(entry => entry.StartsWith("Moved ")),
+                changes.Where(entry => entry.StartsWith("Moved ")),
                 Is.EqualTo(new[] { "Moved Original to Parent/Renamed" })
             );
-            Assert.That(root.GetWorkLog(), Has.None.StartsWith("Moved "));
 
             Assert.That(Child(Child(root, "Parent"), "Renamed"), Is.SameAs(source));
             Assert.That(Child(root, "Alias"), Is.SameAs(source));
@@ -172,7 +234,15 @@ namespace VF.Tests {
             sourceChild.controls.Add(new VRCExpressionsMenu.Control { name = "Imported" });
             destinationChild.controls.Add(new VRCExpressionsMenu.Control { name = "Existing" });
 
-            Assert.That(Manager(root).Move("Source", "Destination"), Is.True);
+            var changes = new List<string>();
+            Assert.That(Manager(root, changes.Add).Move("Source", "Destination"), Is.True);
+            Assert.That(changes.Single().Split('\n'), Is.EqualTo(new[] {
+                "Moved Source to Destination",
+                "  - Destination",
+                "  - Destination/Folder",
+                "  - Destination/Folder/Back",
+                "  - Destination/Folder/Imported"
+            }));
 
             Assert.That(root.controls.Select(control => control.name), Is.EqualTo(new[] { "Destination" }));
             Assert.That(Child(root, "Destination"), Is.SameAs(destination));
@@ -360,7 +430,8 @@ namespace VF.Tests {
             var second = Menu();
             Link(root, "Folder", first);
             Link(root, "Folder", second);
-            var manager = Manager(root);
+            var changes = new List<string>();
+            var manager = Manager(root, changes.Add);
 
             Assert.That(manager.GetSubmenu("Folder.dup.1"), Is.SameAs(second));
             var nested = manager.GetSubmenu(@"Group\/One/Nested");
@@ -373,11 +444,11 @@ namespace VF.Tests {
             Assert.That(first.controls, Is.Empty);
             Assert.That(nested.controls.Single(), Is.SameAs(button));
             Assert.That(button.name, Is.EqualTo("Renamed"));
-            Assert.That(manager.SetIcon(@"Group\/One/Nested/Renamed", Texture2D.whiteTexture), Is.True);
+            Assert.That(manager.TrySetIcon(@"Group\/One/Nested/Renamed", Texture2D.whiteTexture), Is.True);
             Assert.That(button.icon, Is.SameAs(Texture2D.whiteTexture));
-            Assert.That(manager.SetIcon(@"Group\/One/Nested/Renamed", Texture2D.whiteTexture), Is.False);
-            Assert.That(nested.GetWorkLog().Count(entry => entry.StartsWith("Changed icon of ")), Is.EqualTo(1));
-            Assert.That(root.GetWorkLog(), Has.None.StartsWith("Changed icon of "));
+            Assert.That(manager.TrySetIcon(@"Group\/One/Nested/Renamed", Texture2D.whiteTexture), Is.True);
+            Assert.That(manager.TrySetIcon(@"Group\/One/Nested/Missing", Texture2D.whiteTexture), Is.False);
+            Assert.That(changes.Count(entry => entry.StartsWith(@"Changed icon of Group\/One/Nested/Renamed")), Is.EqualTo(1));
             Assert.That(manager.Reorder(@"Group\/One/Nested/Renamed", 0), Is.True);
         }
 

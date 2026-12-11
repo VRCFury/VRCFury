@@ -5,8 +5,6 @@ using NUnit.Framework;
 using UnityEngine;
 using VF.Builder;
 using VF.Feature;
-using VF.Feature.Base;
-using VF.Model.Feature;
 using VF.Service;
 using VF.Utils;
 using VRC.SDK3.Avatars.Components;
@@ -267,9 +265,6 @@ namespace VF.Tests {
 
         private static void Optimize(VRCAvatarDescriptor avatar) {
             var injector = VRCFuryInjectorBuilder.GetInjector(avatar);
-            var globals = injector.GetService<GlobalsService>();
-            globals.allFeaturesInRun = new List<FeatureModel>();
-            globals.allBuildersInRun = new List<FeatureBuilder>();
             injector.GetService<ControllersService>().LoadAllControllers();
             injector.CreateAndFillObject<BlendshapeOptimizerBuilder>().Apply();
         }

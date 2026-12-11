@@ -165,6 +165,7 @@ namespace VF.Feature {
                 handGestureDisablingService.AddInhibitor(fx.GetOrCreateFloat(rewritten, inhibitHandControlsDefault));
             }
 
+            var loggedMenuRenames = new HashSet<(VRCExpressionsMenu menu, string parameter)>();
             foreach (var m in model.menus) {
                 var menu = m.menu.Get();
                 if (menu == null) {
@@ -174,10 +175,20 @@ namespace VF.Feature {
 
                 CheckMenuParams(menu);
 
-                var copy = menu.Clone();
-                copy.RewriteParameters(RewriteParamName);
                 var prefix = MenuManager.SplitPath(m.prefix);
-                avatarMenu.MergeMenu(prefix, copy);
+                var destination = avatarMenu;
+                var asset = menu.GetPathAndName();
+                destination.MergeMenu(
+                    prefix,
+                    menu,
+                    rewriteParameter: from => {
+                        var to = RewriteParamName(from);
+                        if (from != to && loggedMenuRenames.Add((menu, from))) {
+                            destination.LogChange($"Rewrote parameter {from} to {to} on controls imported from {asset}");
+                        }
+                        return to;
+                    }
+                );
             }
 
             foreach (var component in GetBaseObject(model, featureBaseObject).GetComponentsInSelfAndChildren<MonoBehaviour>()) {
@@ -486,7 +497,7 @@ namespace VF.Feature {
                         throw new VRCFBuilderException(
                             $"Your avatar contains multiple locomotion implementations ({VRCFEnumUtils.GetName(type)}).\n\n" +
                             "You can only use one of these:\n" +
-                            $"{globals.currentFeatureName}\n" +
+                            $"{BuildScope.CurrentDescription}\n" +
                             layerSourceService.GetSource(layer)
                         );
                     }

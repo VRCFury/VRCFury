@@ -11,7 +11,6 @@ using VF.Feature.Base;
 using VF.Injector;
 using VF.Inspector;
 using VF.Menu;
-using VF.Model.Feature;
 using VF.Utils;
 using VF.Utils.Controller;
 
@@ -41,9 +40,7 @@ namespace VF.Service {
                 return;
             }
 
-            var applyToUnmanaged = globals.allFeaturesInRun
-                .OfType<DirectTreeOptimizer>()
-                .Any();
+            var applyToUnmanaged = globals.allBuildersInRun.Any(builder => builder is LayerToTreeBuilder);
 
             var applyToLayers = applyToUnmanaged ? fx.GetLayers() : fx.GetManagedLayers();
 

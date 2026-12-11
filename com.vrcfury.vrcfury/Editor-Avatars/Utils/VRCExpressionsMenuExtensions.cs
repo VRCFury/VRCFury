@@ -56,20 +56,5 @@ namespace VF.Utils {
             Skip
         }
 
-        public static void RewriteParameters(this VRCExpressionsMenu root, Func<string,string> each) {
-            root.ForEachMenu(ForEachItem: (item,path) => {
-                if (item.parameter != null && item.parameter.name != null) {
-                    item.parameter.name = each(item.parameter.name);
-                }
-                if (item.subParameters != null) {
-                    foreach (var p in item.subParameters) {
-                        if (p != null && p.name != null) {
-                            p.name = each(p.name);
-                        }
-                    }
-                }
-                return ForEachMenuItemResult.Continue;
-            });
-        }
     }
 }

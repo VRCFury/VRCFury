@@ -1,13 +1,12 @@
 using System.Collections.Generic;
 using JetBrains.Annotations;
 using VF.Injector;
+using VF.Utils;
 using VF.Utils.Controller;
 
 namespace VF.Service {
     [VFService]
     internal class LayerSourceService {
-        [VFAutowired] private readonly GlobalsService globals;
-        
         public const string AvatarDescriptorSource = "VRC Avatar Descriptor";
         public const string VrcDefaultSource = "VRC Default";
 
@@ -19,7 +18,7 @@ namespace VF.Service {
         }
         
         public void SetSourceToCurrent(VFLayer sm) {
-            SetSource(sm, globals.currentFeatureName);
+            SetSource(sm, BuildScope.CurrentDescription);
         }
 
         public void CopySource(VFLayer from, VFLayer to) {

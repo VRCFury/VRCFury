@@ -136,8 +136,9 @@ namespace VF.Feature {
             // Native visemes blend their weights; instant mode needs the animator's discrete selection.
             if (model.instant) return true;
 
-            var blendshapeLinks = globals.allFeaturesInRun
-                .OfType<BlendShapeLink>()
+            var blendshapeLinks = globals.allBuildersInRun
+                .OfType<BlendShapeLinkBuilder>()
+                .Select(builder => builder.model)
                 .ToArray();
             var migrated = new List<(int viseme, SkinnedMeshRenderer skin, BlendShapeAction action)>();
             var states = Reflection.StateFields.Select(field => (State)field.GetValue(model)).ToArray();

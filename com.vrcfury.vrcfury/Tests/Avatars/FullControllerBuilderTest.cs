@@ -269,7 +269,6 @@ namespace VF.Tests {
     using System;
     using System.Collections.Generic;
     using System.Linq;
-    using System.Reflection;
     using NUnit.Framework;
     using UnityEngine;
     using VF.Exceptions;
@@ -303,7 +302,6 @@ namespace VF.Tests {
 
             public Build(VRCAvatarDescriptor.AnimLayerType type = VRCAvatarDescriptor.AnimLayerType.Base,
                 string originalOwner = LayerSourceService.AvatarDescriptorSource) {
-                typeof(LayerSourceService).VFField("globals").SetValue(sources, globals);
                 controller = new VFAvatarController(VFController.Create(), type, () => 0, null, sources);
                 foreach (var name in new[] { "AvatarA", "AvatarB" }) {
                     var layer = controller.NewLayer(name);
@@ -313,7 +311,6 @@ namespace VF.Tests {
             }
 
             public void Merge(string name, bool overwrite) {
-                globals.currentFeatureName = name;
                 var builder = new FullControllerBuilder {
                     model = new FullController { overwriteLocomotion = overwrite }
                 };
@@ -323,7 +320,10 @@ namespace VF.Tests {
                 var from = VFController.Create();
                 from.NewLayer(name + "A").NewState(name + "A");
                 from.NewLayer(name + "B").NewState(name + "B");
-                typeof(FullControllerBuilder).VFMethod("Merge").Invoke(builder, new object[] { from, controller });
+                BuildScope.Run(
+                    name,
+                    () => typeof(FullControllerBuilder).VFMethod("Merge").Invoke(builder, new object[] { from, controller })
+                );
             }
 
             public string[] States => controller.layers.Select(layer => layer.allStates.Single().name).ToArray();
@@ -378,7 +378,8 @@ namespace VF.Tests {
             [ValueSource(nameof(LocomotionTypes))] VRCAvatarDescriptor.AnimLayerType type) {
             var build = new Build(type);
             build.Merge("First", true);
-            var exception = Assert.Throws<TargetInvocationException>(() => build.Merge("Second", true));
+            var exception = Assert.Catch<ExceptionWithCause>(() => build.Merge("Second", true));
+            Assert.That(exception.Message, Does.Contain("VRCFury build failed in Second"));
             Assert.That(exception.InnerException, Is.InstanceOf<VRCFBuilderException>());
             Assert.That(exception.InnerException.Message, Does.Contain("multiple locomotion implementations"));
         }

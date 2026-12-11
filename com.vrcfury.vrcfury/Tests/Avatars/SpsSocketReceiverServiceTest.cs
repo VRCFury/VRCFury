@@ -32,9 +32,7 @@ namespace VF.Tests {
         [TestCase(false, true)]
         [TestCase(false, false)]
         public void LegacyAvailabilityControlsSocketRangeAndReceiverTags(bool available, bool defaultOn) {
-            injector.GetService<GlobalsService>().allFeaturesInRun = new List<FeatureModel> {
-                new SpsOptions { legacyModeAvailable = available, legacyModeEnabledOnAvatarLoad = defaultOn }
-            };
+            AddSpsOptions(new SpsOptions { legacyModeAvailable = available, legacyModeEnabledOnAvatarLoad = defaultOn });
             root.transform.localScale = Vector3.one * 2;
             var factory = Socket();
             foreach (var party in new[] { Party.Self, Party.Others, Party.Merged }) {

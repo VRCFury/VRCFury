@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
 using VF.Builder;
+using VF.Feature;
 using VF.Feature.Base;
 using VF.Injector;
 using VF.Model.Feature;
@@ -146,10 +147,10 @@ namespace VF.Service {
         [FeatureBuilderAction(FeatureOrder.DetermineWriteDefaultsStrategy)]
         public void DetermineWriteDefaultsStrategy() {
             var analysis = DetectExistingWriteDefaults(avatar);
-            var fixSetting = globals.allFeaturesInRun.OfType<FixWriteDefaults>().FirstOrDefault();
+            var fixSetting = globals.allBuildersInRun.OfType<FixWriteDefaultsBuilder>().FirstOrDefault()?.model;
             var mode = FixWriteDefaults.FixWriteDefaultsMode.Disabled;
 
-            if (globals.allFeaturesInRun.OfType<MmdCompatibility>().Any()) {
+            if (globals.allBuildersInRun.Any(builder => builder is MmdCompatibilityBuilder)) {
                 mode = FixWriteDefaults.FixWriteDefaultsMode.ForceOn;
             } else if (fixSetting != null) {
                 mode = fixSetting.mode;

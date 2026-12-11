@@ -6,7 +6,6 @@ using UnityEditor;
 using UnityEngine;
 using VF.Builder;
 using VF.Component;
-using VF.Exceptions;
 using VF.Feature.Base;
 using VF.Injector;
 using VF.Model;
@@ -30,16 +29,11 @@ namespace VF.Service {
         [VFAutowired] private readonly AvatarBindingStateService bindingstateService;
         [VFAutowired] private readonly AllClipsService allClipsService;
         [VFAutowired] private readonly WorkLogService workLog;
-        private readonly List<PendingClip> pendingClips = new List<PendingClip>();
+        private readonly List<(VFClip clip, BuildScope.Snapshot scope)> pendingClips = new();
 
-        public class PendingClip {
-            public VFClip clip;
-            public string owner;
-        }
-
-        public void ApplyClipToRestingState(VFClip clip, string owner = null) {
+        public void ApplyClipToRestingState(VFClip clip) {
             var copy = clip?.Clone() as VFClip;
-            pendingClips.Add(new PendingClip { clip = copy, owner = owner ?? globals.currentFeatureName });
+            pendingClips.Add((copy, BuildScope.Capture()));
             allClipsService.AddAdditionalManagedClip(copy);
         }
 
@@ -47,12 +41,15 @@ namespace VF.Service {
             if (pendingClips.Count == 0) return;
 
             var report = new List<string>();
-            foreach (var pending in pendingClips) {
-                bindingstateService.ApplyClip(pending.clip, pending.owner);
-                foreach (var (binding, value) in pending.clip.GetLastValues()) {
-                    report.Add($"{binding.PrettyString()} = {value}\n  via {pending.owner}");
-                    StoreBinding(binding, value, pending.owner);
-                }
+            foreach (var (clip, scope) in pendingClips) {
+                BuildScope.Run(scope, () => {
+                    var owner = BuildScope.CurrentDescription;
+                    bindingstateService.ApplyClip(clip, owner);
+                    foreach (var (binding, value) in clip.GetLastValues()) {
+                        report.Add($"{binding.PrettyString()} = {value}\n  via {owner}");
+                        StoreBinding(binding, value, owner);
+                    }
+                });
             }
             pendingClips.Clear();
             stored.Clear();
@@ -72,15 +69,14 @@ namespace VF.Service {
             }
             foreach (var component in avatarObject.GetComponentsInSelfAndChildren<VRCFuryComponent>()) {
                 var path = component.owner().GetPath(avatarObject, true);
-                var owner = $"{component.GetType().Name} on {path}";
-                try {
+                BuildScope.Run($"{component.GetType().Name} on {path}", () => {
                     UnitySerializationUtils.Iterate(component, visit => {
                         if (ShouldSkip(visit.field)) {
                             return UnitySerializationUtils.IterateResult.Skip;
                         }
                         if (visit.value is State action) {
                             var built = actionClipService.BuildOff(action);
-                            ApplyClipToRestingState(built, owner: owner);
+                            ApplyClipToRestingState(built);
                         }
                         if (visit.value is FullController fc) {
                             if (!string.IsNullOrWhiteSpace(fc.toggleParam)) {
@@ -91,14 +87,12 @@ namespace VF.Service {
                                         new ObjectToggleAction { obj = rootObj, mode = ObjectToggleAction.Mode.TurnOn }
                                     }
                                 });
-                                ApplyClipToRestingState(built, owner: owner);
+                                ApplyClipToRestingState(built);
                             }
                         }
                         return UnitySerializationUtils.IterateResult.Continue;
                     });
-                } catch(Exception e) {
-                    throw new ExceptionWithCause($"Failed to handle {owner}", e);
-                }
+                });
             }
         }
 

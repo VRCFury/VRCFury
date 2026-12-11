@@ -32,8 +32,7 @@ namespace VF.Tests {
         private BakeHapticSocketsService PrepareSocketMenuBuild() {
             injector.Set("componentObject", new Func<VFGameObject>(() => root));
             var globals = injector.GetService<GlobalsService>();
-            globals.allBuildersInRun = new List<VF.Feature.Base.FeatureBuilder>();
-            globals.allFeaturesInRun = new List<FeatureModel> { new SpsOptions { autoModeAvailable = false } };
+            AddSpsOptions(new SpsOptions { autoModeAvailable = false });
             globals.addOtherFeature = _ => { };
             return injector.GetService<BakeHapticSocketsService>();
         }
@@ -63,8 +62,9 @@ namespace VF.Tests {
             GameObjects.Create("First", root).AddComponent<VRCFuryHapticSocket>().menuGlobalParameter = "SharedSocket";
             GameObjects.Create("Second", root).AddComponent<VRCFuryHapticSocket>().menuGlobalParameter = "SharedSocket";
 
-            var error = Assert.Throws<ExceptionWithCause>(() => builder.Apply());
+            var error = Assert.Catch<ExceptionWithCause>(() => BuildScope.Run("Bake sockets", builder.Apply));
             Assert.That(error.InnerException, Is.TypeOf<VRCFBuilderException>());
+            Assert.That(error.Message, Does.Contain("Bake sockets → SPS Socket on").And.Contain("Second"));
             Assert.That(error.Message, Does.Contain("Multiple SPS sockets").And.Contain("SharedSocket"));
         }
 
@@ -83,8 +83,7 @@ namespace VF.Tests {
             socket.guidedPathStops.Add(new VRCFuryHapticSocket.GuidedPathStop { transform = outsideHead });
             injector.Set("componentObject", new Func<VFGameObject>(() => root));
             var globals = injector.GetService<GlobalsService>();
-            globals.allBuildersInRun = new List<VF.Feature.Base.FeatureBuilder>();
-            globals.allFeaturesInRun = new List<FeatureModel> { new SpsOptions { autoModeAvailable = false } };
+            AddSpsOptions(new SpsOptions { autoModeAvailable = false });
             var added = new List<FeatureModel>();
             globals.addOtherFeature = added.Add;
             injector.GetService<BakeHapticSocketsService>().Apply();
@@ -165,8 +164,7 @@ namespace VF.Tests {
             }
             injector.Set("componentObject", new Func<VFGameObject>(() => root));
             var globals = injector.GetService<GlobalsService>();
-            globals.allBuildersInRun = new List<VF.Feature.Base.FeatureBuilder>();
-            globals.allFeaturesInRun = new List<FeatureModel> { new SpsOptions { autoModeAvailable = true, legacyModeAvailable = false } };
+            AddSpsOptions(new SpsOptions { autoModeAvailable = true, legacyModeAvailable = false });
             globals.addOtherFeature = _ => { };
             injector.GetService<BakeHapticSocketsService>().Apply();
             Assert.That(SocketMenuParameter("Excluded"), Is.Not.Null, "Disabling auto must preserve the manual menu toggle");
@@ -198,8 +196,7 @@ namespace VF.Tests {
             }
             injector.Set("componentObject", new Func<VFGameObject>(() => root));
             var globals = injector.GetService<GlobalsService>();
-            globals.allBuildersInRun = new List<VF.Feature.Base.FeatureBuilder>();
-            globals.allFeaturesInRun = new List<FeatureModel> { new SpsOptions { autoModeAvailable = true, legacyModeAvailable = false } };
+            AddSpsOptions(new SpsOptions { autoModeAvailable = true, legacyModeAvailable = false });
             globals.addOtherFeature = _ => { };
             VFAParam plugOn = null;
             if (sharedBone) {
@@ -345,10 +342,7 @@ namespace VF.Tests {
             if (!BuildTargetUtils.IsDesktop()) Assert.Ignore("Requires desktop SPS baking");
             injector.Set("componentObject", new Func<VFGameObject>(() => root));
             var globals = injector.GetService<GlobalsService>();
-            globals.allBuildersInRun = new List<VF.Feature.Base.FeatureBuilder>();
-            globals.allFeaturesInRun = new List<FeatureModel> {
-                new SpsOptions { autoModeAvailable = false, legacyModeAvailable = false }
-            };
+            AddSpsOptions(new SpsOptions { autoModeAvailable = false, legacyModeAvailable = false });
             globals.addOtherFeature = _ => { };
             var hapticsEnabled = VF.Menu.HapticsToggleMenuItem.Get();
             if (!hapticsEnabled) Assert.Ignore("Haptics must be enabled for OGB receiver integration tests");
@@ -396,10 +390,7 @@ namespace VF.Tests {
             injector.Set("autoChannelGenerator", new TouchBoneChannels(bone == HumanBodyBones.LastBone ? null : bone, root));
             injector.Set("componentObject", new Func<VFGameObject>(() => root));
             var globals = injector.GetService<GlobalsService>();
-            globals.allBuildersInRun = new List<VF.Feature.Base.FeatureBuilder>();
-            globals.allFeaturesInRun = new List<FeatureModel> {
-                new SpsOptions { autoModeAvailable = false, legacyModeAvailable = false }
-            };
+            AddSpsOptions(new SpsOptions { autoModeAvailable = false, legacyModeAvailable = false });
             globals.addOtherFeature = _ => { };
             var socket = root.AddComponent<VRCFuryHapticSocket>();
             socket.name = "Rubbing Job";
@@ -491,8 +482,7 @@ namespace VF.Tests {
             }
             injector.Set("componentObject", new Func<VFGameObject>(() => root));
             var globals = injector.GetService<GlobalsService>();
-            globals.allBuildersInRun = new List<VF.Feature.Base.FeatureBuilder>();
-            globals.allFeaturesInRun = new List<FeatureModel> { new SpsOptions { legacyModeAvailable = false } };
+            AddSpsOptions(new SpsOptions { legacyModeAvailable = false });
             globals.addOtherFeature = _ => { };
             injector.GetService<BakeHapticSocketsService>().Apply();
             injector.GetService<ChangeSpsChannelsService>().Apply();
@@ -520,8 +510,7 @@ namespace VF.Tests {
             });
             var globals = injector.GetService<GlobalsService>();
             injector.Set("componentObject", new Func<VFGameObject>(() => root));
-            globals.allBuildersInRun = new List<VF.Feature.Base.FeatureBuilder>();
-            globals.allFeaturesInRun = new List<FeatureModel> { new SpsOptions { autoModeAvailable = false, legacyModeAvailable = false } };
+            AddSpsOptions(new SpsOptions { autoModeAvailable = false, legacyModeAvailable = false });
             globals.addOtherFeature = _ => { };
             injector.GetService<ParameterInjectService>().Register(new ParameterInjectService.Request {
                 sourceObject = root, sourceParam = VF.Inspector.VRCFuryHapticPlugEditor.SpsDepthMeters,
@@ -563,10 +552,7 @@ namespace VF.Tests {
             root.transform.localScale = Vector3.one * 2;
             injector.Set("componentObject", new Func<VFGameObject>(() => root));
             var globals = injector.GetService<GlobalsService>();
-            globals.allBuildersInRun = new List<VF.Feature.Base.FeatureBuilder>();
-            globals.allFeaturesInRun = new List<FeatureModel> {
-                new SpsOptions { autoModeAvailable = false, legacyModeAvailable = true }
-            };
+            AddSpsOptions(new SpsOptions { autoModeAvailable = false, legacyModeAvailable = true });
             globals.addOtherFeature = _ => { };
             var socket = root.AddComponent<VRCFuryHapticSocket>();
             socket.name = "Test";
@@ -668,10 +654,7 @@ namespace VF.Tests {
             optimizeTrees = optimize;
             injector.Set("componentObject", new Func<VFGameObject>(() => root));
             var globals = injector.GetService<GlobalsService>();
-            globals.allBuildersInRun = new List<VF.Feature.Base.FeatureBuilder>();
-            globals.allFeaturesInRun = new List<FeatureModel> {
-                new SpsOptions { autoModeAvailable = false, legacyModeAvailable = false }
-            };
+            AddSpsOptions(new SpsOptions { autoModeAvailable = false, legacyModeAvailable = false });
             globals.addOtherFeature = _ => { };
             var parent = GameObjects.Create("Socket parent", root);
             if (nonUniform) parent.localScale = new Vector3(1.2f, 0.7f, 1.8f);
@@ -851,9 +834,10 @@ namespace VF.Tests {
             injector = VRCFuryInjectorBuilder.GetInjector(avatar);
             injector.Set("componentObject", new Func<VFGameObject>(() => root));
             var globals = injector.GetService<GlobalsService>();
-            globals.allFeaturesInRun = new List<VF.Model.Feature.FeatureModel> {
-                new VF.Model.Feature.SpsOptions { legacyModeAvailable = false, autoModeAvailable = false }
-            };
+            globals.allBuildersInRun.Add(new VF.Feature.SpsOptionsBuilder {
+                featureBaseObject = root,
+                model = new VF.Model.Feature.SpsOptions { legacyModeAvailable = false, autoModeAvailable = false }
+            });
             globals.addOtherFeature = _ => { };
             var controllers = injector.GetService<ControllersService>();
             controllers.ClearCache(applyBaseMask: false);
@@ -990,7 +974,7 @@ namespace VF.Tests {
             var options = new SpsOptions {
                 autoModeAvailable = false, legacyModeAvailable = legacyPlugs, addDpsTipLight = tipLight
             };
-            globals.allFeaturesInRun.Add(options);
+            globals.allBuildersInRun.Add(new VF.Feature.SpsOptionsBuilder { model = options, featureBaseObject = root });
             foreach (var name in new[] { "SocketA", "SocketB" }) {
                 var socket = GameObjects.Create(name, root).AddComponent<VRCFuryHapticSocket>();
                 socket.name = name;

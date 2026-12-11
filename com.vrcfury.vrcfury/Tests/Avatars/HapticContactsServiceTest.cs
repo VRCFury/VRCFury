@@ -100,10 +100,10 @@ namespace VF.Tests {
                 touch.name = "Touch";
                 injector.Set("componentObject", new Func<VFGameObject>(() => root));
                 var globals = injector.GetService<GlobalsService>();
-                globals.allBuildersInRun = new List<VF.Feature.Base.FeatureBuilder>();
-                globals.allFeaturesInRun = new List<FeatureModel> {
-                    new SpsOptions { autoModeAvailable = false, legacyModeAvailable = false }
-                };
+                globals.allBuildersInRun.Add(new VF.Feature.SpsOptionsBuilder {
+                    featureBaseObject = root,
+                    model = new SpsOptions { autoModeAvailable = false, legacyModeAvailable = false }
+                });
                 globals.addOtherFeature = _ => { };
                 injector.GetService<BakeHapticSocketsService>().Apply();
                 injector.GetService<BakeHapticPlugsService>().ApplyEarlyBake();

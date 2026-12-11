@@ -2,13 +2,12 @@ using System.Linq;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using VF.Feature;
 using VF.Feature.Base;
 using VF.Injector;
-using VF.Model.Feature;
 using VF.Utils;
 using VRC.SDK3.Avatars.Components;
 #if VRCSDK_HAS_FACE_TRACKING
-using VF.Feature;
 using VRC.SDKBase;
 #endif
 
@@ -47,7 +46,7 @@ namespace VF.Service {
 
         [FeatureBuilderAction(FeatureOrder.RemoveLegacyFaceTracking)]
         public void Apply() {
-            if (globals.allFeaturesInRun.OfType<RemoveBlinking>().Any())
+            if (globals.allBuildersInRun.Any(builder => builder is RemoveBlinkingBuilder))
                 avatar.customEyeLookSettings.eyelidType = VRCAvatarDescriptor.EyelidType.None;
 #if VRCSDK_HAS_FACE_TRACKING
             var eyes = avatar.customEyeLookSettings;

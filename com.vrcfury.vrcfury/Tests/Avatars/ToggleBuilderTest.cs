@@ -271,9 +271,6 @@ namespace VF.Tests {
                 };
                 var injector = VRCFuryInjectorBuilder.GetInjector(avatar);
                 injector.Set("componentObject", new Func<VFGameObject>(() => root));
-                var globals = injector.GetService<GlobalsService>();
-                globals.allFeaturesInRun = new List<VF.Model.Feature.FeatureModel>();
-                globals.allBuildersInRun = new List<VF.Feature.Base.FeatureBuilder>();
                 var controllers = injector.GetService<ControllersService>();
                 controllers.ClearCache(applyBaseMask: false);
                 var fx = controllers.GetFx();

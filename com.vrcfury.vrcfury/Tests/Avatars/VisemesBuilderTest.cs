@@ -44,7 +44,6 @@ namespace VF.Tests {
                 var injector = VRCFuryInjectorBuilder.GetInjector(avatar);
                 injector.Set("componentObject", new Func<VFGameObject>(() => root));
                 var globals = injector.GetService<GlobalsService>();
-                globals.allFeaturesInRun = new List<FeatureModel> { model };
                 var controllers = injector.GetService<ControllersService>();
                 controllers.ClearCache(applyBaseMask: false);
                 var fx = controllers.GetFx();
@@ -56,6 +55,7 @@ namespace VF.Tests {
                 var builder = injector.CreateAndFillObject<VisemesBuilder>();
                 builder.model = model;
                 builder.featureBaseObject = root;
+                globals.allBuildersInRun.Add(builder);
                 builder.Apply();
 
                 var trees = new AnimatorIterator.Trees().From(fx);

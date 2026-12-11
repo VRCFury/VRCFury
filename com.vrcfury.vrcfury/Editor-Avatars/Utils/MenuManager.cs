@@ -11,14 +11,31 @@ namespace VF.Utils {
     internal class MenuManager {
         private readonly VRCExpressionsMenu rootMenu;
         private readonly Func<int> currentMenuSortPosition;
+        private readonly Action<string> recordChange;
         private readonly Dictionary<VRCExpressionsMenu.Control, int> sortPositions
             = new Dictionary<VRCExpressionsMenu.Control, int>();
         private int overrideMenuSortPosition = -1;
         private readonly Dictionary<string, string> normalizedNames = new();
 
-        public MenuManager(VRCExpressionsMenu menu, Func<int> currentMenuSortPosition) {
+        public MenuManager(
+            VRCExpressionsMenu menu,
+            Func<int> currentMenuSortPosition,
+            Action<string> recordChange = null
+        ) {
             rootMenu = menu;
             this.currentMenuSortPosition = currentMenuSortPosition;
+            this.recordChange = recordChange;
+        }
+
+        public void LogChange(string message, IReadOnlyList<string> details = null) {
+            if (recordChange == null) return;
+            var source = BuildScope.CurrentDescription;
+            if (!string.IsNullOrEmpty(source)) message += $" ({source})";
+            message = SingleLine(message);
+            if (details?.Count > 0) message += "\n  - " + string.Join("\n  - ", details.Select(SingleLine));
+            recordChange(message);
+
+            static string SingleLine(string text) => text.Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ');
         }
 
         public void OverrideSortPosition(int serviceId, Action with) {
@@ -49,18 +66,33 @@ namespace VF.Utils {
                 .ToArray();
         }
 
-        private VRCExpressionsMenu.Control NewMenuItem(string path) {
+        public static string FormatPath(IEnumerable<string> path) => string.Join("/", path.Select(EscapeName));
+
+        private static string EscapeName(string name) => name?.Replace("/", "\\/");
+
+        private VRCExpressionsMenu.Control NewMenuItem(
+            string path,
+            VRCExpressionsMenu.Control.ControlType type,
+            Texture2D icon
+        ) {
             var split = SplitPath(path);
             if (split.Count == 0) split = new[] { "" };
             var control = NewControl();
             control.name = split[split.Count-1];
-            var submenu = GetSubmenu(Slice(split, split.Count-1));
+            control.type = type;
+            control.icon = icon;
+            var submenu = GetSubmenu(Slice(split, split.Count - 1));
             submenu.controls.Add(control);
+            var iconDetail = icon != null ? $" with icon {icon.GetPathAndName()}" : "";
+            LogChange($"Added {type} {path}{iconDetail}");
             return control;
         }
 
-        public bool SetIcon(string path, Texture2D icon) {
-            var (parentMenu, controlName) = GetSubmenuAndItem(path, false);
+        /**
+         * Returns true when the target exists, including when its icon already matches.
+         */
+        public bool TrySetIcon(string path, Texture2D icon) {
+            var (parentMenu, controlName) = FindItem(path);
             if (!parentMenu) return false;
 
             var controls = FindControlsWithName(parentMenu, controlName);
@@ -73,63 +105,70 @@ namespace VF.Utils {
                     control.icon = icon;
                 }
             }
-            if (changed && VrcfObjectFactory.DidCreate(parentMenu)) {
-                parentMenu.WorkLog(icon != null
+            if (changed) {
+                var message = icon != null
                     ? $"Changed icon of {path} to {icon.GetPathAndName()}"
-                    : $"Cleared icon of {path}");
+                    : $"Cleared icon of {path}";
+                LogChange(message);
             }
-            return changed;
+            return true;
         }
 
         public bool Move(string from, string to) {
-            var (fromMenu, fromName) = GetSubmenuAndItem(from, false);
+            var (fromMenu, fromName) = FindItem(from);
             if (!fromMenu) return false;
-            
             var fromControls = FindControlsWithName(fromMenu, fromName);
             if (fromControls.Length == 0) return false;
             if (from == to && !string.IsNullOrWhiteSpace(to)) {
                 if (fromControls.All(control => control.name == fromName)) return true;
                 foreach (var control in fromControls) control.name = fromName;
-                if (VrcfObjectFactory.DidCreate(fromMenu)) {
-                    fromMenu.WorkLog($"Set the menu item label for {from} to {fromName}");
-                }
+                LogChange($"Set the menu item label for {from} to {fromName}");
                 return true;
             }
             fromMenu.controls.RemoveAll(c => fromControls.Contains(c));
 
             if (string.IsNullOrWhiteSpace(to)) {
-                // Just delete them!
+                LogChange($"Removed {from} ({fromControls.Length} {(fromControls.Length == 1 ? "control" : "controls")})");
                 return true;
             }
 
-            var (toMenu, toName) = GetSubmenuAndItem(to, true);
+            var toPath = SplitPath(to);
+            var prefix = Slice(toPath, toPath.Count - 1);
+            var toMenu = GetSubmenu(prefix);
+            var toName = toPath.Last();
             foreach (var control in fromControls) control.name = toName;
-            MergeControls(toMenu, fromControls, preserveSubmenuLinks: true);
-            if (VrcfObjectFactory.DidCreate(toMenu)) {
-                toMenu.WorkLog($"Moved {from} to {to}");
-            }
+            var mergedControls = MergeControls(
+                toMenu,
+                fromControls,
+                preserveSubmenuLinks: true
+            );
+            LogChange($"Moved {from} to {to}", mergedControls);
             return true;
         }
         
         public bool Reorder(string path, int position) {
-            var (fromMenu, fromName) = GetSubmenuAndItem(path, false);
+            var (fromMenu, fromName) = FindItem(path);
             if (!fromMenu) return false;
-            
             var controls = FindControlsWithName(fromMenu, fromName);
             if (controls.Length == 0) return false;
+            var originalPositions = controls.Select(control => fromMenu.controls.IndexOf(control)).ToArray();
+            var requestedPosition = position;
             fromMenu.controls.RemoveAll(c => controls.Contains(c));
 
             if (position < 0) position = fromMenu.controls.Count + position;
             position = VrcfMath.Clamp(position, 0, fromMenu.controls.Count);
 
             fromMenu.controls.InsertRange(position, controls);
+            if (!originalPositions.SequenceEqual(Enumerable.Range(position, controls.Length))) {
+                LogChange($"Reordered {path} from index {string.Join(", ", originalPositions)} to {position} (requested {requestedPosition})");
+            }
             return true;
         }
 
-        private (VRCExpressionsMenu menu, string name) GetSubmenuAndItem(string rawPath, bool create) {
+        private (VRCExpressionsMenu menu, string name) FindItem(string rawPath) {
             var path = SplitPath(rawPath);
             var prefix = Slice(path, Math.Max(0, path.Count - 1));
-            return (GetSubmenu(prefix, createIfMissing: create), path.LastOrDefault() ?? "");
+            return (GetSubmenu(prefix, createIfMissing: false), path.LastOrDefault() ?? "");
         }
 
         private VRCExpressionsMenu.Control[] FindControlsWithName(
@@ -165,10 +204,7 @@ namespace VF.Utils {
         /**
          * Gets the VRC menu for the path specified, recursively creating if it doesn't exist.
          */
-        private VRCExpressionsMenu GetSubmenu(
-            IList<string> path,
-            bool createIfMissing = true
-        ) {
+        private VRCExpressionsMenu GetSubmenu(IList<string> path, bool createIfMissing = true) {
             var current = GetRaw();
             for (var i = 0; i < path.Count; i++) {
                 var folderName = path[i];
@@ -192,114 +228,115 @@ namespace VF.Utils {
                     if (!createIfMissing) return null;
                     folder = VrcfObjectFactory.Create<VRCExpressionsMenu>();
                     folderControl.subMenu = folder;
+                    LogChange($"Created submenu {FormatPath(path.Take(i + 1))}");
                 }
                 current = folder;
             }
             return current;
         }
         public void NewMenuButton(string path, VFAParam param = null, float value = 1, Texture2D icon = null) {
-            var control = NewMenuItem(path);
-            control.type = VRCExpressionsMenu.Control.ControlType.Button;
+            var control = NewMenuItem(path, VRCExpressionsMenu.Control.ControlType.Button, icon);
             control.parameter = new VRCExpressionsMenu.Control.Parameter {
                 name = param ?? ""
             };
             control.value = value;
-            control.icon = icon;
         }
         public void NewMenuToggle(string path, VFAParam param, float value = 1, Texture2D icon = null) {
-            var control = NewMenuItem(path);
-            control.type = VRCExpressionsMenu.Control.ControlType.Toggle;
+            var control = NewMenuItem(path, VRCExpressionsMenu.Control.ControlType.Toggle, icon);
             control.parameter = new VRCExpressionsMenu.Control.Parameter {
                 name = param
             };
             control.value = value;
-            control.icon = icon;
         }
         public void NewMenuSlider(string path, VFAParam param, Texture2D icon = null) {
-            var control = NewMenuItem(path);
-            control.type = VRCExpressionsMenu.Control.ControlType.RadialPuppet;
+            var control = NewMenuItem(path, VRCExpressionsMenu.Control.ControlType.RadialPuppet, icon);
             var menuParam = new VRCExpressionsMenu.Control.Parameter {
                 name = param
             };
             control.subParameters = new[]{menuParam};
-            control.icon = icon;
         }
         public void NewMenuPuppet(string path, VFAParam x, VFAParam y, Texture2D icon = null) {
-            var control = NewMenuItem(path);
-            control.type = VRCExpressionsMenu.Control.ControlType.TwoAxisPuppet;
+            var control = NewMenuItem(path, VRCExpressionsMenu.Control.ControlType.TwoAxisPuppet, icon);
             var menuParamX = new VRCExpressionsMenu.Control.Parameter();
             menuParamX.name = x ?? "";
             var menuParamY = new VRCExpressionsMenu.Control.Parameter();
             menuParamY.name = y ?? "";
             control.subParameters = new[]{menuParamX, menuParamY};
-            control.icon = icon;
         }
 
         public void MergeMenu(VRCExpressionsMenu from) {
-            MergeMenu(new string[]{}, from);
+            MergeMenu(Array.Empty<string>(), from);
         }
 
         public void MergeMenu(
             IList<string> prefix,
             VRCExpressionsMenu from,
-            bool preserveSubmenuLinks = false
+            bool preserveSubmenuLinks = false,
+            Func<string, string> rewriteParameter = null
         ) {
-            if (!preserveSubmenuLinks) {
-                var target = string.Join("/", prefix);
-                var controlCount = from.controls.Count;
-                rootMenu.WorkLog(
-                    string.IsNullOrEmpty(target)
-                        ? $"Merged menu {from.GetPathAndName()} with {controlCount} root controls"
-                        : $"Merged menu {from.GetPathAndName()} with {controlCount} root controls into {target}"
-                );
-            }
-            MergeControls(
-                GetSubmenu(prefix),
+            var destination = GetSubmenu(prefix);
+            var mergedControls = MergeControls(
+                destination,
                 from.controls,
                 preserveSubmenuLinks,
-                from
+                from,
+                rewriteParameter
             );
+            if (mergedControls?.Count > 0 && !preserveSubmenuLinks) {
+                var target = prefix.Count == 0 ? "" : $" into {FormatPath(prefix)}";
+                LogChange($"Merged menu {from.GetPathAndName()}{target}", mergedControls);
+            }
         }
 
-        private void MergeControls(
+        private List<string> MergeControls(
             VRCExpressionsMenu destination,
             IEnumerable<VRCExpressionsMenu.Control> controls,
             bool preserveSubmenuLinks,
-            VRCExpressionsMenu sourceRoot = null
+            VRCExpressionsMenu sourceRoot = null,
+            Func<string, string> rewriteParameter = null
         ) {
-            if (preserveSubmenuLinks && sourceRoot == destination) return;
+            if (preserveSubmenuLinks && sourceRoot == destination) return null;
+            var mergedControls = recordChange != null ? new List<string>() : null;
             var combined = new HashSet<(VRCExpressionsMenu, VRCExpressionsMenu)>();
             if (sourceRoot != null) combined.Add((sourceRoot, destination));
             var seen = new Dictionary<VRCExpressionsMenu, VRCExpressionsMenu>();
             if (!preserveSubmenuLinks) seen.Add(sourceRoot, destination);
-            Merge(controls, destination, combineDuplicateNames: preserveSubmenuLinks);
+            Merge(controls, destination, "", combineDuplicateNames: preserveSubmenuLinks);
+            return mergedControls;
 
             void Merge(
                 IEnumerable<VRCExpressionsMenu.Control> sourceControls,
                 VRCExpressionsMenu to,
+                string path,
                 bool combineDuplicateNames = false
             ) {
                 var submenuCount = new Dictionary<string, int>();
                 foreach (var control in sourceControls.ToArray()) {
+                    var controlName = control.name ?? "";
+                    var name = string.IsNullOrWhiteSpace(controlName) ? "(unnamed)" : EscapeName(controlName);
+                    var itemPath = string.IsNullOrEmpty(path) ? name : $"{path}/{name}";
                     if (control.type != VRCExpressionsMenu.Control.ControlType.SubMenu || control.subMenu == null) {
                         to.controls.Add(preserveSubmenuLinks ? control : CloneControl(control));
+                        if (!combineDuplicateNames) mergedControls?.Add(itemPath);
                         continue;
                     }
                     // An alias still occupies its position among same-name submenu controls.
                     var index = combineDuplicateNames ? 0
-                        : submenuCount.TryGetValue(control.name, out var count) ? count + 1 : 0;
-                    submenuCount[control.name] = index;
+                        : submenuCount.TryGetValue(controlName, out var count) ? count + 1 : 0;
+                    submenuCount[controlName] = index;
                     if (!preserveSubmenuLinks && seen.TryGetValue(control.subMenu, out var previous)) {
                         var copy = CloneControl(control);
                         copy.subMenu = previous;
                         to.controls.Add(copy);
+                        mergedControls?.Add(itemPath);
                         continue;
                     }
                     var folder = FindControlsWithName(
                         to,
-                        control.name,
+                        controlName,
                         c => c.type == VRCExpressionsMenu.Control.ControlType.SubMenu
                     ).ElementAtOrDefault(index);
+                    var addedLink = folder == null || folder.subMenu == null;
                     if (folder == null) {
                         folder = preserveSubmenuLinks ? control : CloneControl(control);
                         if (!preserveSubmenuLinks) folder.subMenu = null;
@@ -310,19 +347,38 @@ namespace VF.Utils {
                     }
                     var child = folder.subMenu;
                     if (preserveSubmenuLinks) {
-                        if (control.subMenu == child || !combined.Add((control.subMenu, child))) continue;
+                        if (control.subMenu == child || !combined.Add((control.subMenu, child))) {
+                            if (addedLink && !combineDuplicateNames) mergedControls?.Add(itemPath);
+                            continue;
+                        }
                     } else {
                         seen.Add(control.subMenu, child);
                     }
-                    Merge(control.subMenu.controls, child);
+                    var detailIndex = mergedControls?.Count ?? 0;
+                    mergedControls?.Add(itemPath);
+                    Merge(control.subMenu.controls, child, itemPath);
+                    if (!addedLink && mergedControls?.Count == detailIndex + 1) {
+                        mergedControls.RemoveAt(detailIndex);
+                    }
                 }
             }
-        }
 
-        private VRCExpressionsMenu.Control CloneControl(VRCExpressionsMenu.Control from) {
-            var control = NewControl();
-            UnitySerializationUtils.CloneSerializable(from, control);
-            return control;
+            VRCExpressionsMenu.Control CloneControl(VRCExpressionsMenu.Control from) {
+                var control = NewControl();
+                UnitySerializationUtils.CloneSerializable(from, control);
+                control.name ??= "";
+                if (rewriteParameter == null) return control;
+
+                Rewrite(control.parameter);
+                foreach (var parameter in control.subParameters ?? Array.Empty<VRCExpressionsMenu.Control.Parameter>()) {
+                    Rewrite(parameter);
+                }
+                return control;
+
+                void Rewrite(VRCExpressionsMenu.Control.Parameter parameter) {
+                    if (parameter?.name != null) parameter.name = rewriteParameter(parameter.name);
+                }
+            }
         }
 
         public static IList<string> Slice(IEnumerable<string> arr, int count) {
@@ -333,11 +389,16 @@ namespace VF.Utils {
             rootMenu.ForEachMenu((menu, path) => {
                 // Do not use .Sort, because it's unstable and will not maintain order if you return 0
                 // .OrderBy is a stable sort.
-                menu.controls = menu.controls.OrderBy(a => a, Comparer<VRCExpressionsMenu.Control>.Create((a,b) => {
+                var oldOrder = menu.controls;
+                menu.controls = oldOrder.OrderBy(a => a, Comparer<VRCExpressionsMenu.Control>.Create((a,b) => {
                     sortPositions.TryGetValue(a, out var aPos);
                     sortPositions.TryGetValue(b, out var bPos);
                     return aPos - bPos;
                 })).ToList();
+                if (!menu.controls.SequenceEqual(oldOrder)) {
+                    var menuPath = path.Count == 0 ? "the root menu" : FormatPath(path);
+                    LogChange($"Sorted {menuPath} by component build order: {string.Join(", ", menu.controls.Select(control => control.name))}");
+                }
             });
         }
 

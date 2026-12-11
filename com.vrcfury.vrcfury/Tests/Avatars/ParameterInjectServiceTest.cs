@@ -43,8 +43,7 @@ namespace VF.Tests {
             }
             injector.Set("componentObject", new Func<VFGameObject>(() => root));
             var globals = injector.GetService<GlobalsService>();
-            globals.allBuildersInRun = new List<VF.Feature.Base.FeatureBuilder>();
-            globals.allFeaturesInRun = new List<FeatureModel> { new SpsOptions { autoModeAvailable = false } };
+            AddSpsOptions(new SpsOptions { autoModeAvailable = false });
             globals.addOtherFeature = _ => { };
             var injections = injector.GetService<ParameterInjectService>();
             injections.Register(new ParameterInjectService.Request {

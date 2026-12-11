@@ -1582,8 +1582,7 @@ namespace VF.Tests {
                 };
                 var globals = new GlobalsService {
                     avatarObject = root,
-                    allBuildersInRun = new List<FeatureBuilder> { full, link },
-                    allFeaturesInRun = new List<FeatureModel> { full.model, link.model }
+                    allBuildersInRun = new List<FeatureBuilder> { full, link }
                 };
                 var controllers = new ControllersService();
                 void Inject(object obj, string field, object value) {

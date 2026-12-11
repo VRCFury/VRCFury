@@ -247,9 +247,7 @@ namespace VF.Tests {
         [TestCase(true, true, false)]
         [TestCase(false, true, false)]
         public void NativeTagSelectsEncodingOnlyWhenLegacyTagsCanMatch(bool self, bool includeLegacy, bool legacyAvailable) {
-            injector.GetService<GlobalsService>().allFeaturesInRun = new List<FeatureModel> {
-                new SpsOptions { legacyModeAvailable = legacyAvailable }
-            };
+            AddSpsOptions(new SpsOptions { legacyModeAvailable = legacyAvailable });
             measurements = Socket(includeLegacy)(self ? Party.Self : Party.Others);
             includeLegacy &= legacyAvailable;
             var depth = measurements(SpsDepthMeters);

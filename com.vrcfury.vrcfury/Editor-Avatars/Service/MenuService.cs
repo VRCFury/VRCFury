@@ -1,4 +1,6 @@
 ﻿using JetBrains.Annotations;
+using System.Collections.Generic;
+using System.Linq;
 using VF.Builder;
 using VF.Injector;
 using VF.Utils;
@@ -10,6 +12,7 @@ namespace VF.Service {
     internal class MenuService {
         [VFAutowired] private readonly GlobalsService globals;
         [VFAutowired] private readonly VRCAvatarDescriptor avatar;
+        [VFAutowired] private readonly WorkLogService workLog;
         
         private MenuManager _menu;
         public MenuManager GetMenu() {
@@ -21,11 +24,19 @@ namespace VF.Service {
                 }
                 var menu = VrcfObjectFactory.Create<VRCExpressionsMenu>();
                 var initializing = true;
-                _menu = new MenuManager(menu, () => initializing ? 0 : globals.currentMenuSortPosition);
+                var changes = new List<string>();
+                workLog.AddSection("Menu Changes", () => changes.Select(change => "* " + change).Join('\n'));
+                _menu = new MenuManager(
+                    menu,
+                    () => initializing ? 0 : globals.currentMenuSortPosition,
+                    changes.Add
+                );
 
-                if (origMenu != null) _menu.MergeMenu(origMenu);
-                
-                VRCAvatarUtils.SetAvatarMenu(avatar, menu);
+                BuildScope.Run($"Avatar Descriptor on {avatar.owner().GetDebugPath()}", () => {
+                    _menu.LogChange("Created the avatar's output menu");
+                    if (origMenu != null) _menu.MergeMenu(origMenu);
+                    VRCAvatarUtils.SetAvatarMenu(avatar, menu);
+                });
                 initializing = false;
             }
             return _menu;

@@ -37,9 +37,9 @@ namespace VF.Service {
                 var model = builder.model;
                 if (!IsForceMergedNameLink(model)) continue;
 
-                try {
+                BuildScope.Run(globals.DescribeFeature(builder), () => {
                     var propBone = model.propBone.asVf();
-                    if (propBone == null) continue;
+                    if (propBone == null) return;
                     // GetPath throws for a source outside the avatar before we can move or rename it.
                     propBone.GetPath(avatarObject);
                     var exists = avatarObject.Find(model.forceMergedName);
@@ -54,9 +54,7 @@ namespace VF.Service {
                         report.Add($"* Moved {source} to {propBone.GetPath(avatarObject, true)} using the configured merge name.");
                         appliedAny = true;
                     }
-                } catch (Exception e) {
-                    throw new ExceptionWithCause($"Failed to build Armature Link: {builder.featureBaseObject.GetDebugPath()}", e);
-                }
+                });
             }
             if (appliedAny) {
                 objectPaths.Capture();
@@ -92,7 +90,7 @@ namespace VF.Service {
 
             var report = new List<string>();
             foreach (var builder in builders) {
-                try {
+                BuildScope.Run(globals.DescribeFeature(builder), () => {
                     ApplyOne(
                         builder.model,
                         avatarObject,
@@ -110,9 +108,7 @@ namespace VF.Service {
                         constraintsByTarget,
                         report
                     );
-                } catch (Exception e) {
-                    throw new ExceptionWithCause($"Failed to build Armature Link: {builder.featureBaseObject.GetDebugPath()}", e);
-                }
+                });
             }
             if (report.Count > 0) workLog.AddSection("Armature Link Report", report.Join('\n'));
 
@@ -366,7 +362,7 @@ namespace VF.Service {
                     : avatar.GetComponentsInSelfAndChildren<SkinnedMeshRenderer>().Where(affected.Contains);
                 foreach (var skin in skins) {
                     var bones = skin.bones;
-                    var mesh = skin.GetMutableMesh("Updated bind poses to reuse bones on the base armature");
+                    var mesh = skin.GetMutableMesh(reason: null);
                     if (mesh != null) {
                         var bindposes = mesh.bindposes;
                         if (bindposes.Length > bones.Length) Array.Resize(ref bindposes, bones.Length);
@@ -375,6 +371,8 @@ namespace VF.Service {
                             if (bones[i] == from) bindposes[i] = transform * bindposes[i];
                         }
                         mesh.bindposes = bindposes;
+                        const string reason = "Updated bind poses to reuse bones on the base armature";
+                        if (!mesh.GetWorkLog().Contains(reason)) mesh.WorkLog(reason);
                     }
 
                     for (var i = 0; i < bones.Length; i++) {

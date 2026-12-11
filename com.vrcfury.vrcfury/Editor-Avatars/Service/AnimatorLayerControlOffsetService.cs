@@ -1,7 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using UnityEditor;
-using VF.Builder;
 using VF.Feature.Base;
 using VF.Injector;
 using VF.Utils;
@@ -18,7 +16,6 @@ namespace VF.Service {
     [VFService]
     internal class AnimatorLayerControlOffsetService {
         [VFAutowired] private readonly ControllersService controllers;
-        [VFAutowired] private readonly WorkLogService workLog;
 
         private readonly VFMultimapList<long, VFLayer> mapping
             = new VFMultimapList<long, VFLayer>();
@@ -48,37 +45,18 @@ namespace VF.Service {
                 }
             }
 
-            var debugLog = new List<string>();
-
             foreach (var c in controllers.GetAllUsedControllers()) {
                 foreach (var l in c.GetLayers()) {
                     l.RewriteBehaviours<VRCAnimatorLayerControl>((behaviour, control) => {
                         var targetLayers = mapping.Get(behaviour.Identity);
-                        if (targetLayers.Count == 0) {
-                            debugLog.Add(
-                                $"* Removed layer control on {c.GetType()} / {l.name}\n"
-                                + $"  Target {control.playable}:{control.layer} could not be resolved."
-                            );
-                            return null;
-                        }
+                        if (targetLayers.Count == 0) return null;
 
                         return targetLayers.Select(targetLayer => {
-                            if (!smToTypeAndNumber.TryGetValue(targetLayer, out var pair)) {
-                                debugLog.Add(
-                                    $"* Removed layer control on {c.GetType()} / {l.name}\n"
-                                    + $"  Target layer {targetLayer.name} ({control.playable}:{control.layer}) was removed."
-                                );
-                                return null;
-                            }
+                            if (!smToTypeAndNumber.TryGetValue(targetLayer, out var pair)) return null;
 
                             var (newType, newI) = pair;
                             var newCastedType = VRCFEnumUtils.Parse<VRC_AnimatorLayerControl.BlendableLayer>(
                                 VRCFEnumUtils.GetName(newType));
-                            debugLog.Add(
-                                $"* Updated layer control on {c.GetType()} / {l.name}\n"
-                                + $"  Previous target: {control.playable}:{control.layer}\n"
-                                + $"  New target: {newCastedType}:{newI} ({targetLayer.name})"
-                            );
                             var output = targetLayer == targetLayers.First() ? behaviour : new VFBehaviour(control);
                             output.Edit<VRCAnimatorLayerControl>(rewritten => {
                                 rewritten.playable = newCastedType;
@@ -88,10 +66,6 @@ namespace VF.Service {
                         }).NotNull().ToArray();
                     });
                 }
-            }
-            
-            if (debugLog.Count > 0) {
-                workLog.AddSection("Animator Layer Control Offset Report", debugLog.Join('\n'));
             }
         }
 

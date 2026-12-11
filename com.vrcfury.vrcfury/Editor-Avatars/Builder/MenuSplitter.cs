@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 using VF.Model.Feature;
 using VF.Utils;
@@ -11,7 +12,7 @@ namespace VF.Builder {
      * and also capable of re-joining them back into oversized menus again.
      */
     internal static class MenuSplitter {
-        public static void SplitMenus(VRCExpressionsMenu root, OverrideMenuSettings menuSettings = null) {
+        public static void SplitMenus(MenuManager manager, OverrideMenuSettings menuSettings) {
             var nextText = "Next";
             Texture2D nextIcon = null;
             if (menuSettings != null) {
@@ -19,26 +20,41 @@ namespace VF.Builder {
                 nextIcon = menuSettings.nextIcon?.Get();
             }
             var maxControlsPerPage = GetMaxControlsPerPage();
-            root.ForEachMenu((menu, path) => {
+            var icon = nextIcon != null ? $" with icon {nextIcon.GetPathAndName()}" : "";
+            manager.GetRaw().ForEachMenu((menu, path) => {
                 var page = menu;
-                var pageNum = 2;
+                var pageNum = 1;
+                var menuPath = path.Count == 0 ? "the root menu" : MenuManager.FormatPath(path);
                 while (page.controls.Count > maxControlsPerPage) {
+                    var controlCount = page.controls.Count;
                     var nextPage = VrcfObjectFactory.Create<VRCExpressionsMenu>();
-                    nextPage.name = $"{menu.name} (Page {pageNum++})";
+                    nextPage.name = $"{menu.name} (Page {pageNum + 1})";
                     while (page.controls.Count > maxControlsPerPage - 1) {
                         nextPage.controls.Insert(0, page.controls[page.controls.Count - 1]);
                         page.controls.RemoveAt(page.controls.Count - 1);
                     }
+                    var kept = FormatControls(page);
                     page.controls.Add(new VRCExpressionsMenu.Control() {
                         name = nextText,
                         icon = nextIcon,
                         type = VRCExpressionsMenu.Control.ControlType.SubMenu,
                         subMenu = nextPage
                     });
+                    manager.LogChange(
+                        $"Split {menuPath} page {pageNum} because {controlCount} controls exceeded the {maxControlsPerPage}-control limit. " +
+                        $"Kept {kept} on this page. Added \"{nextText}\"{icon} linking to page {pageNum + 1}"
+                    );
                     page = nextPage;
+                    pageNum++;
+                }
+                if (pageNum > 1) {
+                    manager.LogChange($"{menuPath} page {pageNum} contains {FormatControls(page)}");
                 }
             });
         }
+
+        private static string FormatControls(VRCExpressionsMenu menu) =>
+            string.Join(", ", menu.controls.Select(control => $"\"{control.name}\""));
 
         private static int GetMaxControlsPerPage() {
             var num = VRCExpressionsMenu.MAX_CONTROLS;

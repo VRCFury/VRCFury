@@ -46,7 +46,7 @@ namespace VF.Feature {
 
         [FeatureBuilderAction(FeatureOrder.BlendshapeOptimizer)]
         public void Apply() {
-            var keepMmdShapes = globals.allFeaturesInRun.Any(f => f is MmdCompatibility);
+            var keepMmdShapes = globals.allBuildersInRun.Any(builder => builder is MmdCompatibilityBuilder);
             var blendshapeCurves = new Lazy<ILookup<VFGameObject, (VFBinding, AnimationCurve)>>(() =>
                 controllers.GetAllUsedControllers()
                     .SelectMany(GetBlendshapeCurves)

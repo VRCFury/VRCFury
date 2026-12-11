@@ -1,5 +1,6 @@
 using System.Linq;
 using UnityEngine;
+using VF.Feature;
 using VF.Feature.Base;
 using VF.Injector;
 using VF.Inspector;
@@ -50,11 +51,13 @@ namespace VF.Service {
         }
 
         public void RegisterLegacyObject(VFGameObject obj) {
-            var gate = GameObjects.Create("Legacy Mode", obj.parent);
-            obj.SetParent(gate, false);
-            gate.active = false;
-            GetLegacyParameter();
-            legacyOnClip?.SetEnabled(gate, true);
+            BuildScope.Run($"legacy contact on {obj.GetDebugPath()}", () => {
+                var gate = GameObjects.Create("Legacy Mode", obj.parent);
+                obj.SetParent(gate, false);
+                gate.active = false;
+                GetLegacyParameter();
+                legacyOnClip?.SetEnabled(gate, true);
+            });
         }
 
         [FeatureBuilderAction(FeatureOrder.MoveSpsMenus)]
@@ -63,38 +66,44 @@ namespace VF.Service {
             // Add this after socket entries, including when only a plug's DPS tip needs it.
             if (legacyParameter != null) {
                 var menu = menuService.GetMenu();
-                menu.GetSubmenu(mainPath);
                 // Menus sort by service ID, whose order is independent of build phase order.
-                menu.OverrideSortPosition(int.MaxValue, () => menu.NewMenuToggle($"{mainPath}/<b>Legacy Mode<\\/b>", legacyParameter));
-            }
-            
-            menuChanges.AddExtraAction(new MoveMenuItem {
-                fromPath = "Holes",
-                toPath = mainPath
-            });
-            menuChanges.AddExtraAction(new MoveMenuItem {
-                fromPath = "Sockets",
-                toPath = mainPath
-            });
-            if (mainPath != "SPS") {
-                menuChanges.AddExtraAction(new MoveMenuItem {
-                    fromPath = "SPS",
-                    toPath = mainPath
-                });
+                menu.GetSubmenu(mainPath);
+                menu.OverrideSortPosition(
+                    int.MaxValue,
+                    () => menu.NewMenuToggle($"{mainPath}/<b>Legacy Mode<\\/b>", legacyParameter)
+                );
             }
 
-            var icon = GetOptions().menuIcon?.Get()
-                       ?? VRCFuryEditorUtils.GetResource<Texture2D>("sps_icon.png");
-            menuChanges.AddExtraAction(new SetIcon {
-                path = mainPath,
-                icon = icon
-            });
-
+            var builder = GetOptionsBuilder();
+            BuildScope.Run(
+                builder != null ? globals.DescribeFeature(builder) : "Default SPS menu settings",
+                () => QueueMenuChanges(mainPath)
+            );
         }
 
+        private void QueueMenuChanges(string mainPath) {
+            BuildScope.Run("collecting legacy SPS menus", () => {
+                menuChanges.AddExtraAction(new MoveMenuItem { fromPath = "Holes", toPath = mainPath });
+                menuChanges.AddExtraAction(new MoveMenuItem { fromPath = "Sockets", toPath = mainPath });
+            });
+            if (mainPath != "SPS") {
+                BuildScope.Run(
+                    "using the configured SPS menu path",
+                    () => menuChanges.AddExtraAction(new MoveMenuItem { fromPath = "SPS", toPath = mainPath })
+                );
+            }
+
+            BuildScope.Run("setting the SPS menu icon", () => {
+                var icon = GetOptions().menuIcon?.Get()
+                           ?? VRCFuryEditorUtils.GetResource<Texture2D>("sps_icon.png");
+                menuChanges.AddExtraAction(new SetIcon { path = mainPath, icon = icon });
+            });
+        }
+
+        private SpsOptionsBuilder GetOptionsBuilder() => globals.allBuildersInRun.OfType<SpsOptionsBuilder>().FirstOrDefault();
+
         public SpsOptions GetOptions() {
-            var opts = globals.allFeaturesInRun.OfType<SpsOptions>().FirstOrDefault();
-            return opts ?? new SpsOptions();
+            return GetOptionsBuilder()?.model ?? new SpsOptions();
         }
 
         public string GetMenuPath() {

@@ -64,8 +64,7 @@ namespace VF.Service {
 
                 // Delete empty layers
                 foreach (var (layer, i) in c.GetLayers().Select((l,i) => (l,i))) {
-                    var hasNonEmptyClip = new AnimatorIterator.Clips().From(layer)
-                        .Any(clip => clip.GetAllBindings().Any(isValid));
+                    var hasNonEmptyClip = validateBindingsService.HasValidBinding(layer, isValid);
                     var hasBehaviour = layer.HasBehaviours();
 
                     if (!hasNonEmptyClip && !hasBehaviour) {

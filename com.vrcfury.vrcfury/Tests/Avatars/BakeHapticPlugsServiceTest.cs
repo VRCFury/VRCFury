@@ -86,7 +86,6 @@ namespace VF.Tests {
                 var injector = VRCFuryInjectorBuilder.GetInjector(descriptor);
                 injector.Set("componentObject", new Func<VFGameObject>(() => root));
                 var globals = injector.GetService<GlobalsService>();
-                globals.allFeaturesInRun = new List<FeatureModel>();
                 globals.addOtherFeature = _ => { };
                 injector.GetService<ControllersService>().ClearCache(applyBaseMask: false);
                 var animationBuilder = injector.GetService<AnimationClipActionBuilder>();
@@ -194,10 +193,7 @@ namespace VF.Tests {
             plug.radius = 0.05f;
             injector.Set("componentObject", new Func<VFGameObject>(() => root));
             var globals = injector.GetService<GlobalsService>();
-            globals.allBuildersInRun = new List<VF.Feature.Base.FeatureBuilder>();
-            globals.allFeaturesInRun = new List<FeatureModel> {
-                new SpsOptions { autoModeAvailable = false, legacyModeAvailable = false }
-            };
+            AddSpsOptions(new SpsOptions { autoModeAvailable = false, legacyModeAvailable = false });
             globals.addOtherFeature = _ => { };
             var constants = new[] {
                 (SpsPlugLengthLocal, 0.4f), (SpsPlugRadiusLocal, 0.05f),
@@ -234,10 +230,7 @@ namespace VF.Tests {
             optimizeTrees = optimize;
             injector.Set("componentObject", new Func<VFGameObject>(() => root));
             var globals = injector.GetService<GlobalsService>();
-            globals.allBuildersInRun = new List<VF.Feature.Base.FeatureBuilder>();
-            globals.allFeaturesInRun = new List<FeatureModel> {
-                new SpsOptions { autoModeAvailable = false, legacyModeAvailable = false }
-            };
+            AddSpsOptions(new SpsOptions { autoModeAvailable = false, legacyModeAvailable = false });
             globals.addOtherFeature = _ => { };
             var parent = GameObjects.Create("Plug parent", root);
             var obj = GameObjects.Create("Plug", parent);
@@ -380,7 +373,6 @@ namespace VF.Tests {
             injector = VRCFuryInjectorBuilder.GetInjector(avatar);
             injector.Set("componentObject", new Func<VFGameObject>(() => root));
             var globals = injector.GetService<GlobalsService>();
-            globals.allFeaturesInRun = new List<FeatureModel>();
             globals.addOtherFeature = _ => { };
             var controllers = injector.GetService<ControllersService>();
             controllers.ClearCache(applyBaseMask: false);
@@ -572,10 +564,14 @@ namespace VF.Tests {
             if (BuildTargetUtils.IsDesktop()) Assert.Ignore("Requires a non-desktop build target");
             injector.Set("componentObject", new System.Func<VFGameObject>(() => root));
             var globals = injector.GetService<GlobalsService>();
-            globals.allBuildersInRun = new List<VF.Feature.Base.FeatureBuilder>();
-            globals.allFeaturesInRun = new List<FeatureModel> {
-                new SpsOptions { addDpsTipLight = true, tpsDepthAnimationCompatibility = true, saveSockets = true }
-            };
+            globals.allBuildersInRun.Add(new VF.Feature.SpsOptionsBuilder {
+                featureBaseObject = root,
+                model = new SpsOptions {
+                    addDpsTipLight = true,
+                    tpsDepthAnimationCompatibility = true,
+                    saveSockets = true
+                }
+            });
             globals.addOtherFeature = _ => Assert.Fail("Non-desktop SPS must not add runtime features");
             var plug = GameObjects.Create("Plug", root).AddComponent<VRCFuryHapticPlug>();
             var socket = GameObjects.Create("Socket", root).AddComponent<VRCFuryHapticSocket>();
@@ -694,8 +690,11 @@ namespace VF.Tests {
             injector.Set("componentObject", new System.Func<VFGameObject>(() => root));
             var globals = injector.GetService<GlobalsService>();
             globals.addOtherFeature = _ => { };
-            globals.allFeaturesInRun.Add(new FixWriteDefaults {
-                mode = writeDefaults ? FixWriteDefaults.FixWriteDefaultsMode.ForceOn : FixWriteDefaults.FixWriteDefaultsMode.ForceOff
+            globals.allBuildersInRun.Add(new VF.Feature.FixWriteDefaultsBuilder {
+                featureBaseObject = root,
+                model = new FixWriteDefaults {
+                    mode = writeDefaults ? FixWriteDefaults.FixWriteDefaultsMode.ForceOn : FixWriteDefaults.FixWriteDefaultsMode.ForceOff
+                }
             });
             var defaults = injector.GetService<FixWriteDefaultsService>();
             defaults.DetermineWriteDefaultsStrategy();

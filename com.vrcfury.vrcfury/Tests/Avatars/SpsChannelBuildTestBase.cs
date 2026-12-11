@@ -13,7 +13,6 @@ using VF.Component;
 using VF.Injector;
 using VF.Inspector;
 using VF.Model;
-using VF.Model.Feature;
 using VF.Model.StateAction;
 using VF.Service;
 using VF.Utils;
@@ -42,7 +41,6 @@ namespace VF.Tests {
             avatar.baseAnimationLayers = new[] { new VRCAvatarDescriptor.CustomAnimLayer { type = VRCAvatarDescriptor.AnimLayerType.FX } };
             avatar.specialAnimationLayers = System.Array.Empty<VRCAvatarDescriptor.CustomAnimLayer>();
             injector = VRCFuryInjectorBuilder.GetInjector(avatar);
-            injector.GetService<GlobalsService>().allFeaturesInRun = new List<FeatureModel>();
             injector.GetService<ControllersService>().ClearCache(applyBaseMask: false);
             injector.GetService<ControllersService>().GetFx().GetOrCreateFloat(VFBlendTreeDirect.AlwaysOneParam, 1);
         }

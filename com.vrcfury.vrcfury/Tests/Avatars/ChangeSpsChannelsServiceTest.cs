@@ -282,8 +282,11 @@ namespace VF.Tests {
             GameObject obj = GameObjects.Create("Plug", root);
             BakePlug(Plug(obj, true));
             injector.Set("componentObject", new System.Func<VFGameObject>(() => root));
-            injector.GetService<GlobalsService>().allFeaturesInRun.Add(new FixWriteDefaults {
-                mode = writeDefaults ? FixWriteDefaults.FixWriteDefaultsMode.ForceOn : FixWriteDefaults.FixWriteDefaultsMode.ForceOff
+            injector.GetService<GlobalsService>().allBuildersInRun.Add(new VF.Feature.FixWriteDefaultsBuilder {
+                featureBaseObject = root,
+                model = new FixWriteDefaults {
+                    mode = writeDefaults ? FixWriteDefaults.FixWriteDefaultsMode.ForceOn : FixWriteDefaults.FixWriteDefaultsMode.ForceOff
+                }
             });
             var defaults = injector.GetService<FixWriteDefaultsService>();
             defaults.DetermineWriteDefaultsStrategy();
@@ -572,12 +575,20 @@ namespace VF.Tests {
             injector.Set("componentObject", new System.Func<VFGameObject>(() => root));
             var globals = injector.GetService<GlobalsService>();
             globals.addOtherFeature = _ => { };
-            globals.allFeaturesInRun.Add(new SpsOptions {
-                autoModeAvailable = false, addDpsTipLight = true, legacySocketCompatibility = true,
-                legacyModeEnabledOnAvatarLoad = legacyDefaultOn
+            globals.allBuildersInRun.Add(new VF.Feature.SpsOptionsBuilder {
+                featureBaseObject = root,
+                model = new SpsOptions {
+                    autoModeAvailable = false,
+                    addDpsTipLight = true,
+                    legacySocketCompatibility = true,
+                    legacyModeEnabledOnAvatarLoad = legacyDefaultOn
+                }
             });
-            globals.allFeaturesInRun.Add(new FixWriteDefaults {
-                mode = writeDefaults ? FixWriteDefaults.FixWriteDefaultsMode.ForceOn : FixWriteDefaults.FixWriteDefaultsMode.ForceOff
+            globals.allBuildersInRun.Add(new VF.Feature.FixWriteDefaultsBuilder {
+                featureBaseObject = root,
+                model = new FixWriteDefaults {
+                    mode = writeDefaults ? FixWriteDefaults.FixWriteDefaultsMode.ForceOn : FixWriteDefaults.FixWriteDefaultsMode.ForceOff
+                }
             });
             var defaults = injector.GetService<FixWriteDefaultsService>();
             defaults.DetermineWriteDefaultsStrategy();

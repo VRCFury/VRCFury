@@ -96,9 +96,9 @@ namespace VF.Service {
             var usedOscIds = new HashSet<string>();
             var bakedSockets = new List<(string path, VRCFuryHapticSocketEditor.BakeResult baked)>();
             foreach (var socket in sockets) {
-                try {
-                    VFGameObject obj = socket.owner();
-                    PhysboneUtils.RemoveFromPhysbones(socket.owner());
+                var obj = socket.owner();
+                BuildScope.Run($"SPS Socket on {obj.GetDebugPath()}", () => {
+                    PhysboneUtils.RemoveFromPhysbones(obj);
 
                     var preferredMenuName = VRCFuryHapticSocketEditor.GetMenuName(socket);
                     var menuName = HapticUtils.MakeUniqueId(usedMenuNames, preferredMenuName);
@@ -118,12 +118,16 @@ namespace VF.Service {
                         toggleParam = fx.GetOrCreateBool(parameterName);
                         toggleParam.MakeExpressionBool(saved: saved);
                         var icon = socket.menuIcon?.Get();
-                        menu.NewMenuToggle($"{spsOptions.GetMenuPath()}/{menuName}", toggleParam, icon: icon);
+                        menu.NewMenuToggle(
+                            $"{spsOptions.GetMenuPath()}/{menuName}",
+                            toggleParam,
+                            icon: icon
+                        );
                     }
 
                     if (!BuildTargetUtils.IsDesktop()) {
                         bakedSockets.Add((obj.GetPath(avatarObject, true), null));
-                        continue;
+                        return;
                     }
 
                     var bakeResult = socketBaker.Bake(socket, legacyPlugCompatibility: options.legacyModeAvailable,
@@ -286,9 +290,7 @@ namespace VF.Service {
                             autoSockets.Add((oscId, toggleParam, receiverSpace, autoChannelGenerator.GetClosestBone(obj)));
                         }
                     }
-                } catch (Exception e) {
-                    throw new ExceptionWithCause($"Failed to build SPS Socket: {socket.owner().GetDebugPath()}", e);
-                }
+                });
             }
 
             if (bakedSockets.Count > 0) {

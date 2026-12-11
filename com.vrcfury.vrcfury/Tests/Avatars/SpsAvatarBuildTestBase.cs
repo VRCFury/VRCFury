@@ -13,6 +13,7 @@ using UnityEngine.Playables;
 using VF.Builder;
 using VF.Builder.Haptics;
 using VF.Component;
+using VF.Feature;
 using VF.Injector;
 using VF.Inspector;
 using VF.Model.Feature;
@@ -33,6 +34,13 @@ namespace VF.Tests {
         protected string SelfTag(string tag) => tag + injector.GetService<SpsConfigurer>().selfTagSuffix;
         protected SelfAndOthersReceiverAnimatorService receiverAnimator;
         protected VFAvatarController fx;
+
+        protected void AddSpsOptions(SpsOptions options) {
+            injector.GetService<GlobalsService>().allBuildersInRun.Add(new SpsOptionsBuilder {
+                featureBaseObject = root,
+                model = options
+            });
+        }
 
         protected VFAParam SocketMenuParameter(string menuName) {
             var menu = injector.GetService<MenuService>().GetMenu().GetSubmenu("SPS");
@@ -58,7 +66,6 @@ namespace VF.Tests {
             avatar.baseAnimationLayers = new[] { new VRCAvatarDescriptor.CustomAnimLayer { type = VRCAvatarDescriptor.AnimLayerType.FX } };
             avatar.specialAnimationLayers = Array.Empty<VRCAvatarDescriptor.CustomAnimLayer>();
             injector = VRCFuryInjectorBuilder.GetInjector(avatar);
-            injector.GetService<GlobalsService>().allFeaturesInRun = new List<FeatureModel>();
             var controllers = injector.GetService<ControllersService>();
             controllers.ClearCache(applyBaseMask: false);
             fx = controllers.GetFx();
