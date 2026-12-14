@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using VF.Utils;
+using static VF.Localization.VFLocale;
 
 namespace VF.Menu {
     internal static class CleanupRedundantObjectReferenceOverridesMenuItem {
@@ -27,7 +28,7 @@ namespace VF.Menu {
 
                 DialogUtils.DisplayDialog(
                     "Cleanup Redundant Object Reference Overrides",
-                    $"Reverted {reverted} redundant object reference override{(reverted == 1 ? "" : "s")}.",
+                    Tr("cleanupRedundantObjectReferences.result", reverted),
                     "Ok"
                 );
             });

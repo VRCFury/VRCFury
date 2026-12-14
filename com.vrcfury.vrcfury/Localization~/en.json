@@ -1,0 +1,3 @@
+{
+  "cleanupRedundantObjectReferences.result": "Reverted {0} redundant object reference {0:plural:override|overrides}."
+}
