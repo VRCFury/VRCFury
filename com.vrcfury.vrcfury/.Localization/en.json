@@ -21,7 +21,6 @@
   "anchorOverrideFixBuilder.thisFeatureWillSet": "This feature will set the anchor override for every mesh on your avatar to your chest. This will prevent different meshes from being lit differently on your body.",
   "anchorOverrideFixBuilder.title": "Anchor Override Fix",
   "animationBindingReportService.animationBindingChanges": "Animation Binding Changes",
-  "animationClipActionBuilder.animationClip": "Animation Clip",
   "animationClipActionBuilder.newAnimation": "New Animation",
   "animationClipActionBuilder.pathToNewAnimation": "Path to new animation",
   "animationClipActionBuilder.record": "Record",

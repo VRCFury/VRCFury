@@ -43,53 +43,19 @@ namespace VF.Inspector {
                 menu.ShowAsContext();
             }
 
-            container.Add(VRCFuryEditorUtils.RefreshOnChange(() => {
-                var body = new VisualElement();
-
-                VisualElement singleLineEditor = null;
-                if (list.arraySize == 1) {
-                    var first = list.GetArrayElementAtIndex(0);
-                    var type = VRCFuryEditorUtils.GetManagedReferenceType(first);
-                    if (type == typeof(ObjectToggleAction) || type == typeof(AnimationClipAction)) {
-                        singleLineEditor = VRCFuryEditorUtils.Prop(first);
-                    }
-                }
-
-                var showPlus = singleLineEditor != null || list.arraySize == 0;
-                var showSingleLineEditor = singleLineEditor != null;
-                var showList = singleLineEditor == null && list.arraySize > 0;
-
-                if (showSingleLineEditor || showPlus) {
-                    var segments = new VisualElement().Row();
-                    body.Add(segments);
-
-                    if (showSingleLineEditor) {
-                        singleLineEditor.style.flexGrow = 1;
-                        segments.Add(singleLineEditor);
-                        var x = new Button()
-                            .Text("x")
-                            .OnClick(() => {
-                                list.DeleteArrayElementAtIndex(0);
-                                list.serializedObject.ApplyModifiedProperties();
-                            })
-                            .FlexBasis(20);
-                        segments.Add(x);
-                    }
-                    if (showPlus) {
-                        var plus = new Button()
-                            .Text(singleLineEditor != null ? "+" : Tr("vrcFuryActionSetDrawer.addAction"))
-                            .OnClick(OnPlus)
-                            .FlexBasis(20)
-                            .FlexGrow(showSingleLineEditor ? 0 : 1);
-                        segments.Add(plus);
-                    }
-                }
-                if (showList) {
-                    body.Add(VRCFuryEditorUtils.List(list, onPlus: OnPlus));
-                }
-
-                return VRCFuryEditorUtils.AssembleProp(myLabel, tooltip, body, false, showList, labelWidth);
-            }, list));
+            var body = VRCFuryEditorUtils.List(
+                list,
+                onPlus: OnPlus,
+                emptyAddLabel: Tr("vrcFuryActionSetDrawer.addAction")
+            );
+            container.Add(VRCFuryEditorUtils.AssembleProp(
+                myLabel,
+                tooltip,
+                body,
+                isCheckbox: false,
+                forceLabelOnOwnLine: true,
+                labelWidth: labelWidth
+            ));
             
             if (showDebugInfo && renderDebugInfo != null) {
                 container.Add(VRCFuryEditorUtils.Debug(refreshElement: () => {

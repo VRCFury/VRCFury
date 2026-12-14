@@ -21,7 +21,6 @@
   "anchorOverrideFixBuilder.thisFeatureWillSet": "アバターのすべてのメッシュのアンカーオーバーライドに胸を指定します。体の各メッシュに当たる光を揃えられます。",
   "anchorOverrideFixBuilder.title": "アンカーオーバーライドの修正",
   "animationBindingReportService.animationBindingChanges": "アニメーションバインディングの変更",
-  "animationClipActionBuilder.animationClip": "アニメーションクリップ",
   "animationClipActionBuilder.newAnimation": "新規アニメーション",
   "animationClipActionBuilder.pathToNewAnimation": "新規アニメーションのパス",
   "animationClipActionBuilder.record": "アニメーションを記録",

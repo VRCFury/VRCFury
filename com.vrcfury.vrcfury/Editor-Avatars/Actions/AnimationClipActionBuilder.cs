@@ -17,7 +17,6 @@ using VF.Utils.Controller;
 
 namespace VF.Actions {
     [FeatureTitle("animationClipActionBuilder.title")]
-    [FeatureHideTitleInEditor]
     internal class AnimationClipActionBuilder : ActionBuilder<AnimationClipAction> {
         [VFAutowired] private readonly VFGameObject avatarObject;
         [VFAutowired] [CanBeNull] private readonly FullBodyEmoteService fullBodyEmoteService;
@@ -54,7 +53,6 @@ namespace VF.Actions {
         [FeatureEditor]
         public static VisualElement Editor(SerializedProperty prop, VFGameObject componentObject) {
             var row = new VisualElement().Row();
-            row.Add(VRCFuryActionDrawer.Title(Tr("animationClipActionBuilder.animationClip")).FlexBasis(100));
             var clipProp = prop.FindPropertyRelative("clip");
             row.Add(VRCFuryEditorUtils.Prop(clipProp).FlexGrow(1));
             row.Add(new Button(() => {
