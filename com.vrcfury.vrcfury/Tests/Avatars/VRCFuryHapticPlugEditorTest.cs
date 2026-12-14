@@ -326,19 +326,25 @@ namespace VF.Tests {
             }
         }
 
-        [TestCase(false)]
-        [TestCase(true)]
-        public void GizmoTracksRendererAndBoneMovementButIgnoresUnrelatedTransforms(bool skinned) {
+        [TestCase(false, false, false)]
+        [TestCase(true, true, false)]
+        [TestCase(true, true, true)]
+        [TestCase(true, false, false)]
+        public void GizmoTracksRendererAndBoneMovementButIgnoresUnrelatedTransforms(
+            bool skinned,
+            bool assigned,
+            bool indicesOnly
+        ) {
             var root = new GameObject("Avatar");
             var obj = new GameObject("Plug");
-            var mesh = new Mesh {
-                vertices = new[] {
-                    new Vector3(-.02f, 0, .1f),
-                    new Vector3(.02f, 0, .1f),
-                    new Vector3(0, .02f, .2f)
-                },
-                triangles = new[] { 0, 1, 2 }
+            var vertices = new[] {
+                new Vector3(-.02f, 0, .1f),
+                new Vector3(.02f, 0, .1f),
+                new Vector3(0, .02f, .2f)
             };
+            var mesh = skinned
+                ? SkinningTestMeshes.SingleInfluenceTriangle(vertices, indicesOnly)
+                : new Mesh { vertices = vertices, triangles = new[] { 0, 1, 2 } };
             var renderObject = new GameObject("Renderer");
             var bone = new GameObject("Bone");
             var unrelated = new GameObject("Unrelated");
@@ -349,13 +355,7 @@ namespace VF.Tests {
                 Renderer renderer;
                 if (skinned) {
                     var skin = renderObject.AddComponent<SkinnedMeshRenderer>();
-                    mesh.bindposes = new[] { Matrix4x4.identity };
-                    mesh.boneWeights = new[] {
-                        new BoneWeight { boneIndex0 = 0, weight0 = 1 },
-                        new BoneWeight { boneIndex0 = 0, weight0 = 1 },
-                        new BoneWeight { boneIndex0 = 0, weight0 = 1 }
-                    };
-                    skin.bones = new[] { bone.transform };
+                    skin.bones = new[] { assigned ? bone.transform : null };
                     skin.sharedMesh = mesh;
                     renderer = skin;
                 } else {
@@ -374,7 +374,7 @@ namespace VF.Tests {
                 Assert.That(VF.Inspector.VRCFuryHapticPlugEditor.GetGizmoSize(plug, out _), Is.SameAs(size),
                     "Moving the avatar rigidly must not remeasure its mesh");
                 root.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
-                if (skinned) {
+                if (assigned) {
                     renderObject.transform.position = Vector3.left;
                     EditorChanges.Changed(transformsOnly: true);
                     Assert.That(VF.Inspector.VRCFuryHapticPlugEditor.GetGizmoSize(plug, out _), Is.SameAs(size),
@@ -392,7 +392,7 @@ namespace VF.Tests {
                 Assert.That(error, Is.Null);
                 Assert.That(shifted.worldLength, Is.EqualTo(.15f).Within(.00001f));
 
-                (skinned ? bone : renderObject).transform.position = Vector3.forward * .1f;
+                (assigned ? bone : renderObject).transform.position = Vector3.forward * .1f;
                 EditorChanges.Changed(transformsOnly: true);
                 var moved = VF.Inspector.VRCFuryHapticPlugEditor.GetGizmoSize(plug, out error);
                 Assert.That(error, Is.Null);

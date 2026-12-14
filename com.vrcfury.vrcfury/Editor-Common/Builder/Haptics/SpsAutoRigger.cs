@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEditorInternal;
 using UnityEngine;
-using UnityEngine.Rendering;
 using VF.Exceptions;
 using VF.Utils;
 using VRC.Dynamics;
@@ -25,7 +24,15 @@ namespace VF.Builder.Haptics {
             float[] activeFromMask,
             ICollection<Action> finishRendererSwaps
         ) {
-            if (renderer is SkinnedMeshRenderer existingSkin && existingSkin.bones.Length > 1) return renderer;
+            if (renderer is SkinnedMeshRenderer existingSkin) {
+                var existingBoneCount = existingSkin.bones.Length;
+                if (existingBoneCount > 1) return renderer;
+                if (existingBoneCount == 0 && existingSkin.sharedMesh.HasSkinningData()) {
+                    // Optimize Game Objects can hide an entire rig from SkinnedMeshRenderer.bones.
+                    var animator = existingSkin.owner().GetComponentInSelfOrParent<Animator>();
+                    if (animator != null && animator.avatar != null && !animator.hasTransformHierarchy) return renderer;
+                }
+            }
 
             SkinnedMeshRenderer skin;
             if (renderer is MeshRenderer mr) {
@@ -83,7 +90,7 @@ namespace VF.Builder.Haptics {
             var mesh = skin.GetMutableMesh("SPS Autorig");
             if (mesh == null) throw new Exception("Missing mesh");
 
-            if (skin.bones.Length == 0 || !mesh.HasVertexAttribute(VertexAttribute.BlendWeight)) {
+            if (!mesh.HasSkinningData() || skin.bones.FirstOrDefault() == null) {
                 var mainBone = GameObjects.Create("SpsMainBone", skin.owner());
                 mesh.boneWeights = mesh.vertices.Select(v => new BoneWeight { weight0 = 1 }).ToArray();
                 mesh.bindposes = new[] { Matrix4x4.identity };

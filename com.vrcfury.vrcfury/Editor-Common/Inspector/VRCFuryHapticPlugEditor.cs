@@ -6,7 +6,6 @@ using JetBrains.Annotations;
 using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine;
-using UnityEngine.Rendering;
 using UnityEngine.UIElements;
 using VF.Builder;
 using VF.Builder.Haptics;
@@ -611,11 +610,17 @@ namespace VF.Inspector {
                             transform.worldScale.x
                         );
                         // Track the posed geometry relative to the plug. Moving the whole avatar
-                        // does not change its size/profile; weighted skins follow bones, not the renderer object.
-                        cache.dependencies = cache.size.renderers.SelectMany(renderer => renderer is SkinnedMeshRenderer skin
-                                && skin.sharedMesh != null && skin.sharedMesh.HasVertexAttribute(VertexAttribute.BlendWeight)
-                                ? skin.bones.Append(skin.rootBone)
-                                : new[] { renderer.transform })
+                        // does not change its size/profile. Weighted geometry follows its bones.
+                        cache.dependencies = cache.size.renderers
+                            .SelectMany(renderer => {
+                                if (!(renderer is SkinnedMeshRenderer skin) || !skin.sharedMesh.HasSkinningData()) {
+                                    return new[] { renderer.transform };
+                                }
+                                var bones = skin.bones;
+                                var dependencies = bones.Append(skin.rootBone);
+                                if (bones.Length != 0 && bones.All(bone => bone != null)) return dependencies;
+                                return dependencies.Append(renderer.transform);
+                            })
                             .Prepend(plug.transform).Where(t => t != null).Distinct()
                             .Select(t => (t, worldToPlug * t.localToWorldMatrix)).ToArray();
                     } finally {

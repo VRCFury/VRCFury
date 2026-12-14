@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Pool;
-using UnityEngine.Rendering;
 using VF.Utils;
 
 namespace VF.Builder {
@@ -115,20 +114,12 @@ namespace VF.Builder {
 
         private static BakedMesh BakeLocalMesh(Renderer renderer) {
             var mesh = renderer.GetMeshForReading();
-            var inverseScale = Vector3.one;
             Mesh temporaryMesh = null;
             try {
                 if (renderer is SkinnedMeshRenderer skin) {
                     temporaryMesh = new Mesh();
-                    skin.BakeMesh(temporaryMesh);
-
-                    // Unweighted meshes are treated like static meshes, with no baked-in scale.
-                    var actuallySkinned = mesh != null && mesh.HasVertexAttribute(VertexAttribute.BlendWeight);
-                    if (actuallySkinned) {
-                        var scale = skin.owner().worldScale;
-                        inverseScale = new Vector3(1 / scale.x, 1 / scale.y, 1 / scale.z);
-                    }
-
+                    // Let Unity compensate for renderer scale when it actually applies skinning.
+                    skin.BakeMesh(temporaryMesh, useScale: true);
                     mesh = temporaryMesh;
                 }
 
@@ -143,13 +134,6 @@ namespace VF.Builder {
                     var tangent = meshTangents[i];
                     tangents[i] = new Vector3(tangent.x, tangent.y, tangent.z);
                 }
-                // BakeMesh scales skinned vertices, normals, and tangents. Return them in renderer-local
-                // space so the conversion above applies scale exactly once for every renderer type.
-                if (!inverseScale.Equals(Vector3.one)) {
-                    ApplyScale(vertices, inverseScale);
-                    ApplyScale(normals, inverseScale);
-                    ApplyScale(tangents, inverseScale);
-                }
                 return new BakedMesh() {
                     vertices = vertices,
                     normals = normals,
@@ -157,12 +141,6 @@ namespace VF.Builder {
                 };
             } finally {
                 if (temporaryMesh != null) UnityEngine.Object.DestroyImmediate(temporaryMesh);
-            }
-        }
-
-        private static void ApplyScale(Vector3[] verts, Vector3 scale) {
-            for (var i = 0; i < verts.Length; i++) {
-                verts[i].Scale(scale);
             }
         }
 

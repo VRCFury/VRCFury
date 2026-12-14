@@ -4,10 +4,39 @@ namespace VF.Tests {
     using UnityEditor;
     using UnityEngine;
     using VF.Builder.Haptics;
+    using VF.Component;
     using VF.Utils;
     using Object = UnityEngine.Object;
 
     internal class PlugSizeDetectorTest {
+        [Test]
+        public void DetectsLengthOfScaledMeshWithImplicitWeights() {
+            var owner = new GameObject("Plug");
+            var mesh = SkinningTestMeshes.SingleInfluenceTriangle(new[] {
+                new Vector3(.1f, 0, .75f),
+                new Vector3(0, .1f, .6f),
+                new Vector3(-.1f, 0, .5f)
+            });
+            try {
+                owner.transform.localScale = new Vector3(.3f, .4f, .2f);
+                var skin = owner.AddComponent<SkinnedMeshRenderer>();
+                var bone = new GameObject("Bone").transform;
+                bone.SetParent(owner.transform, false);
+                bone.localPosition = Vector3.forward * .25f;
+                skin.sharedMesh = mesh;
+                skin.bones = new[] { bone };
+                var plug = owner.AddComponent<VRCFuryHapticPlug>();
+                plug.position = Vector3.forward * .5f;
+
+                var size = PlugSizeDetector.GetWorldSize(plug, new[] { skin });
+                Assert.That(size.worldLength, Is.EqualTo(.1f).Within(.00001f));
+                Assert.That(size.worldRadius, Is.EqualTo(.04f).Within(.00001f));
+            } finally {
+                Object.DestroyImmediate(owner);
+                Object.DestroyImmediate(mesh);
+            }
+        }
+
         [Test]
         public void SizeAndMaterialSlotsUseForwardVerticesAndPreserveRadiusPercentile(
             [Values(0.5f, 2f)] float scale,

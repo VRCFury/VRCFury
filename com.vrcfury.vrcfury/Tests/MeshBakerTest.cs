@@ -4,10 +4,39 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using VF.Builder;
+using VF.Tests;
 using VF.Utils;
 using Object = UnityEngine.Object;
 
 public class MeshBakerTest {
+    [TestCase(true, true)]
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    public void BakesSingleInfluenceVerticesInRendererSpace(bool assigned, bool hasBoneSlot) {
+        var owner = new GameObject("Renderer");
+        var vertices = new[] { Vector3.right, Vector3.up, Vector3.forward };
+        var mesh = SkinningTestMeshes.SingleInfluenceTriangle(vertices, indicesOnly: assigned);
+        try {
+            owner.transform.localScale = new Vector3(.3f, .4f, .2f);
+            var skin = owner.AddComponent<SkinnedMeshRenderer>();
+            skin.sharedMesh = mesh;
+            var bone = new GameObject("Bone").transform;
+            bone.SetParent(owner.transform, false);
+            bone.localPosition = Vector3.forward * .25f;
+            if (hasBoneSlot) skin.bones = new[] { assigned ? bone : null };
+            else mesh.bindposes = Array.Empty<Matrix4x4>();
+
+            var baked = MeshBaker.BakeMesh(skin);
+            for (var i = 0; i < vertices.Length; i++) {
+                var expected = vertices[i] + (assigned ? bone.localPosition : Vector3.zero);
+                Assert.That(Vector3.Distance(baked.vertices[i], expected), Is.LessThan(.00001f));
+            }
+        } finally {
+            Object.DestroyImmediate(owner);
+            Object.DestroyImmediate(mesh);
+        }
+    }
+
     [Test]
     public void BoneAssignmentsAndAncestorMovementRefreshDependencies() {
         var root = new GameObject("Avatar");
