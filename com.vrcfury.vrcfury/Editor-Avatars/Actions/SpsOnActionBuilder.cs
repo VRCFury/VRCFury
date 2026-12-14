@@ -1,4 +1,5 @@
-﻿using UnityEditor;
+﻿using static VF.Localization.VFLocale;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
 using VF.Feature.Base;
@@ -8,7 +9,7 @@ using VF.Utils;
 using VF.Utils.Controller;
 
 namespace VF.Actions {
-    [FeatureTitle("Enable SPS")]
+    [FeatureTitle("spsOnActionBuilder.title")]
     [FeatureHideTitleInEditor]
     internal class SpsOnActionBuilder : ActionBuilder<SpsOnAction> {
         public VFClip Build(SpsOnAction model) {
@@ -31,7 +32,7 @@ namespace VF.Actions {
         [FeatureEditor]
         public static VisualElement Editor(SerializedProperty prop) {
             var row = new VisualElement().Row();
-            row.Add(VRCFuryActionDrawer.Title("Enable SPS").FlexBasis(100));
+            row.Add(VRCFuryActionDrawer.Title(Tr("spsOnActionBuilder.enableSps")).FlexBasis(100));
             row.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("target")).FlexGrow(1));
             return row;
         }

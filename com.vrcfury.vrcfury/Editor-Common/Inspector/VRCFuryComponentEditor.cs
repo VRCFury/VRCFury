@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -23,8 +24,7 @@ namespace VF.Inspector {
         internal static void AddUnityVersionWarning(VisualElement content) {
 #if UNITY_2022_3_6
             content.Add(VRCFuryEditorUtils.Warn(
-                "Your Unity version (2022.3.6) is outdated and some things may be broken." +
-                $" Please update Unity to the newest recommended version in {AlcomUtils.GetName()}."
+                Tr("vrcFuryComponentEditor.yourUnityVersionIs", AlcomUtils.GetName())
             ));
 #endif
         }
@@ -67,7 +67,7 @@ namespace VF.Inspector {
         }
 
         protected override VisualElement CreateEditor(SerializedObject serializedObject, VRCFuryComponent target) {
-            return VRCFuryEditorUtils.Error("This VRCFury component is not available in this type of project");
+            return VRCFuryEditorUtils.Error(Tr("vrcFuryComponentEditor.thisVrcfuryComponentIs2"));
         }
     }
 
@@ -93,9 +93,9 @@ namespace VF.Inspector {
             try {
                 content.Add(CreateInspectorGUIUnsafe(versionLabel));
             } catch (Exception e) {
-                Debug.LogException(new Exception("Failed to render editor", e));
+                Debug.LogException(new Exception(Tr("vrcFuryComponentEditor.failedToRenderEditor2"), e));
                 content.Add(versionLabel);
-                content.Add(VRCFuryEditorUtils.Error("Failed to render editor (see Unity Console)"));
+                content.Add(VRCFuryEditorUtils.Error(Tr("vrcFuryComponentEditor.failedToRenderEditor")));
             }
 
             return content;
@@ -103,17 +103,16 @@ namespace VF.Inspector {
 
         private VisualElement CreateInspectorGUIUnsafe(VisualElement versionLabel) {
             if (!(target is UnityEngine.Component c)) {
-                return VRCFuryEditorUtils.Error("This isn't a component?");
+                return VRCFuryEditorUtils.Error(Tr("vrcFuryComponentEditor.thisIsnTA"));
             }
             if (!(c is T v)) {
-                return VRCFuryEditorUtils.Error("Unexpected type?");
+                return VRCFuryEditorUtils.Error(Tr("vrcFuryComponentEditor.unexpectedType"));
             }
 
             var loadError = v.GetBrokenMessage();
             if (loadError != null) {
                 return VRCFuryEditorUtils.Error(
-                    $"This VRCFury component failed to load ({loadError}). Please update VRCFury." +
-                    $" If this doesn't help, let us know on Discord at https://vrcfury.com/discord");
+                    Tr("vrcFuryComponentEditor.thisVrcfuryComponentFailed", loadError));
             }
             
             var isInstance = PrefabUtility.IsPartOfPrefabInstance(v);
@@ -143,7 +142,7 @@ namespace VF.Inspector {
                 body.SetEnabled(false);
 
                 var children = copyGameObject.GetComponents<T>();
-                if (children.Length != 1) body.Add(VRCFuryComponentHeader.CreateHeaderOverlay("Legacy Multi-Component"));
+                if (children.Length != 1) body.Add(VRCFuryComponentHeader.CreateHeaderOverlay(Tr("vrcFuryComponentEditor.legacyMultiComponent")));
                 foreach (var child in children) {
                     var childSo = new SerializedObject(child);
                     previewObjects.Add(childSo);
@@ -174,7 +173,7 @@ namespace VF.Inspector {
                 var isDeleted = EditorOnlyUtils.IsInsideEditorOnly(c.owner());
                 if (isDeleted && !hasDelete) {
                     warning.Add(VRCFuryEditorUtils.Error(
-                        "This VRCFury component is placed within an object that is tagged as EditorOnly or has a VRCFury 'Delete During Upload' component, and thus will not do anything!"));
+                        Tr("vrcFuryComponentEditor.thisVrcfuryComponentIs")));
                 }
                 
                 return warning;
@@ -222,8 +221,7 @@ namespace VF.Inspector {
         }
         
         private VisualElement CreateOverrideLabel() {
-            var baseText = "The VRCFury features in this prefab are overridden on this instance. Please revert them!" +
-                           " If you apply, it may corrupt data in the changed features.";
+            var baseText = Tr("vrcFuryComponentEditor.theVrcfuryFeaturesIn");
             var overrideLabel = VRCFuryEditorUtils.Error(baseText);
             overrideLabel.SetVisible(false);
 
@@ -258,7 +256,7 @@ namespace VF.Inspector {
 
             var label = new Button()
                 .OnClick(Open)
-                .Text("Edit in Prefab")
+                .Text(Tr("vrcFuryComponentEditor.editInPrefab"))
                 .TextAlign(TextAnchor.MiddleCenter)
                 .TextWrap()
                 .Padding(3, 5)

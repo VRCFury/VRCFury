@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using static VF.Localization.VFLocale;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
@@ -26,7 +27,7 @@ namespace VF.Service {
             Texture2D OptimizeTexture(Texture2D original) {
                 if (texCache.TryGetValue(original, out var output)) return output;
                 if (NeedsStreaming(original)) {
-                    output = original.Clone("Enabled mipmap streaming");
+                    output = original.Clone(Tr("fixMipmapStreamingService.enabledMipmapStreaming"));
                     using var so = new SerializedObject(output);
                     so.FindProperty("m_StreamingMipmaps").boolValue = true;
                     so.FindProperty("m_StreamingMipmapsPriority").intValue = 0;
@@ -47,7 +48,7 @@ namespace VF.Service {
                 foreach (var (propertyName, oldTexture) in original.GetTexture2DProperties()) {
                     var newTexture = OptimizeTexture(oldTexture);
                     if (oldTexture != newTexture) {
-                        output = output.Clone($"Replaced {oldTexture.name} with a copy that has mipmap streaming enabled");
+                        output = output.Clone(Tr("fixMipmapStreamingService.replacedWithACopy", oldTexture.name));
                         output.SetTextureFast(propertyName, newTexture);
                     }
                 }

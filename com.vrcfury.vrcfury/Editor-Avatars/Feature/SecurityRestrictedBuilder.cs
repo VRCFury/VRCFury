@@ -1,4 +1,5 @@
-﻿using System;
+﻿using static VF.Localization.VFLocale;
+using System;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -12,7 +13,7 @@ using VF.Service;
 using VF.Utils;
 
 namespace VF.Feature {
-    [FeatureTitle("Security Restricted")]
+    [FeatureTitle("securityRestrictedBuilder.title")]
     internal class SecurityRestrictedBuilder : FeatureBuilder<SecurityRestricted> {
         [VFAutowired] private readonly VFGameObject avatarObject;
         [VFAutowired] private readonly WorkLogService workLog;
@@ -24,7 +25,7 @@ namespace VF.Feature {
         [FeatureBuilderAction(FeatureOrder.SecurityRestricted)]
         public void Apply() {
             if (featureBaseObject == avatarObject) {
-                throw new Exception("The root object of your avatar cannot be security restricted, sorry!");
+                throw new Exception(Tr("securityRestrictedBuilder.theRootObjectOf"));
             }
             
             var parent = featureBaseObject.parent;
@@ -40,7 +41,7 @@ namespace VF.Feature {
 
             var security = globals.allBuildersInRun.OfType<SecurityLockBuilder>().FirstOrDefault();
             if (security == null) {
-                workLog.AddNote("Security PIN is unset. Disabled the restriction.");
+                workLog.AddNote(Tr("securityRestrictedBuilder.securityPinIsUnset"));
                 return;
             }
 
@@ -62,8 +63,7 @@ namespace VF.Feature {
         [FeatureEditor]
         public static VisualElement Editor() {
             return VRCFuryEditorUtils.Info(
-                "This object will be forcefully disabled until a Security Pin is entered in your avatar's menu." +
-                "Note: You MUST have a Security Pin Number component on your avatar root with a pin number set, or this will not do anything!"
+                Tr("securityRestrictedBuilder.thisObjectWillBe")
             );
         }
     }

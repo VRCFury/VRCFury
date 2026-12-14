@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.IO;
 using System.Threading;
 using UnityEditor;
@@ -52,24 +53,10 @@ namespace VF.Menu {
             var next = !Get();
             if (next) {
                 var ok = DialogUtils.DisplayDialog(
-                    "Warning",
-                    "WARNING:\n" +
-                    "* THIS VRCFURY FEATURE IS EXPERIMENTAL\n" +
-                    "* TAKE A PROJECT BACKUP FIRST\n" +
-                    "* Packages exported with the Udon Cleaner enabled will only be usable in projects using the Udon Cleaner." +
-                    " If you are going to distribute packages, consider using a dedicated project with the cleaner disabled!\n" +
-                    "* To undo this feature, you must disable this menu item, don't just uninstall VRCFury!\n" +
-                    "\n" +
-                    "Features:\n" +
-                    "* Udon properties will not randomly change in your scene and prefabs\n" +
-                    "* Prefab overrides won't list all udon components for no reason\n" +
-                    "* U# 'None' synced behaviours can be mixed with synced behaviours on the same object\n" +
-                    "* U# scripts will no longer have or need stupid .asset files alongside them\n" +
-                    "\n" +
-                    "This is reversible, but to do so, you MUST disable this option in VRCFury, do not just remove the plugin\n\n" +
-                    "Are you sure you want to enable it?",
-                    "Yes, Enable It",
-                    "Cancel"
+                    Tr("udonCleanerMenuItem.warning"),
+                    Tr("udonCleanerMenuItem.warningThisVrcfuryFeature"),
+                    Tr("udonCleanerMenuItem.yesEnableIt"),
+                    Tr("common.cancel")
                 );
                 if (!ok) return;
                 var flagPath = GetFlagPath();
@@ -81,12 +68,10 @@ namespace VF.Menu {
                 EditorUtility.RequestScriptReload();
             } else {
                 var ok = DialogUtils.DisplayDialog(
-                    "Warning",
-                    "To uninstall Udon Cleaner, VRCFury must repopulate all the vanilla udon junk in every scene and prefab." +
-                    " This can take a couple minutes.\n\n" +
-                    "Continue?",
-                    "Yes, Remove Udon Cleaner",
-                    "Cancel"
+                    Tr("udonCleanerMenuItem.warning"),
+                    Tr("udonCleanerMenuItem.toUninstallUdonCleaner"),
+                    Tr("udonCleanerMenuItem.yesRemoveUdonCleaner"),
+                    Tr("common.cancel")
                 );
                 if (!ok) return;
                 var flagPath = GetFlagPath();
@@ -106,19 +91,17 @@ namespace VF.Menu {
         private static void ClickUninstallAgain() {
             if (Get()) {
                 DialogUtils.DisplayDialog(
-                    "Warning",
-                    "You can't run this if Udon Cleaner is already enabled",
-                    "Ok"
+                    Tr("udonCleanerMenuItem.warning"),
+                    Tr("udonCleanerMenuItem.youCanTRun"),
+                    Tr("common.ok")
                 );
                 return;
             }
             var ok = DialogUtils.DisplayDialog(
-                "Warning",
-                "Only run this if you were asked on the vrcfury discord. " +
-                "Running this at the wrong time can blow up your project.\n\n" +
-                "Continue?",
-                "Yes, I'm sure, things may break forever",
-                "Cancel"
+                Tr("udonCleanerMenuItem.warning"),
+                Tr("udonCleanerMenuItem.onlyRunThisIf"),
+                Tr("udonCleanerMenuItem.yesIMSure"),
+                Tr("common.cancel")
             );
             if (!ok) return;
             UdonCleanerUninstaller.Uninstall();

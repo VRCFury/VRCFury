@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.IO;
 using System.Linq;
@@ -79,9 +80,8 @@ namespace VF.Utils {
             if (settings == null || (repositoryList != null && repositoryList.Type != JTokenType.Null && !(repositoryList is JArray))) return null;
             var repo = (repositoryList as JArray)?.OfType<JObject>().FirstOrDefault(entry =>
                 ReadString(entry["id"]) == RepoId || IsOfficialUrl(ReadString(entry["url"])));
-            var issue = repo == null ? "missing" : isDisabled(repo) ? "disabled" : null;
-            return issue == null ? null : $"VRCFury is {issue} in your {app} repository settings. "
-                + "You will not receive updates until this is fixed. The repository URL is vcc.vrcfury.com";
+            if (repo == null) return Tr("vccRepositoryStatus.repositoryMissing", app);
+            return isDisabled(repo) ? Tr("vccRepositoryStatus.repositoryDisabled", app) : null;
         }
 
         private static JObject ReadSettings(string path) {

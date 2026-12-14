@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -55,13 +56,15 @@ namespace VF.Service {
 
             var useMerger = whenCollected.Any() || inhibitors.GetKeys().Any() || usedOwners.Count > 1;
             workLog.AddSection(
-                "Tracking Control Conflict Report",
-                "Consumers (vrcf blink / visemes): " + (whenCollected.Any() ? "Yes" : "No")
-                + "\nInhibitors (vrcf actions affecting tracking control): " + (inhibitors.GetKeys().Any() ? "Yes" : "No")
-                + "\nTracking Control Contributors:"
-                + (usedOwners.Count > 0
+                Tr("trackingConflictResolverService.trackingControlConflictReport"),
+                Tr(
+                    "trackingConflictResolverService.consumersVrcfBlinkVisemes",
+                    (whenCollected.Any() ? "Yes" : "No"),
+                    (inhibitors.GetKeys().Any() ? "Yes" : "No"),
+                    (usedOwners.Count > 0
                     ? "\n" + usedOwners.OrderBy(owner => owner).Select(owner => $"* {owner}").Join('\n')
                     : " None")
+                )
             );
             if (!useMerger) {
                 return;

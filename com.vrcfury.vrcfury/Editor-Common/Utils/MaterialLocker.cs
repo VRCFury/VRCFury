@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -26,8 +27,7 @@ namespace VF.Utils {
                 LockUnsafe(mat);
             } catch (Exception e) {
                 throw new ExceptionWithCause(
-                    $"Failed to lock material {mat.name}. This usually means your Poiyomi is out of date. " +
-                    $"You can update it from https://poiyomi.github.io/vpm",
+                    Tr("materialLocker.failedToLockMaterial", mat.name),
                     e
                 );
             }

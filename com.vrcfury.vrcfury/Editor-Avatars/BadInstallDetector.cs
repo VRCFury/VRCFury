@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -15,13 +16,9 @@ namespace VF {
 
             if (isLocalPackage && manifestContainsVrcfury) {
                 DialogUtils.DisplayDialog(
-                    "VRCFury",
-                    "The VRCFury install is partially corrupt. The updater may have broken, or you may have updated " +
-                    $"from an old manual install to a package-managed version using {AlcomUtils.GetName()}.\n" +
-                    "\n" +
-                    "Please download and import " +
-                    "https://vrcfury.com/installer to resolve this issue.",
-                    "Ok"
+                    Tr("common.vrcfury"),
+                    Tr("badInstallDetector.theVrcfuryInstallIs", AlcomUtils.GetName()),
+                    Tr("common.ok")
                 );
             }
         }

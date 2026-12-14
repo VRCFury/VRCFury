@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Collections.Generic;
 using UnityEngine;
 using VF.Exceptions;
@@ -17,7 +18,7 @@ namespace VF.Builder.Haptics {
         ) {
             var bakedMesh = MeshBaker.BakeMesh(renderer, origin, true);
             if (bakedMesh == null)
-                throw new VRCFBuilderException("Failed to bake mesh for SPS configuration");
+                throw new VRCFBuilderException(Tr("spsBaker.failedToBakeMesh"));
 
             var vertexCount = bakedMesh.vertices.Length;
             var blendshapeCount = spsBlendshapes?.Count ?? 0;

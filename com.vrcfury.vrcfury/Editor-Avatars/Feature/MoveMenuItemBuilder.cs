@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -12,20 +13,20 @@ using VF.Utils;
 using VRC.SDK3.Avatars.ScriptableObjects;
 
 namespace VF.Feature {
-    [FeatureTitle("Move or Rename Menu Item")]
+    [FeatureTitle("moveMenuItemBuilder.title")]
     [FeatureRootOnly]
     internal class MoveMenuItemBuilder : FeatureBuilder<MoveMenuItem> {
         
         [FeatureEditor]
         public static VisualElement Editor(SerializedProperty prop, VFGameObject avatarObject) {
             var content = new VisualElement();
-            content.Add(VRCFuryEditorUtils.Info("This feature will move a menu item to another location. You can use slashes to make subfolders."));
+            content.Add(VRCFuryEditorUtils.Info(Tr("moveMenuItemBuilder.thisFeatureWillMove")));
 
             var fromPath = prop.FindPropertyRelative("fromPath");
             var toPath = prop.FindPropertyRelative("toPath");
             
-            content.Add(SelectButton(avatarObject, false, fromPath, label: "From Path"));
-            content.Add(SelectButton(avatarObject, true, toPath, label: "To Path", append: () => {
+            content.Add(SelectButton(avatarObject, false, fromPath, label: Tr("moveMenuItemBuilder.fromPath")));
+            content.Add(SelectButton(avatarObject, true, toPath, label: Tr("moveMenuItemBuilder.toPath"), append: () => {
                 return GetLastMenuSlug(fromPath.stringValue, "New Thing");
             }));
 
@@ -46,9 +47,9 @@ namespace VF.Feature {
             [CanBeNull] VFGameObject avatarObject,
             bool foldersOnly,
             SerializedProperty prop,
-            string label = "Menu Path",
+            string label = null,
             Func<string> append = null,
-            string selectLabel = "Select",
+            string selectLabel = null,
             string tooltip = null,
             bool immediate = false,
             Vector2? pos = null,
@@ -86,7 +87,7 @@ namespace VF.Feature {
                         .ToList();
                     if (prefix.Count == 0) {
                         if (foldersOnly) {
-                            group.Add("<Select this folder>", "");
+                            group.Add(Tr("moveMenuItemBuilder.selectThisFolder"), "");
                         }
 
                         foreach (var child in children) {
@@ -95,7 +96,7 @@ namespace VF.Feature {
                     } else {
                         if (children.Count > 0) {
                             var subGroup = group.AddGroup(prefix.Last());
-                            subGroup.Add("<Select this folder>", PathToString(prefix));
+                            subGroup.Add(Tr("moveMenuItemBuilder.selectThisFolder"), PathToString(prefix));
                             foreach (var child in children) {
                                 AddItem(subGroup, child);
                             }
@@ -105,7 +106,7 @@ namespace VF.Feature {
                     }
                 }
 
-                var window = new VrcfSearchWindow("Avatar Menu Items");
+                var window = new VrcfSearchWindow(Tr("moveMenuItemBuilder.avatarMenuItems"));
                 AddItem(window.GetMainGroup(), new string[] { });
 
                 window.Open(Apply, pos);
@@ -117,8 +118,8 @@ namespace VF.Feature {
             }
 
             var row = new VisualElement().Row();
-            row.Add(VRCFuryEditorUtils.Prop(prop, label, tooltip: tooltip, placeholder: placeholder).FlexGrow(1));
-            row.Add(new Button(OnClick) { text = selectLabel });
+            row.Add(VRCFuryEditorUtils.Prop(prop, label ?? Tr("moveMenuItemBuilder.menuPath"), tooltip: tooltip, placeholder: placeholder).FlexGrow(1));
+            row.Add(new Button(OnClick) { text = selectLabel ?? Tr("moveMenuItemBuilder.select") });
             return row;
         }
     }

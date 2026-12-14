@@ -1,4 +1,5 @@
 
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -61,7 +62,7 @@ namespace VF.Injector {
         public void Set(Type type, object service) {
             if (service == null) throw new ArgumentNullException(nameof(service));
             if (services.ContainsKey(type)) {
-                throw new Exception("Service of type " + type.Name + " already set");
+                throw new Exception(Tr("vrcFuryInjector.serviceOfTypeAlready", type.Name));
             }
             services[type] = service;
             foreach (var parent in GetAllParents(type)) {
@@ -145,7 +146,12 @@ namespace VF.Injector {
 
                 if (context.fieldName != null && qualifiedObjects.TryGetValue(context.fieldName, out var finished2)) {
                     if (finished2 != null && !type.IsInstanceOfType(finished2)) {
-                        throw new Exception($"{context.fieldName} was set to {finished2.GetType().FullName}, but {type.FullName} was requested");
+                        throw new Exception(Tr(
+                            "vrcFuryInjector.wasSetToBut",
+                            context.fieldName,
+                            finished2.GetType().FullName,
+                            type.FullName
+                        ));
                     }
                     return finished2;
                 }
@@ -153,12 +159,16 @@ namespace VF.Injector {
                 var implementations = GetServiceTypes(type);
                 if (implementations.Count == 1) return GetConcreteService(implementations.First(), context);
                 if (implementations.Count > 1) {
-                    throw new Exception($"{type.FullName} {context.fieldName} has multiple implementations in this injector");
+                    throw new Exception(Tr(
+                        "vrcFuryInjector.hasMultipleImplementationsIn",
+                        type.FullName,
+                        context.fieldName
+                    ));
                 }
                 if (context.nullable) return null;
-                throw new Exception($"{type.FullName} {context.fieldName} was not found in this injector");
+                throw new Exception(Tr("vrcFuryInjector.wasNotFoundIn", type.FullName, context.fieldName));
             } catch(Exception e) {
-                throw new Exception($"Error while constructing {type.FullName} service", e);
+                throw new Exception(Tr("vrcFuryInjector.errorWhileConstructingService", type.FullName), e);
             }
         }
 
@@ -173,7 +183,11 @@ namespace VF.Injector {
                 var parents = new List<Type>();
                 if (context.parents != null) {
                     if (context.parents.Contains(type)) {
-                        throw new Exception($"{type.FullName} is already being constructed (dependency loop?) {context.parents.Select(t => t.Name).Join(',')}");
+                        throw new Exception(Tr(
+                            "vrcFuryInjector.isAlreadyBeingConstructed",
+                            type.FullName,
+                            context.parents.Select(t => t.Name).Join(',')
+                        ));
                     }
                     parents.AddRange(context.parents);
                 }
@@ -192,7 +206,7 @@ namespace VF.Injector {
 
                 return instance;
             } catch(Exception e) {
-                throw new Exception($"Error while constructing {type.FullName} service", e);
+                throw new Exception(Tr("vrcFuryInjector.errorWhileConstructingService", type.FullName), e);
             }
         }
 

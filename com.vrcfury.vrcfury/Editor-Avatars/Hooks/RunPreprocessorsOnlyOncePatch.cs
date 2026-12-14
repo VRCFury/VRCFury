@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
@@ -62,12 +63,9 @@ namespace VF.Hooks {
 
         private static void ShowFailDialog() {
             EditorUtility.DisplayDialog(
-                "Error",
-                "Avatar preprocessors have already run on this object and can not be run again." +
-                " You may be trying to upload a test copy of your avatar, which is not allowed." +
-                " Running preprocessors multiple times can cause various bugs, such as parameter desync on different platforms," +
-                " worse performance due to optimizers running multiple times, and other unexpected outcomes.",
-                "Ok"
+                Tr("runPreprocessorsOnlyOncePatch.error"),
+                Tr("runPreprocessorsOnlyOncePatch.avatarPreprocessorsHaveAlready"),
+                Tr("common.ok")
             );
         }
 

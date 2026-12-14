@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -60,16 +61,14 @@ namespace VF.Builder.Haptics.Patcher {
                 PatchUnsafe(mat, keepImports, hasBlendshapes);
                 mat.renderQueue = renderQueue;
             } catch(SpsErrorMatException e) {
-                var msg = $"Your avatar is using a material ({mat.name}) that couldn't load properly.\n\n" +
-                          $"The shader used by this material may be broken or out of date in your project. Ask the creator of this asset what shader and version should be used.";
+                var msg = Tr("spsPatcher.yourAvatarIsUsing", mat.name);
                 if (e.Message != null) {
                     msg += "\n\n" + e.Message;
                 }
                 throw new SneakyException(msg);
             } catch (Exception e) {
                 throw new ExceptionWithCause(
-                    $"Failed to patch shader with SPS. Report this on the VRCFury Discord. " +
-                    $"Maybe this shader isn't supported yet: {mat.shader.name}",
+                    Tr("spsPatcher.failedToPatchShader", mat.shader.name),
                     e
                 );
             }
@@ -139,7 +138,7 @@ namespace VF.Builder.Haptics.Patcher {
         ) {
             if (!preparingShaders.Add(shader)) {
                 if (optionalFallback) return null;
-                throw new Exception($"Circular UsePass reference to {shader.name}");
+                throw new Exception(Tr("spsPatcher.circularUsepassReferenceTo", shader.name));
             }
             try {
                 return PrepareShaderCore(shader, keepImports, hasBlendshapes, parentHash, pending, requiredPasses, optionalFallback);
@@ -202,7 +201,7 @@ namespace VF.Builder.Haptics.Patcher {
             contents = SpsProgramPatcher.DisableLegacyDeformation(contents);
 
             if (contents.Contains("_SPS_Bake")) {
-                throw new Exception("Shader appears to already be patched, which should be impossible");
+                throw new Exception(Tr("spsPatcher.shaderAppearsToAlready"));
             }
 
             var properties = parentHash == null ? includeResolver.ReadExpandedFile($"{pathToSps}/deform/sps_props.cginc") : null;
@@ -236,7 +235,7 @@ namespace VF.Builder.Haptics.Patcher {
                             patchedPrograms += num;
                             return newPass;
                         } catch (Exception e) {
-                            throw new ExceptionWithCause($"Failed to patch pass #{passNum}", e);
+                            throw new ExceptionWithCause(Tr("spsPatcher.failedToPatchPass", passNum), e);
                         }
                     },
                     rest => {
@@ -245,7 +244,7 @@ namespace VF.Builder.Haptics.Patcher {
                             patchedPrograms += num;
                             return newRest;
                         } catch (Exception e) {
-                            throw new ExceptionWithCause($"Failed to patch non-pass segment", e);
+                            throw new ExceptionWithCause(Tr("spsPatcher.failedToPatchNon"), e);
                         }
                     }
                 );
@@ -254,7 +253,7 @@ namespace VF.Builder.Haptics.Patcher {
             contents = referenced.contents;
             if (patchedPrograms == 0 && !referenced.patched) {
                 if (optionalFallback) return null;
-                throw new Exception("No programs found");
+                throw new Exception(Tr("spsPatcher.noProgramsFound"));
             }
 
             var patch = new PatchResult {
@@ -300,7 +299,7 @@ namespace VF.Builder.Haptics.Patcher {
                     .Select(reference => reference.pass).ToHashSet(StringComparer.OrdinalIgnoreCase);
                 var shader = Shader.Find(group.Key);
                 if (!shader) {
-                    if (usePasses.Count > 0) throw new Exception("Failed to find included shader: " + group.Key);
+                    if (usePasses.Count > 0) throw new Exception(Tr("spsPatcher.failedToFindIncluded", group.Key));
                     continue;
                 }
                 var child = PrepareShader(
@@ -354,7 +353,7 @@ namespace VF.Builder.Haptics.Patcher {
         /** Renames the shader and adds SPS properties to its Properties block, creating one if needed. */
         private static string RewriteShaderHeader(string contents, string newName, string properties) {
             var declaration = ShaderLabParser.ReadShaderDeclaration(contents)
-                ?? throw new VRCFBuilderException("Failed to find the shader declaration.");
+                ?? throw new VRCFBuilderException(Tr("spsPatcher.failedToFindThe2"));
             var (nameStart, nameLength, brace) = declaration;
 
             if (properties != null) {
@@ -427,7 +426,7 @@ namespace VF.Builder.Haptics.Patcher {
                     container = ScriptableObject.CreateInstance<BinaryContainer>();
                     VRCFuryAssetDatabase.SaveAsset(container, patch.path, subAssets: new[] { shader });
                     if (!shader.IsSaved()) {
-                        throw new VRCFBuilderException($"Failed to save the generated SPS shader at {patch.path}.");
+                        throw new VRCFBuilderException(Tr("spsPatcher.failedToSaveThe", patch.path));
                     }
                     ShaderUtil.RegisterShader(shader);
                     patch.shader = shader;
@@ -493,10 +492,15 @@ namespace VF.Builder.Haptics.Patcher {
             var hasErrors = newShader && ShaderUtil.ShaderHasError(newShader);
             if (newShader && !hasErrors && newShader.name == patch.name) return;
             if (!newShader) {
-                throw new VRCFBuilderException("Patch succeeded, but shader failed to generate. Check the Unity log for compiler errors.\n\n" + patch.path);
+                throw new VRCFBuilderException(Tr("spsPatcher.patchSucceededButShader2", patch.path));
             }
             if (!hasErrors) {
-                throw new VRCFBuilderException($"Expected generated shader '{patch.name}', but Unity imported '{newShader.name}' at {patch.path}.");
+                throw new VRCFBuilderException(Tr(
+                    "spsPatcher.expectedGeneratedShaderBut",
+                    patch.name,
+                    newShader.name,
+                    patch.path
+                ));
             }
 
             var shader = patch.source;
@@ -508,13 +512,24 @@ namespace VF.Builder.Haptics.Patcher {
                 var vanillaError = ShaderUtil
                     .GetShaderMessages(shader)
                     .First(x => x.severity == ShaderCompilerMessageSeverity.Error);
-                throw new SpsErrorMatException($"The vanilla shader at {AssetDatabase.GetAssetPath(shader)} has an internal error:\n\n" + vanillaError.file+":"+vanillaError.line+" "+vanillaError.message);
+                throw new SpsErrorMatException(Tr(
+                    "spsPatcher.theVanillaShaderAt",
+                    AssetDatabase.GetAssetPath(shader),
+                    vanillaError.file,
+                    vanillaError.line,
+                    vanillaError.message
+                ));
             }
 
             var patchedError = ShaderUtil
                 .GetShaderMessages(newShader)
                 .First(x => x.severity == ShaderCompilerMessageSeverity.Error);
-            throw new VRCFBuilderException("Patch succeeded, but shader failed to compile.\n\n" + patchedError.file+":"+patchedError.line+" "+patchedError.message);
+            throw new VRCFBuilderException(Tr(
+                "spsPatcher.patchSucceededButShader",
+                patchedError.file,
+                patchedError.line,
+                patchedError.message
+            ));
         }
 
         private (string,int) PatchPass(
@@ -542,7 +557,7 @@ namespace VF.Builder.Haptics.Patcher {
                         includeResolver
                     );
                 } catch (Exception e) {
-                    throw new ExceptionWithCause($"Failed to patch program #{patchedPrograms}", e);
+                    throw new ExceptionWithCause(Tr("spsPatcher.failedToPatchProgram", patchedPrograms), e);
                 }
             });
 
@@ -557,7 +572,7 @@ namespace VF.Builder.Haptics.Patcher {
             var path = AssetDatabase.GUIDToAssetPath("6cf9adf85849489b97305dfeecc74768");
             if (string.IsNullOrWhiteSpace(path)) {
                 throw new Exception(
-                    "Failed to find the file path to SPS includes. This usually means the unity asset database is confused. Try removing and then re-adding VRCFury.");
+                    Tr("spsPatcher.failedToFindThe"));
             }
             return path;
         }
@@ -620,7 +635,7 @@ namespace VF.Builder.Haptics.Patcher {
             var path = AssetDatabase.GetAssetPath(shader);
             if (string.IsNullOrWhiteSpace(path)) {
                 if (optionalFallback) return null;
-                throw new Exception("Failed to find source file for the shader");
+                throw new Exception(Tr("spsPatcher.failedToFindSource2"));
             }
 
             if (path.StartsWith("Resources") || path.StartsWith("Library")) {
@@ -636,7 +651,7 @@ namespace VF.Builder.Haptics.Patcher {
                     throw new SpsErrorMatException();
                 } else {
                     throw new VRCFBuilderException(
-                        "SPS does not yet support this built-in unity shader.");
+                        Tr("spsPatcher.spsDoesNotYet"));
                 }
             }
 
@@ -650,18 +665,18 @@ namespace VF.Builder.Haptics.Patcher {
                     content = sourceAsset.text;
                 } else if (path.EndsWith(".shadergraph", StringComparison.OrdinalIgnoreCase)) {
                     if (!ReflectionHelper.IsReady<ShaderGraphReflection>()) {
-                        throw new Exception("Failed to access Shader Graph's shader source generator: " + path);
+                        throw new Exception(Tr("spsPatcher.failedToAccessShader", path));
                     }
                     content = (string)ShaderGraphReflection.GetShaderText.Invoke(null, new object[] { path, null, null, null });
                 } else if (path.EndsWith(".lilcontainer")) {
                     if (!ReflectionHelper.IsReady<LilReflection>()) {
-                        throw new Exception("Failed to access lilToon shader container internals");
+                        throw new Exception(Tr("spsPatcher.failedToAccessLiltoon"));
                     }
                     content = (string)ReflectionUtils.CallWithOptionalParams(LilReflection.UnpackContainer, null, path);
                     var shaderLibsPath = (string)LilReflection.ShaderLibsPath.GetValue(null);
                     content = content.Replace("\"Includes", "\"" + shaderLibsPath);
                 } else {
-                    throw new Exception("Failed to find source for post-processed shader: " + path);
+                    throw new Exception(Tr("spsPatcher.failedToFindSource", path));
                 }
             } else {
                 using (var sr = new StreamReader(path)) {

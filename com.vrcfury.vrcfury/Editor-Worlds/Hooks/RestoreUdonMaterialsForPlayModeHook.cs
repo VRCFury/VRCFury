@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -132,7 +133,10 @@ namespace VF.Hooks {
 
             if (lines.Count == 0) return;
             Debug.LogWarning(
-                "[VRCFury] Restored play mode material changes on exit:\n" + string.Join("\n", lines)
+                Tr(
+                    "restoreUdonMaterialsForPlayModeHook.vrcfuryRestoredPlayMode",
+                    string.Join("\n", lines)
+                )
             );
         }
 
@@ -218,8 +222,10 @@ namespace VF.Hooks {
                 if (materialsToRestore.Count == 0) return paths;
 
                 Debug.Log(
-                    "[VRCFury] Temporarily restoring tracked materials for asset save:\n" +
-                    string.Join("\n", materialsToRestore.Select(mat => AssetDatabase.GetAssetPath(mat)))
+                    Tr(
+                        "saveHooks.vrcfuryTemporarilyRestoringTracked",
+                        string.Join("\n", materialsToRestore.Select(mat => AssetDatabase.GetAssetPath(mat)))
+                    )
                 );
 
                 pendingSaveSnapshots = SnapshotCurrentMaterials(materialsToRestore);

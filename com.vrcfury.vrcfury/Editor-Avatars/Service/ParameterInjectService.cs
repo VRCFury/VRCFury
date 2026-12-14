@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using VF.Feature.Base;
@@ -31,9 +32,12 @@ namespace VF.Service {
         public void Validate() {
             if (!BuildTargetUtils.IsDesktop()) return;
             foreach (var request in requests) {
-                throw new Exception($"Cannot inject parameter '{request.sourceParam}' from "
-                    + $"'{request.sourceObject?.GetDebugPath() ?? "(missing object)"}' into '{request.resolvedParam}': "
-                    + "the source does not support this parameter.");
+                throw new Exception(Tr(
+                    "parameterInjectService.cannotInjectParameterFrom",
+                    request.sourceParam,
+                    request.sourceObject?.GetDebugPath() ?? Tr("parameterInjectService.missingObject"),
+                    request.resolvedParam
+                ));
             }
         }
     }

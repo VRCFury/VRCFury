@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -117,21 +118,19 @@ namespace VF.Builder {
                 if (current.boneObjects.TryGetValue(findBone, out var obj) && obj != null) return obj;
                 if (current.bonePaths.TryGetValue(findBone, out var path)) {
                     throw new VRCFBuilderException(
-                        "Failed to find " + findBone + " object on avatar, but bone was listed in humanoid descriptor. " +
-                        "Did you rename one of your avatar's bones by accident? The path to this bone should be:\n" +
-                        path
+                        Tr("vrcfArmatureCache.failedToFindObject", findBone, path)
                     );
                 }
             }
             if (current?.bonePaths.ContainsKey(HumanBodyBones.Hips) != true) {
                 var animator = avatarObject == null ? null : avatarObject.GetComponent<Animator>();
                 if (animator == null)
-                    throw new Exception($"{findBone} bone could not be found because the avatar's Animator is missing");
+                    throw new Exception(Tr("vrcfArmatureCache.boneCouldNotBe3", findBone));
                 if (animator.avatar == null)
-                    throw new Exception($"{findBone} bone could not be found because the Animator doesn't have an Avatar set");
-                throw new Exception($"{findBone} bone could not be found because avatar's rig is not set to humanoid");
+                    throw new Exception(Tr("vrcfArmatureCache.boneCouldNotBe2", findBone));
+                throw new Exception(Tr("vrcfArmatureCache.boneCouldNotBe", findBone));
             }
-            throw new VRCFBuilderException($"{findBone} bone isn't set in this avatar's rig");
+            throw new VRCFBuilderException(Tr("vrcfArmatureCache.boneIsnTSet", findBone));
         }
 
         private static int GetSkeletonIndex(SerializedObject so, HumanBodyBones humanoidIndex) {
@@ -154,7 +153,7 @@ namespace VF.Builder {
                 indexInBoneIndex = (int)humanoidIndex - (int)HumanBodyBones.RightThumbProximal;
                 boneIndexProp = "m_Avatar.m_Human.data.m_RightHand.data.m_HandBoneIndex";
             } else {
-                throw new VRCFBuilderException("Unknown bone index " + humanoidIndex);
+                throw new VRCFBuilderException(Tr("vrcfArmatureCache.unknownBoneIndex", humanoidIndex));
             }
 
             using var array = so.FindProperty(boneIndexProp);
@@ -174,7 +173,7 @@ namespace VF.Builder {
             var output = new Dictionary<int, long>();
             using var boneHashArray = so.FindProperty("m_Avatar.m_Human.data.m_Skeleton.data.m_ID");
             if (boneHashArray == null || !boneHashArray.isArray) {
-                throw new VRCFBuilderException("Bone hash array is missing");
+                throw new VRCFBuilderException(Tr("vrcfArmatureCache.boneHashArrayIs"));
             }
             var index = 0;
             foreach (var element in boneHashArray.IterateArray()) {
@@ -186,7 +185,7 @@ namespace VF.Builder {
         private static Dictionary<long,string> GetBoneHashToPath(SerializedObject so) {
             using var tosArray = so.FindProperty("m_TOS");
             if (tosArray == null || !tosArray.isArray) {
-                throw new VRCFBuilderException("TOS array is missing");
+                throw new VRCFBuilderException(Tr("vrcfArmatureCache.tosArrayIsMissing"));
             }
             int count = tosArray.arraySize;
             var output = new Dictionary<long, string>(count);

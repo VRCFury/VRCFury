@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using UnityEditor.Animations;
 using VF.Utils.Controller;
@@ -14,7 +15,7 @@ namespace VF.Utils {
         protected abstract bool IsValidType(BlendTreeType type);
 
         private void AssertValidType() {
-            if (!IsValidType(tree.blendType)) throw new Exception("Blendtree is unexpectedly the wrong type");
+            if (!IsValidType(tree.blendType)) throw new Exception(Tr("vfBlendTree.blendtreeIsUnexpectedlyThe"));
         }
 
         public static implicit operator VFMotion(VFBlendTree d) => d.tree;
@@ -22,7 +23,7 @@ namespace VF.Utils {
         protected delegate void WithChild(VFTreeChild child);
         protected void Add(VFMotion motion, WithChild with) {
             AssertValidType();
-            if (motion == null) throw new Exception("motion cannot be null");
+            if (motion == null) throw new Exception(Tr("vfBlendTree.motionCannotBeNull"));
 
             var newChild = new VFTreeChild {
                 timeScale = 1,

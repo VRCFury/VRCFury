@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
@@ -19,7 +20,7 @@ namespace VF.Hooks.UnityFixes {
                         .Any();
                     if (hasVrcf) {
                         if (UnityCompatUtils.DisablePrefabAutosave()) {
-                            Debug.Log("VRCFury disabled AutoSave as it causes a crazy amount of lag while editing components on large prefabs");
+                            Debug.Log(Tr("disableAutoSaveHook.vrcfuryDisabledAutosaveAs"));
                         }
                     }
                 }

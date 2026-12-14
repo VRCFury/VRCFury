@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 #if ! VRC_NEW_HOOK_API
 
 using System;
@@ -34,10 +35,10 @@ namespace VF.Hooks.VrcsdkFixes {
         }
 
         private static void PerformPatch() {
-            Debug.Log("VRCFury is patching VRC component whitelist ...");
+            Debug.Log(Tr("whitelistPatch.vrcfuryIsPatchingVrc"));
             Exception preprocessPatchEx = null;
             try {
-                Debug.Log("Checking new whitelist ...");
+                Debug.Log(Tr("whitelistPatch.checkingNewWhitelist"));
                 var whitelist = Reflection.ComponentTypeWhiteListCommonSdkBase.GetValue(null);
                 Reflection.ComponentTypeWhiteListCommonSdkBase.SetValue(null, UpdateComponentList((string[])whitelist));
             } catch (Exception e) {
@@ -45,23 +46,23 @@ namespace VF.Hooks.VrcsdkFixes {
             }
 
             try {
-                Debug.Log("Checking old whitelist ...");
+                Debug.Log(Tr("whitelistPatch.checkingOldWhitelist"));
                 var whitelist = Reflection.ComponentTypeWhiteListCommonSdk3.GetValue(null);
                 Reflection.ComponentTypeWhiteListCommonSdk3.SetValue(null, UpdateComponentList((string[])whitelist));
             } catch (Exception) {
                 if (preprocessPatchEx != null) {
-                    Debug.LogError(new Exception("VRCFury preprocess patch failed", preprocessPatchEx));
+                    Debug.LogError(new Exception(Tr("whitelistPatch.vrcfuryPreprocessPatchFailed"), preprocessPatchEx));
                 }
             }
             
             // This is purely here because some other addons initialize the vrcsdk whitelist cache for some reason
             try {
-                Debug.Log("Clearing whitelist cache ...");
+                Debug.Log(Tr("whitelistPatch.clearingWhitelistCache"));
                 var whitelists = Reflection.WhitelistCache.GetValue(null);
                 var clearMethod = whitelists.GetType().VFMethod("Clear");
                 clearMethod.Invoke(whitelists, new object[] {});
             } catch (Exception e) {
-                Debug.LogError(new Exception("VRCFury failed to clear whitelist cache", e));
+                Debug.LogError(new Exception(Tr("whitelistPatch.vrcfuryFailedToClear"), e));
             }
         }
         

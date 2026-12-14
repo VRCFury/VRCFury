@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 #if VRCSDK_HAS_FACE_TRACKING
 using System;
 using System.Linq;
@@ -21,13 +22,12 @@ namespace VF.Inspector {
             SerializedProperty disableEyeBoneRotation = null
         ) {
             var output = new Foldout {
-                text = "Face Tracking",
+                text = Tr("faceTrackingEditor.faceTracking"),
                 value = meshes.arraySize > 0 || sets.arraySize > 0 || behaviors.arraySize > 0
             };
             output.Add(VRCFuryEditorUtils.Warn(
-                "If you're adding an accessory to the avatar's face, use Blendshape Link instead. " +
-                "Do NOT add face tracking for the accessory in this section."));
-            var meshSection = VRCFuryEditorUtils.Section("Face Tracking Meshes").AddTo(output);
+                Tr("faceTrackingEditor.ifYouReAdding")));
+            var meshSection = VRCFuryEditorUtils.Section(Tr("faceTrackingEditor.faceTrackingMeshes")).AddTo(output);
             meshSection.Add(ObjectReferenceDrawer.List(meshes, new ObjectReferenceDrawer.Options {
                 defaultMode = ObjectReference.Mode.ObjectReference,
                 allowBone = false,
@@ -38,17 +38,17 @@ namespace VF.Inspector {
                 rootOptions.Add(VRCFuryEditorUtils.RefreshOnTrigger(() => {
                     if (!CanConfigureVisemeDampening(meshes)) return new VisualElement();
                     var options = new VisualElement();
-                    var section = VRCFuryEditorUtils.Section("Viseme Dampening");
-                    section.Add(VRCFuryEditorUtils.BetterProp(dampenMode, "Viseme Dampen",
-                        tooltip: "None: No dampening. Dampen Tracking: Active visemes dampen mouth-related tracking. Dampen Visemes: Tracking dampens visemes."));
+                    var section = VRCFuryEditorUtils.Section(Tr("faceTrackingEditor.visemeDampening"));
+                    section.Add(VRCFuryEditorUtils.BetterProp(dampenMode, Tr("faceTrackingEditor.visemeDampen"),
+                        tooltip: Tr("faceTrackingEditor.noneNoDampeningDampen")));
                     section.Add(VRCFuryEditorUtils.RefreshOnChange(() => {
                         if (dampenMode.intValue == (int)VRCAvatarDescriptor.VisemeDampenMode.None) return new VisualElement();
-                        return VRCFuryEditorUtils.BetterProp(dampenAmount, "Dampen Amount",
-                            tooltip: "Amount (0-1) for the selected dampening mode.");
+                        return VRCFuryEditorUtils.BetterProp(dampenAmount, Tr("faceTrackingEditor.dampenAmount"),
+                            tooltip: Tr("faceTrackingEditor.amountForTheSelected"));
                     }, dampenMode));
                     options.Add(section);
                     if (disableEyeBoneRotation != null) {
-                        options.Add(VRCFuryEditorUtils.BetterProp(disableEyeBoneRotation, "Disable Avatar Descriptor Eye Bone Rotation"));
+                        options.Add(VRCFuryEditorUtils.BetterProp(disableEyeBoneRotation, Tr("faceTrackingEditor.disableAvatarDescriptorEye")));
                     }
                     return options;
                 }, meshes.serializedObject, out var refreshRootOptions));
@@ -56,13 +56,13 @@ namespace VF.Inspector {
                 rootOptions.TrackPropertyValue(meshes, _ => refreshRootOptions());
                 output.Add(rootOptions);
             }
-            var setsSection = VRCFuryEditorUtils.Section("Face Tracking Blendshape Sets").AddTo(output);
+            var setsSection = VRCFuryEditorUtils.Section(Tr("faceTrackingEditor.faceTrackingBlendshapeSets")).AddTo(output);
             setsSection.Add(new BlendshapeSetsEditor(sets, meshes));
-            var behaviorsSection = VRCFuryEditorUtils.Section("Face Tracking Parameter Behaviours").AddTo(output);
+            var behaviorsSection = VRCFuryEditorUtils.Section(Tr("faceTrackingEditor.faceTrackingParameterBehaviours")).AddTo(output);
             behaviorsSection.Add(ClipboardButtons(behaviors, true));
             behaviorsSection.Add(VRCFuryEditorUtils.List(behaviors, renderItem: (item, index) => {
                 var entry = new VisualElement();
-                var copy = CopyButton(item, true, "Copy");
+                var copy = CopyButton(item, true, Tr("faceTrackingEditor.copy"));
                 copy.style.alignSelf = Align.FlexEnd;
                 entry.Add(copy);
                 entry.Add(Field(item, () => new FaceTrackingParameterBehaviorDrawer(), meshes));
@@ -105,10 +105,10 @@ namespace VF.Inspector {
             }
             var max = behaviors ? FaceTrackingUtils.MaxParameterBehaviors : FaceTrackingUtils.MaxBlendshapeSets;
             if (values.Count > max - list.arraySize) {
-                error = $"Cannot paste {values.Count} configurations here. The maximum is {max}; no configurations were pasted.";
+                error = Tr("faceTrackingEditor.cannotPasteConfigurationsHere", values.Count, max);
                 return false;
             }
-            Undo.SetCurrentGroupName(behaviors ? "Paste Parameter Behaviors" : "Paste Blendshape Sets");
+            Undo.SetCurrentGroupName(behaviors ? Tr("faceTrackingEditor.pasteParameterBehaviors") : Tr("faceTrackingEditor.pasteBlendshapeSets"));
             var first = list.arraySize;
             list.arraySize += values.Count;
             for (var i = 0; i < values.Count; i++) {
@@ -136,17 +136,17 @@ namespace VF.Inspector {
             var header = new VisualElement { style = {
                 flexDirection = FlexDirection.Row, flexWrap = Wrap.Wrap, justifyContent = Justify.FlexEnd
             } };
-            var copy = CopyButton(list, behaviors, "Copy All");
+            var copy = CopyButton(list, behaviors, Tr("faceTrackingEditor.copyAll"));
             header.Add(copy);
             var copySelected = selected == null ? null : new Button(() => {
                 EditorGUIUtility.systemCopyBuffer = Serialize(list.GetArrayElementAtIndex(selected()), behaviors);
-            }) { text = "Copy Selected" };
+            }) { text = Tr("faceTrackingEditor.copySelected") };
             if (copySelected != null) header.Add(copySelected);
             var paste = new Button(() => {
                 var first = list.arraySize;
                 if (Paste(list, behaviors, EditorGUIUtility.systemCopyBuffer, out var error)) onPasted?.Invoke(first);
-                else DialogUtils.DisplayDialog("Paste Face Tracking", error, "OK");
-            }) { text = "Paste" };
+                else DialogUtils.DisplayDialog(Tr("faceTrackingEditor.pasteFaceTracking"), error, Tr("common.uppercaseOk"));
+            }) { text = Tr("faceTrackingEditor.paste") };
             header.Add(paste);
             void UpdateButtons() {
                 copy.SetEnabled(list.arraySize > 0);
@@ -161,7 +161,7 @@ namespace VF.Inspector {
         internal sealed class BlendshapeSetsEditor : VisualElement {
             private readonly SerializedProperty sets;
             private readonly SerializedProperty meshes;
-            private readonly DropdownField selector = new DropdownField("Selected Blendshape Set");
+            private readonly DropdownField selector = new DropdownField(Tr("blendshapeSetsEditor.selectedBlendshapeSet"));
             private readonly VisualElement body = new VisualElement();
             private readonly Button add;
             private readonly Button remove;
@@ -178,10 +178,10 @@ namespace VF.Inspector {
                 Add(selector);
                 selector.RegisterValueChangedCallback(_ => Select(selector.index));
                 var controls = new VisualElement { style = { flexDirection = FlexDirection.Row, flexWrap = Wrap.Wrap } };
-                add = new Button(AddSet) { text = "+", tooltip = "Add a blendshape set" };
-                remove = new Button(RemoveSet) { text = "-", tooltip = "Remove the selected blendshape set" };
-                up = new Button(() => Move(-1)) { text = "Move Up" };
-                down = new Button(() => Move(1)) { text = "Move Down" };
+                add = new Button(AddSet) { text = "+", tooltip = Tr("blendshapeSetsEditor.addABlendshapeSet") };
+                remove = new Button(RemoveSet) { text = "-", tooltip = Tr("blendshapeSetsEditor.removeTheSelectedBlendshape") };
+                up = new Button(() => Move(-1)) { text = Tr("blendshapeSetsEditor.moveUp") };
+                down = new Button(() => Move(1)) { text = Tr("blendshapeSetsEditor.moveDown") };
                 controls.Add(add);
                 controls.Add(remove);
                 controls.Add(up);
@@ -215,7 +215,7 @@ namespace VF.Inspector {
                 if (sets.arraySize > 0) {
                     body.Add(Field(sets.GetArrayElementAtIndex(SelectedIndex), () => new FaceTrackingBlendshapesSetDrawer(), meshes));
                 } else {
-                    body.Add(VRCFuryEditorUtils.WrappedLabel("No blendshape sets. Click + or Paste to add one."));
+                    body.Add(VRCFuryEditorUtils.WrappedLabel(Tr("blendshapeSetsEditor.noBlendshapeSetsClick")));
                 }
                 displayedIndex = SelectedIndex;
                 displayedCount = sets.arraySize;
@@ -232,7 +232,7 @@ namespace VF.Inspector {
                 if (sets.arraySize >= FaceTrackingUtils.MaxBlendshapeSets) return;
                 var name = "unnamed".MakeUnique(Enumerable.Range(0, sets.arraySize)
                     .Select(i => sets.GetArrayElementAtIndex(i).FindPropertyRelative("setName").stringValue), FaceTrackingUtils.MaxSetNameLength);
-                Change("Add Blendshape Set", () => {
+                Change(Tr("blendshapeSetsEditor.addBlendshapeSet"), () => {
                     SelectedIndex = sets.arraySize++;
                     sets.GetArrayElementAtIndex(SelectedIndex).boxedValue = FaceTrackingUtils.CreateBlendshapeSet(name);
                 });
@@ -240,13 +240,13 @@ namespace VF.Inspector {
 
             internal void RemoveSet() {
                 if (sets.arraySize == 0) return;
-                Change("Remove Blendshape Set", () => sets.DeleteArrayElementAtIndex(SelectedIndex));
+                Change(Tr("blendshapeSetsEditor.removeBlendshapeSet"), () => sets.DeleteArrayElementAtIndex(SelectedIndex));
             }
 
             internal void Move(int offset) {
                 var destination = SelectedIndex + offset;
                 if (destination < 0 || destination >= sets.arraySize) return;
-                Change("Move Blendshape Set", () => {
+                Change(Tr("blendshapeSetsEditor.moveBlendshapeSet"), () => {
                     sets.MoveArrayElement(SelectedIndex, destination);
                     SelectedIndex = destination;
                 });

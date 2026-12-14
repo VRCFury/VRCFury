@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 #if !VRCSDK_HAS_CONTROL_PANEL_IN_PLAY_MODE
 using System;
 using System.Collections.Generic;
@@ -110,7 +111,7 @@ namespace VF.Hooks.VrcsdkFixes {
 
         private static void ShowBuildDisabledMessage(Label label) {
             if (label?.parent?.ClassListContains("d-none") != true) return;
-            label.text = "Exit Play Mode to Build";
+            label.text = Tr("allowSdkControlPanelInPlayModeHook.exitPlayModeTo");
             label.parent.RemoveFromClassList("d-none");
         }
     }

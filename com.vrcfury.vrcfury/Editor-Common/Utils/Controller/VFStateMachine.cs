@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using static VF.Localization.VFLocale;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEditor.Animations;
 using UnityEngine;
@@ -367,6 +368,6 @@ namespace VF.Utils.Controller {
         public IList<VFEntryTransition> entryTransitions => entryTransitionsValue;
         public IList<VFTransition> anyStateTransitions => anyStateTransitionsValue;
         public IReadOnlyList<VFState> states => statesValue;
-        public string prettyName => $"{layer.prettyName} StateMachine {thisName}";
+        public string prettyName => Tr("vfStateMachine.statemachine", layer.prettyName, thisName);
     }
 }

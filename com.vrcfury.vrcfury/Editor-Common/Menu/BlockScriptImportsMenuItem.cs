@@ -1,4 +1,5 @@
-﻿using UnityEditor;
+﻿using static VF.Localization.VFLocale;
+using UnityEditor;
 using VF.Utils;
 
 namespace VF.Menu {
@@ -13,11 +14,10 @@ namespace VF.Menu {
         private static void Click() {
             if (!Get()) {
                 var ok = DialogUtils.DisplayDialog(
-                    "Warning",
-                    "This will block unitypackage imports from bringing in new scripts until unity is restarted.\n\n" +
-                    "Are you sure you want to continue?",
-                    "Block script imports until unity restarts",
-                    "Cancel"
+                    Tr("blockScriptImportsMenuItem.warning"),
+                    Tr("blockScriptImportsMenuItem.thisWillBlockUnitypackage"),
+                    Tr("blockScriptImportsMenuItem.blockScriptImportsUntil"),
+                    Tr("common.cancel")
                 );
                 if (!ok) return;
             }

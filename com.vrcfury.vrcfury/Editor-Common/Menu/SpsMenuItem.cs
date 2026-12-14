@@ -1,4 +1,5 @@
-﻿using System.Linq;
+﻿using static VF.Localization.VFLocale;
+using System.Linq;
 using UnityEditor;
 using VF.Builder;
 using VF.Builder.Haptics;
@@ -24,7 +25,7 @@ namespace VF.Menu {
             });
         }
 
-        private const string DialogTitle = "VRCFury SPS";
+        private static string DialogTitle => Tr("spsMenuItem.dialogTitle");
 
         private static void Create(bool plug) {
             var newObj = GameObjects.Create(plug ? "SPS Plug" : "SPS Socket", Selection.activeTransform);
@@ -42,7 +43,7 @@ namespace VF.Menu {
             //SceneView.FrameLastActiveSceneView();
 
             DialogUtils.DisplayDialog(DialogTitle,
-                $"{(plug ? "Plug" : "Socket")} created!\n\nDon't forget to attach it to an appropriate bone on your avatar and rotate it so it faces the correct direction!", "Ok");
+                Tr("spsMenuItem.createdDonTForget", (plug ? "Plug" : "Socket")), Tr("common.ok"));
 
             var sv = EditorWindowFinder.GetWindows<SceneView>().FirstOrDefault();
             if (sv != null) sv.drawGizmos = true;

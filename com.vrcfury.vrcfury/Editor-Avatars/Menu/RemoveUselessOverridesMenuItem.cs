@@ -1,4 +1,5 @@
-﻿using System;
+﻿using static VF.Localization.VFLocale;
+using System;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
@@ -9,17 +10,15 @@ namespace VF.Menu {
     internal static class RemoveUselessOverridesMenuItem {
         [VFInit]
         private static void InitHierarchyMenu() {
-            MenuUtils.AddAvatarHierarchyCommand("Cleanup Useless Overrides", obj => VRCFuryBuildContext.Run(() => Run(obj)));
+            MenuUtils.AddAvatarHierarchyCommand(Tr("removeUselessOverridesMenuItem.cleanupUselessOverrides"), obj => VRCFuryBuildContext.Run(() => Run(obj)));
         }
 
         private static void Run(VFGameObject avatarObj) {
             if (!DialogUtils.DisplayDialog(
-                    "Useless Override Cleanup",
-                    "This utility will remove all useless prefab overrides from the selected avatar." +
-                    " These overrides have the same value as the base prefab. Removing them can be useful after using Unity's Reconnect Prefab feature." +
-                    "\n\nContinue?",
-                    "Yes",
-                    "Cancel"
+                    Tr("removeUselessOverridesMenuItem.uselessOverrideCleanup"),
+                    Tr("removeUselessOverridesMenuItem.thisUtilityWillRemove"),
+                    Tr("common.yes"),
+                    Tr("common.cancel")
                 )) return;
 
             foreach (var obj in avatarObj.GetSelfAndAllChildren()) {

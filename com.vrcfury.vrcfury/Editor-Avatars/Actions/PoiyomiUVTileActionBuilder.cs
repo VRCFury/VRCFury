@@ -1,4 +1,5 @@
-﻿using System;
+﻿using static VF.Localization.VFLocale;
+using System;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -9,7 +10,7 @@ using VF.Utils;
 using VF.Utils.Controller;
 
 namespace VF.Actions {
-    [FeatureTitle("Poiyomi UV Tile")]
+    [FeatureTitle("poiyomiUVTileActionBuilder.title")]
     internal class PoiyomiUVTileActionBuilder : ActionBuilder<PoiyomiUVTileAction> {
 
         public VFClip Build(PoiyomiUVTileAction model) {
@@ -24,7 +25,7 @@ namespace VF.Actions {
             var renderer = model.renderer;
             if (renderer == null) return clip;
             if (model.row > 3 || model.row < 0 || model.column > 3 || model.column < 0) {
-                throw new ArgumentException("Poiyomi UV tile rows and columns must be between 0 and 3.");
+                throw new ArgumentException(Tr("poiyomiUVTileActionBuilder.poiyomiUvTileRows"));
             }
             var matProp = model.dissolve ? "_UVTileDissolveAlpha_Row" : "_UDIMDiscardRow";
             matProp += $"{model.row}_{(model.column)}";
@@ -39,16 +40,16 @@ namespace VF.Actions {
         public static VisualElement Editor(SerializedProperty prop) {
             var content = new VisualElement();
 
-            content.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("renderer"), "Renderer"));
-            content.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("row"), "Row (0-3)"));
-            content.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("column"), "Column (0-3)"));
+            content.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("renderer"), Tr("poiyomiUVTileActionBuilder.renderer")));
+            content.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("row"), Tr("poiyomiUVTileActionBuilder.row")));
+            content.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("column"), Tr("poiyomiUVTileActionBuilder.column")));
 
             var adv = new Foldout {
-                text = "Advanced UV Tile Options",
+                text = Tr("poiyomiUVTileActionBuilder.advancedUvTileOptions"),
                 value = false
             };
-            adv.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("dissolve"), "Use UV Tile Dissolve"));
-            adv.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("renamedMaterial"), "Renamed Material", tooltip: "Material suffix when using Poiyomi's renamed properties"));
+            adv.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("dissolve"), Tr("poiyomiUVTileActionBuilder.useUvTileDissolve")));
+            adv.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("renamedMaterial"), Tr("poiyomiUVTileActionBuilder.renamedMaterial"), tooltip: Tr("poiyomiUVTileActionBuilder.materialSuffixWhenUsing")));
             content.Add(adv);
             return content;
         }

@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
@@ -14,7 +15,7 @@ using VRC.SDK3.Avatars.ScriptableObjects;
 
 namespace VF.Feature {
 
-    [FeatureTitle("Security Pin Number")]
+    [FeatureTitle("securityLockBuilder.title")]
     [FeatureOnlyOneAllowed]
     [FeatureRootOnly]
     internal class SecurityLockBuilder : FeatureBuilder<SecurityLock> {
@@ -37,14 +38,14 @@ namespace VF.Feature {
                 .Select(c => c - '0')
                 .ToArray();
             if (digits.Length < 4) {
-                throw new VRCFBuilderException("Security lock must contain at least 4 digits");
+                throw new VRCFBuilderException(Tr("securityLockBuilder.securityLockMustContain2"));
             }
             if (digits.Length > 10) {
-                throw new VRCFBuilderException("Security lock must contain at most 10 digits");
+                throw new VRCFBuilderException(Tr("securityLockBuilder.securityLockMustContain"));
             }
             foreach (var digit in digits) {
                 if (digit < 1 || digit > 7) {
-                    throw new VRCFBuilderException("Security lock contains digit outside allowed bounds (1-7)");
+                    throw new VRCFBuilderException(Tr("securityLockBuilder.securityLockContainsDigit"));
                 }
             }
             var numDigits = digits.Length;
@@ -116,10 +117,8 @@ namespace VF.Feature {
         public static VisualElement Editor(SerializedProperty prop) {
             var content = new VisualElement();
             content.Add(VRCFuryEditorUtils.Info(
-                "This feature will add a `Security` submenu in your avatar's menu. Until the correct pin number is entered:\n" +
-                "* All objects with a VRCFury Security Restricted component will be disabled.\n" +
-                "* All VRCFury Toggles marked with the `Security` flag will be forced Off."));
-            content.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("pinNumber"), "Pin Number (min 4 digits, max 10 digits, can only use numbers 1-7)"));
+                Tr("securityLockBuilder.thisFeatureWillAdd")));
+            content.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("pinNumber"), Tr("securityLockBuilder.pinNumberMinDigits")));
             return content;
         }
     }

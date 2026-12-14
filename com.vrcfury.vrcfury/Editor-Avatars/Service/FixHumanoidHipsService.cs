@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using UnityEditor;
 using UnityEngine;
@@ -35,7 +36,7 @@ namespace VF.Service {
                 using var serialized = new SerializedObject(animator);
                 serialized.FindProperty("m_Avatar").objectReferenceValue = repaired;
                 if (!serialized.ApplyModifiedPropertiesWithoutUndo() || animator.avatar != repaired) {
-                    throw new VRCFBuilderException("Unity rejected the corrected humanoid Avatar on the Animator.");
+                    throw new VRCFBuilderException(Tr("fixHumanoidHipsService.unityRejectedTheCorrected"));
                 }
             } catch (Exception e) {
                 if (repaired != null) Object.DestroyImmediate(repaired);
@@ -43,9 +44,12 @@ namespace VF.Service {
             }
             armatureCache.Capture();
             workLog.AddSection(
-                "Humanoid Hips Correction",
-                $"Original Hip bone: {correction.OriginalHipsName}\n"
-                + $"Corrected Hip bone: {correction.hips.GetPath(avatarObject, true)}"
+                Tr("fixHumanoidHipsService.humanoidHipsCorrection"),
+                Tr(
+                    "fixHumanoidHipsService.originalHipBoneCorrected",
+                    correction.OriginalHipsName,
+                    correction.hips.GetPath(avatarObject, true)
+                )
             );
         }
     }

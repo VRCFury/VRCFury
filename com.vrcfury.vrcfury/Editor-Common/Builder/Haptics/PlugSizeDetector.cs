@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -33,7 +34,7 @@ namespace VF.Builder.Haptics {
             VFMultimapSet<VFGameObject, int> matSlots = new VFMultimapSet<VFGameObject, int>();
             if (plug.autoRadius || plug.autoLength || renderers.Count > 0) {
                 if (renderers.Count == 0) {
-                    throw new VRCFBuilderException("Failed to find plug renderer");
+                    throw new VRCFBuilderException(Tr("plugSizeDetector.failedToFindPlug"));
                 }
                 var autoSize = GetAutoWorldSize(renderers, worldPosition, worldRotation, plug);
                 if (autoSize != null) {
@@ -52,8 +53,8 @@ namespace VF.Builder.Haptics {
                 if (!plug.unitsInMeters) worldRadius *= transform.worldScale.x;
             }
 
-            if (worldLength <= 0) throw new VRCFBuilderException("Failed to detect plug length");
-            if (worldRadius <= 0) throw new VRCFBuilderException("Failed to detect plug radius");
+            if (worldLength <= 0) throw new VRCFBuilderException(Tr("plugSizeDetector.failedToDetectPlug2"));
+            if (worldRadius <= 0) throw new VRCFBuilderException(Tr("plugSizeDetector.failedToDetectPlug"));
             if (worldRadius > worldLength / 2) worldRadius = worldLength / 2;
             return new SizeResult {
                 renderers = renderers,

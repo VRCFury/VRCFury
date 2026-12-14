@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -57,7 +58,7 @@ namespace VF.Builder.Haptics {
                     try {
                         skin = temporary.AddComponent<SkinnedMeshRenderer>();
                         if (Reflection.MoveComponentToGameObject?.Invoke(skin, obj) != true) {
-                            throw new VRCFBuilderException("Unity could not attach the skinned renderer for this SPS plug.");
+                            throw new VRCFBuilderException(Tr("spsAutoRigger.unityCouldNotAttach"));
                         }
                     } finally {
                         temporary.Destroy();
@@ -87,8 +88,8 @@ namespace VF.Builder.Haptics {
                 return renderer;
             }
 
-            var mesh = skin.GetMutableMesh("SPS Autorig");
-            if (mesh == null) throw new Exception("Missing mesh");
+            var mesh = skin.GetMutableMesh(Tr("spsAutoRigger.spsAutorig"));
+            if (mesh == null) throw new Exception(Tr("spsAutoRigger.missingMesh"));
 
             if (!mesh.HasSkinningData() || skin.bones.FirstOrDefault() == null) {
                 var mainBone = GameObjects.Create("SpsMainBone", skin.owner());

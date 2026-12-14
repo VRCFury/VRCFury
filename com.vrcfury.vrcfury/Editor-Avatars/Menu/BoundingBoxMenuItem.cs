@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using UnityEditor;
 using VF.Utils;
 
@@ -13,12 +14,10 @@ namespace VF.Menu {
         private static void Click() {
             if (Get()) {
                 var ok = DialogUtils.DisplayDialog(
-                    "Warning",
-                    "Disabling this option will prevent VRCFury from adjusting small bounding boxes." +
-                    " This may cause small props on your avatar (like hair) to unexpectedly disappear for users at certain angles." +
-                    " Are you sure you want to continue?",
-                    "Yes, small props may break at certain angles",
-                    "Cancel"
+                    Tr("boundingBoxMenuItem.warning"),
+                    Tr("boundingBoxMenuItem.disablingThisOptionWill"),
+                    Tr("boundingBoxMenuItem.yesSmallPropsMay"),
+                    Tr("common.cancel")
                 );
                 if (!ok) return;
             }

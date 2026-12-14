@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -127,7 +128,7 @@ namespace VF.Utils.Controller {
 
         public int GetLayerId() {
             if (!TryGetLayerId(out var id)) {
-                throw new Exception("Layer not found in controller. It may have been accessed after it was removed.");
+                throw new Exception(Tr("vfLayer.layerNotFoundIn"));
             }
             return id;
         }
@@ -141,7 +142,7 @@ namespace VF.Utils.Controller {
         public string name { get; set; }
         public bool iKPass { get; set; }
         public bool syncedLayerAffectsTiming { get; set; }
-        public string prettyName => $"Controller `{controller.name}` Layer `{name}`";
+        public string prettyName => Tr("vfLayer.controllerLayer", controller.name, name);
         public AnimatorLayerBlendingMode blendingMode { get; set; }
 
         public VFMask mask {

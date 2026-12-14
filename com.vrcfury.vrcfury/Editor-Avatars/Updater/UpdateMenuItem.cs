@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.IO;
 using System.Linq;
@@ -37,11 +38,11 @@ namespace VF.Updater {
         private static async Task UpgradeUnsafe() {
             if (!ShouldShow()) {
                 throw new Exception(
-                    $"To update VRCFury, open this project in {AlcomUtils.GetName()} and update VRCFury from the package list."
+                    Tr("updateMenuItem.toUpdateVrcfuryOpen", AlcomUtils.GetName())
                 );
             }
             
-            Log("Downloading installer ...");
+            Log(Tr("updateMenuItem.downloadingInstaller"));
 
             var url = "https://vrcfury.com/installer";
             var tempFile = await AsyncUtils.InMainThread(FileUtil.GetUniqueTempPathInProject) + ".unitypackage";
@@ -53,11 +54,11 @@ namespace VF.Updater {
                     }
                 }
             } catch (Exception e) {
-                throw new Exception($"Failed to download {url}\n{e.Message}", e);
+                throw new Exception(Tr("updateMenuItem.failedToDownload", url, e.Message), e);
             }
 
             await AsyncUtils.InMainThread(() => {
-                Log("Importing installer ...");
+                Log(Tr("updateMenuItem.importingInstaller"));
 #if UNITY_6000_6_OR_NEWER
                 UnityEditor.AssetPackage.Package.Import(tempFile, false);
 #else
@@ -67,7 +68,7 @@ namespace VF.Updater {
         }
 
         private static void Log(string message) {
-            Debug.Log("VRCFury Updater > " + message);
+            Debug.Log(Tr("updateMenuItem.vrcfuryUpdater", message));
         }
     }
 }

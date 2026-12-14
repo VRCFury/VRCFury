@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Linq;
 using System.Reflection;
@@ -93,7 +94,7 @@ namespace VF.Hooks.UdonCleaner {
             Reflection._serializedProgramAssetField?.SetValue(null, Reflection._serializedProgramAssetFieldReplacement);
         }
 
-        private static string doNotTouch = "VRCFury says don't mess with this field";
+        private static string doNotTouch = Tr("udonCleanerOnChangeHooks.vrcfurySaysDonT");
 
         private static bool DontRunPrefix() {
             return false;

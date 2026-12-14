@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -61,7 +62,12 @@ namespace VF.Utils {
                         HarmonyUtils.PatchMode.Transpiler
                     );
                     if (patch.error != null) {
-                        Debug.LogWarning($"Failed to patch {method.DeclaringType?.FullName} {method.Name}: {patch.error}");
+                        Debug.LogWarning(Tr(
+                            "harmonyTranspiler.failedToPatch2",
+                            method.DeclaringType?.FullName,
+                            method.Name,
+                            patch.error
+                        ));
                         continue;
                     }
                     patch.apply();
@@ -69,7 +75,11 @@ namespace VF.Utils {
                         //Debug.Log($"Patched: {method.DeclaringType?.FullName} {method.Name}");
                     }
                 } catch (Exception) {
-                    Debug.LogWarning($"Failed to patch {method.DeclaringType?.FullName} {method.Name}");
+                    Debug.LogWarning(Tr(
+                        "harmonyTranspiler.failedToPatch",
+                        method.DeclaringType?.FullName,
+                        method.Name
+                    ));
                 }
             }
             elapsed = Time.realtimeSinceStartup - start;

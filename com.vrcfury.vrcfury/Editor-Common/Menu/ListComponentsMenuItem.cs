@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -9,7 +10,7 @@ namespace VF.Menu {
     internal static class ListComponentsMenuItem {
         [VFInit]
         private static void InitHierarchyMenu() {
-            MenuItems.AddHierarchyCommand("List All Components", _ => true, obj => ListChildComponents(obj));
+            MenuItems.AddHierarchyCommand(Tr("listComponentsMenuItem.listAllComponents"), _ => true, obj => ListChildComponents(obj));
         }
 
         private static void ListChildComponents(VFGameObject obj) {
@@ -22,16 +23,20 @@ namespace VF.Menu {
                     if (c is VRCFury vf) {
                         type += " (" + vf.GetAllFeatures().Select(f => f.GetType().Name).Join(',') + ")";
                     }
-                    list.Add(type  + " in " + c.owner().GetPath(obj));
+                    list.Add(Tr("listComponentsMenuItem.in", type, c.owner().GetPath(obj)));
                 }
 
-                var output = $"List of components on {obj.GetDebugPath()}:\n" + list.Join('\n');
+                var output = Tr(
+                    "listComponentsMenuItem.listOfComponentsOn",
+                    obj.GetDebugPath(),
+                    list.Join('\n')
+                );
                 GUIUtility.systemCopyBuffer = output;
 
                 DialogUtils.DisplayDialog(
-                    "Debug",
-                    $"Found {list.Count} components in {obj.name} and copied them to clipboard",
-                    "Ok"
+                    Tr("listComponentsMenuItem.debug"),
+                    Tr("listComponentsMenuItem.foundComponentsInAnd", list.Count, obj.name),
+                    Tr("common.ok")
                 );
             });
         }

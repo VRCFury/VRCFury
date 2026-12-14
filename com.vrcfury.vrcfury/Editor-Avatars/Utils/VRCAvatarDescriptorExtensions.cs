@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -71,8 +72,7 @@ namespace VF.Utils {
                     .ToList();
                 if (uniqueFx.Count > 1) {
                     throw new Exception(
-                        "Avatar contains more than one unique FX playable layer." +
-                        " Check the Avatar Descriptor, and remove the FX controller that shouldn't be there.");
+                        Tr("vrcAvatarDescriptorExtensions.avatarContainsMoreThan"));
                 }
                 var allDefault = fxLayerDefault.All(a => a);
                 foreach (var id in fxLayerIds) {

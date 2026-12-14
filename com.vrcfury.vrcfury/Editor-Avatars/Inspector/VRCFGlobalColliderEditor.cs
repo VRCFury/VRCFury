@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -21,7 +22,7 @@ namespace VF.Inspector {
             );
             VRCFuryGizmoUtils.DrawText(
                 transform.position,
-                "Global Collider",
+                Tr("vrcfGlobalColliderEditor.globalCollider"),
                 Color.blue,
                 true
             );
@@ -31,14 +32,12 @@ namespace VF.Inspector {
             var container = new VisualElement();
             
             container.Add(VRCFuryEditorUtils.Info(
-                "This will add a collider which can be used to interact with other players' PhysBones and trigger haptics.\n\n" +
-                "Note: This steals one of the colliders from your avatar's fingers. If you don't need to interact with physbones, you can use" +
-                " a VRCFury Touch Sender instead, which can only trigger haptics and does not steal a finger."
+                Tr("vrcfGlobalColliderEditor.thisWillAddA")
             ));
             
-            container.Add(VRCFuryEditorUtils.Prop(serializedObject.FindProperty("rootTransform"), "Root Transform Override"));
-            container.Add(VRCFuryEditorUtils.Prop(serializedObject.FindProperty("radius"), "Radius"));
-            container.Add(VRCFuryEditorUtils.Prop(serializedObject.FindProperty("height"), "Height"));
+            container.Add(VRCFuryEditorUtils.Prop(serializedObject.FindProperty("rootTransform"), Tr("vrcfGlobalColliderEditor.rootTransformOverride")));
+            container.Add(VRCFuryEditorUtils.Prop(serializedObject.FindProperty("radius"), Tr("vrcfGlobalColliderEditor.radius")));
+            container.Add(VRCFuryEditorUtils.Prop(serializedObject.FindProperty("height"), Tr("vrcfGlobalColliderEditor.height")));
 
             return container;
         }

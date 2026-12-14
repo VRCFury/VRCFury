@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 #if !VRCSDK_HAS_FIXED_DESTROYED_AVATAR_SELECTOR_ENTRIES
 using System.Collections.Generic;
 using VF.Utils;
@@ -30,7 +31,7 @@ namespace VF.Hooks.VrcsdkFixes {
             ref string __result
         ) {
             if (__1 == null) {
-                __result = "(Missing Avatar)";
+                __result = Tr("fixDestroyedAvatarSelectorEntriesHook.missingAvatar");
                 return false;
             }
 

@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Linq;
 using UnityEditor.Animations;
@@ -31,7 +32,7 @@ namespace VF.Utils.Controller {
             } else if (raw is BlendTree tree) {
                 output = VFTree.Load(tree, context);
             } else {
-                throw new Exception($"Unsupported motion type `{raw.GetType().Name}`");
+                throw new Exception(Tr("vfMotion.unsupportedMotionType", raw.GetType().Name));
             }
             return output;
         }

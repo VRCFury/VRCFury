@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using static VF.Localization.VFLocale;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.UIElements;
@@ -11,7 +12,7 @@ using VF.Utils;
 using VF.Utils.Controller;
 
 namespace VF.Actions {
-    [FeatureTitle("Material Swap")]
+    [FeatureTitle("materialSwapActionBuilder.title")]
     internal class MaterialSwapActionBuilder : ActionBuilder<MaterialAction> {
         public VFClip Build(MaterialAction model) {
             var onClip = NewClip();
@@ -31,13 +32,13 @@ namespace VF.Actions {
             var rendererProp = prop.FindPropertyRelative("renderer");
             var indexProp = prop.FindPropertyRelative("materialIndex");
 
-            content.Add(VRCFuryEditorUtils.Prop(rendererProp, "Renderer"));
+            content.Add(VRCFuryEditorUtils.Prop(rendererProp, Tr("materialSwapActionBuilder.renderer")));
 
             var indexField = VRCFuryEditorUtils.RefreshOnChange(() => {
                 var renderer = rendererProp.objectReferenceValue as Renderer;
                 if (renderer == null) {
                     var f = new PopupField<string>(
-                        new List<string>() { "Select a renderer" },
+                        new List<string>() { Tr("materialSwapActionBuilder.selectARenderer") },
                         0
                     );
                     f.SetEnabled(false);
@@ -71,8 +72,8 @@ namespace VF.Actions {
                     return f;
                 }
             }, rendererProp, indexProp);
-            content.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("materialIndex"), "Slot", fieldOverride: indexField));
-            content.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("mat"), "Material"));
+            content.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("materialIndex"), Tr("materialSwapActionBuilder.slot"), fieldOverride: indexField));
+            content.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("mat"), Tr("materialSwapActionBuilder.material")));
             return content;
         }
     }

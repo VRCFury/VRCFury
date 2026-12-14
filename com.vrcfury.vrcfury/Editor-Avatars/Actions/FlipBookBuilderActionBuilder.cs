@@ -1,4 +1,5 @@
-﻿using System.Linq;
+﻿using static VF.Localization.VFLocale;
+using System.Linq;
 using System.Text.RegularExpressions;
 using JetBrains.Annotations;
 using UnityEditor;
@@ -14,7 +15,7 @@ using VF.Utils;
 using VF.Utils.Controller;
 
 namespace VF.Actions {
-    [FeatureTitle("Flipbook Builder")]
+    [FeatureTitle("flipBookBuilderActionBuilder.title")]
     internal class FlipBookBuilderActionBuilder : ActionBuilder<FlipBookBuilderAction> {
         [VFAutowired] [CanBeNull] private readonly ClipBuilderService clipBuilder;
 
@@ -34,7 +35,11 @@ namespace VF.Actions {
             var duration = snapPageTimes ? Mathf.NextPowerOfTwo(pageCount) : pageCount;
             var maxPages = last - first + 1;
             if (snapPageTimes && pageCount > maxPages) {
-                throw new VRCFBuilderException($"Flipbook Builder has {pageCount} pages, but this slider can sync only {maxPages}.");
+                throw new VRCFBuilderException(Tr(
+                    "flipBookBuilderActionBuilder.flipbookBuilderHasPages",
+                    pageCount,
+                    maxPages
+                ));
             }
             float GetPageTime(int page) {
                 if (!snapPageTimes || page == 0) return page;
@@ -67,9 +72,7 @@ namespace VF.Actions {
         public static VisualElement Editor(SerializedProperty prop) {
             var output = new VisualElement();
             output.Add(VRCFuryEditorUtils.Info(
-                "This will create a clip made up of one frame per child action. This is mostly useful for" +
-                " VRCFury Toggles with 'Use a Slider (Radial)' enabled, as you can put various presets in these slots" +
-                " and use the slider to select one of them."
+                Tr("flipBookBuilderActionBuilder.thisWillCreateA")
             ));
             output.Add(VRCFuryEditorUtils.List(prop.FindPropertyRelative("pages")));
             return output;
@@ -86,7 +89,7 @@ namespace VF.Actions {
                 } else {
                     pageNum = "?";
                 }
-                content.Add(new Label($"Page #{pageNum}").Bold());
+                content.Add(new Label(Tr("flipbookPageDrawer.page", pageNum)).Bold());
                 content.Add(VRCFuryActionSetDrawer.render(prop.FindPropertyRelative("state"), showDebugInfo: false));
                 return content;
             }

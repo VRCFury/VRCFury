@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c333ccfdd0cbdbc4ca30cef2dd6e6b9b, type: 3}
   m_Name: SpsContactForwarder
   m_EditorClassIdentifier: 
-  serializedUdonProgramAsset: {fileID: 11400000, guid: 82062ab90c2b3d7449be642a89455f0d, type: 2}
+  serializedUdonProgramAsset: {fileID: 11400000, guid: c1559148a5b016244b054151ef85da5b, type: 2}
   udonAssembly: 
   assemblyError: 
   sourceCsScript: {fileID: 11500000, guid: d3de8036918c4ab2a8f26cf63ecce1ba, type: 3}

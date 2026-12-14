@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -92,7 +93,7 @@ namespace VF.Builder.Haptics {
                     var variants = new Dictionary<string, VFGameObject>();
                     foreach (var set in sets) {
                         var tags = Tags(set);
-                        if (tags.Length > 16) throw new ArgumentException("A contact receiver supports at most 16 collision tags.");
+                        if (tags.Length > 16) throw new ArgumentException(Tr("receivers.aContactReceiverSupports"));
                         var owner = variants.GetOrCreate(string.Join("\n", tags), () => {
                             var owner = sets.Count == 1 ? obj : GameObjects.Create(
                                 "Channel (" + string.Join(", ", (self ? set.self : set.others).DefaultIfEmpty("none")) + ")", obj);
@@ -146,7 +147,7 @@ namespace VF.Builder.Haptics {
                     }
                 }
 #else
-                throw new InvalidOperationException("Material contact support is required.");
+                throw new InvalidOperationException(Tr("receivers.materialContactSupportIs"));
 #endif
             }
 

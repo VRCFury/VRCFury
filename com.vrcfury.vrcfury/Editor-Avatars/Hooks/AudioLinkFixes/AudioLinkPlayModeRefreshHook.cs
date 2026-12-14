@@ -1,4 +1,5 @@
-﻿using System;
+﻿using static VF.Localization.VFLocale;
+using System;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
@@ -40,7 +41,7 @@ namespace VF.Hooks.AudioLinkFixes {
             foreach (var audioLink in VFGameObject.GetComponentsInAllOpenScenes(Reflection.AlComponentType)) {
                 var obj = audioLink.owner();
                 if (obj.active) {
-                    Debug.Log($"VRCFury is restarting AudioLink object {obj.name} ...");
+                    Debug.Log(Tr("audioLinkPlayModeRefreshHook.vrcfuryIsRestartingAudiolink", obj.name));
                     obj.active = false;
                     obj.active = true;
                 }

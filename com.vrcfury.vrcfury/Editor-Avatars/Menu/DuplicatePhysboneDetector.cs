@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,10 +18,10 @@ namespace VF.Menu {
         
         private static void RunUnsafe() {
             var start = DialogUtils.DisplayDialog(
-                "Duplicate Physbones",
-                "This tool will load every scene and prefab, and check for any bones that have more than one physbone targeting them (which is usually bad). This may take a lot of ram and time. Continue?",
-                "Yes",
-                "Cancel"
+                Tr("duplicatePhysboneDetector.duplicatePhysbones"),
+                Tr("duplicatePhysboneDetector.thisToolWillLoad"),
+                Tr("common.yes"),
+                Tr("common.cancel")
             );
             if (!start) return;
 
@@ -30,9 +31,9 @@ namespace VF.Menu {
 
                 if (bad.Count == 0) {
                     DialogUtils.DisplayDialog(
-                        "Duplicate Physbones",
-                        "No duplicates found in loaded objects.",
-                        "Ok"
+                        Tr("duplicatePhysboneDetector.duplicatePhysbones"),
+                        Tr("duplicatePhysboneDetector.noDuplicatesFoundIn"),
+                        Tr("common.ok")
                     );
                     return;
                 }
@@ -43,15 +44,15 @@ namespace VF.Menu {
                     var part = split.GetRange(0, numToPick);
                     split.RemoveRange(0, numToPick);
                     
-                    var message = "Duplicate physbones found in loaded objects:\n\n" + part.Join('\n');
-                    if (split.Count > 0) message += "\n... and more (will be shown in next dialog)";
+                    var message = Tr("duplicatePhysboneDetector.duplicatePhysbonesFoundIn", part.Join('\n'));
+                    if (split.Count > 0) message += Tr("duplicatePhysboneDetector.andMoreWillBe");
                     
-                    message += "\n\nDelete the duplicates?";
+                    message += Tr("duplicatePhysboneDetector.deleteTheDuplicates");
                     var ok = DialogUtils.DisplayDialog(
-                        "Duplicate Physbones",
+                        Tr("duplicatePhysboneDetector.duplicatePhysbones"),
                         message,
-                        "Ok, Delete Duplicates",
-                        "Cancel"
+                        Tr("duplicatePhysboneDetector.okDeleteDuplicates"),
+                        Tr("common.cancel")
                     );
                     if (!ok) return;
                 }
@@ -78,7 +79,7 @@ namespace VF.Menu {
                 if (mutable.Count == 0) continue;
                 var targetStr = GetName(target);
                 var cStrs = components.Select(c => GetName(c, sources)).Join('\n');
-                badList.Add( $"{targetStr}\nis targeted by\n{cStrs}");
+                badList.Add( Tr("duplicatePhysboneDetector.isTargetedBy", targetStr, cStrs));
             }
         }
 

@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -41,7 +42,7 @@ namespace VF.Utils {
             var mesh = renderer.GetAssignedMesh();
             if (mesh != null && !mesh.isReadable && Application.isPlaying) {
                 if (readWriteCache.TryGetValue(mesh, out var cached)) return cached;
-                var copy = mesh.Clone("Enabled mesh read/write");
+                var copy = mesh.Clone(Tr("rendererExtensions.enabledMeshReadWrite"));
                 copy.ForceReadable();
                 readWriteCache[mesh] = copy;
                 // Because this value is cached, and this mesh may be used in multiple places on the avatar,
@@ -75,13 +76,13 @@ namespace VF.Utils {
                 var owner = renderer.owner();
                 var filter = owner.GetComponent<MeshFilter>();
                 if (filter == null)
-                    throw new Exception("Cannot set mesh on MeshRenderer because it does not contain a MeshFilter: " + owner.GetDebugPath());
+                    throw new Exception(Tr("rendererExtensions.cannotSetMeshOn2", owner.GetDebugPath()));
                 filter.sharedMesh = mesh;
                 filter.Dirty();
                 return;
             }
 
-            throw new Exception("Cannot set mesh on renderer with unknown type: " + renderer.owner().GetDebugPath());
+            throw new Exception(Tr("rendererExtensions.cannotSetMeshOn", renderer.owner().GetDebugPath()));
         }
 
         public static Bounds GetLocalBounds(this Renderer renderer) {
@@ -90,7 +91,7 @@ namespace VF.Utils {
             return mesh != null ? mesh.bounds : new Bounds();
         }
 
-        public static void SetLocalBounds(this Renderer renderer, Bounds bounds, string reason = "Bounds adjustment") {
+        public static void SetLocalBounds(this Renderer renderer, Bounds bounds, string reason = null) {
             if (renderer is SkinnedMeshRenderer skin) {
                 skin.localBounds = bounds;
                 skin.Dirty();
@@ -102,13 +103,12 @@ namespace VF.Utils {
                 var filter = owner.GetComponent<MeshFilter>();
                 if (filter == null)
                     throw new Exception(
-                        "Cannot set bounds on MeshRenderer because it does not contain a MeshFilter: " +
-                        owner.GetDebugPath()
+                        Tr("rendererExtensions.cannotSetBoundsOn2", owner.GetDebugPath())
                     );
                 if (filter.sharedMesh == null) return;
 
                 if (!mutableMeshCache.TryGetValue(renderer, out var mesh) || mesh == null || mesh != filter.sharedMesh) {
-                    mesh = renderer.GetMutableMesh(reason);
+                    mesh = renderer.GetMutableMesh(reason ?? Tr("rendererExtensions.boundsAdjustment"));
                     if (mesh == null) return;
                     mutableMeshCache[renderer] = mesh;
                 }
@@ -118,7 +118,10 @@ namespace VF.Utils {
                 return;
             }
 
-            throw new Exception("Cannot set bounds on renderer with unknown type: " + renderer.owner().GetDebugPath());
+            throw new Exception(Tr(
+                "rendererExtensions.cannotSetBoundsOn",
+                renderer.owner().GetDebugPath()
+            ));
         }
         
         public static bool HasBlendshape(this Renderer renderer, string name) {

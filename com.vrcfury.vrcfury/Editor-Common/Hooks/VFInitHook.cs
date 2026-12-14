@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Linq;
 using System.Reflection;
@@ -28,7 +29,11 @@ namespace VF.Hooks {
                          .OrderBy(m => m.DeclaringType?.FullName)
                          .ThenBy(m => m.Name)) {
                 if (!IsValid(method)) {
-                    Debug.LogWarning($"[VRCFury] Invalid [VFInit] method {method.DeclaringType?.FullName}.{method.Name}");
+                    Debug.LogWarning(Tr(
+                        "vfInitHook.vrcfuryInvalidVfinitMethod",
+                        method.DeclaringType?.FullName,
+                        method.Name
+                    ));
                     continue;
                 }
 
@@ -39,7 +44,7 @@ namespace VF.Hooks {
                     );
                 } catch (Exception e) {
                     Debug.LogException(new Exception(
-                        $"Failed VFInit {method.DeclaringType?.FullName}.{method.Name}",
+                        Tr("vfInitHook.failedVfinit", method.DeclaringType?.FullName, method.Name),
                         e is TargetInvocationException tie && tie.InnerException != null ? tie.InnerException : e
                     ));
                 }

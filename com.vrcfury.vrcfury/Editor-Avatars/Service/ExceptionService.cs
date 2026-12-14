@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using UnityEditor;
 using VF.Hooks;
@@ -14,9 +15,13 @@ namespace VF.Service {
             }
             
             EditorUtility.DisplayDialog(
-                "Warning",
-                $"Avatar {globals.avatarObject.name} would have failed to upload due to this error, but continued because this is only a test build:\n\n" + e.Message,
-                "Ok"
+                Tr("exceptionService.warning"),
+                Tr(
+                    "exceptionService.avatarWouldHaveFailed",
+                    globals.avatarObject.name,
+                    e.Message
+                ),
+                Tr("common.ok")
             );
         }
     }

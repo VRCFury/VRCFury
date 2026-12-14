@@ -1,4 +1,5 @@
-﻿using JetBrains.Annotations;
+﻿using static VF.Localization.VFLocale;
+using JetBrains.Annotations;
 using System.Collections.Generic;
 using System.Linq;
 using VF.Builder;
@@ -25,15 +26,15 @@ namespace VF.Service {
                 var menu = VrcfObjectFactory.Create<VRCExpressionsMenu>();
                 var initializing = true;
                 var changes = new List<string>();
-                workLog.AddSection("Menu Changes", () => changes.Select(change => "* " + change).Join('\n'));
+                workLog.AddSection(Tr("menuService.menuChanges"), () => changes.Select(change => "* " + change).Join('\n'));
                 _menu = new MenuManager(
                     menu,
                     () => initializing ? 0 : globals.currentMenuSortPosition,
                     changes.Add
                 );
 
-                BuildScope.Run($"Avatar Descriptor on {avatar.owner().GetDebugPath()}", () => {
-                    _menu.LogChange("Created the avatar's output menu");
+                BuildScope.Run(Tr("menuService.avatarDescriptorOn", avatar.owner().GetDebugPath()), () => {
+                    _menu.LogChange(Tr("menuService.createdTheAvatarS"));
                     if (origMenu != null) _menu.MergeMenu(origMenu);
                     VRCAvatarUtils.SetAvatarMenu(avatar, menu);
                 });

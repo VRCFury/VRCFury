@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -49,9 +50,9 @@ namespace VF.Menu {
             AssemblyReloadEvents.beforeAssemblyReload -= Flush;
             var report = string.Join("\n", Timings
                 .OrderByDescending(timing => timing.milliseconds)
-                .Select(timing => $"{timing.milliseconds:F1} ms  {timing.name}"));
+                .Select(timing => Tr("vfInitTimingLoggerMenuItem.ms", timing.milliseconds, timing.name)));
             Timings.Clear();
-            VFLog.Info("Timings:\n" + report);
+            VFLog.Info(Tr("vfInitTimingLoggerMenuItem.timings", report));
         }
     }
 }

@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -211,7 +212,7 @@ namespace VF.Utils {
                 return rootName + "/" + AnimationUtility.CalculateTransformPath(this, root);
             }
             if (!IsSameOrChildOf(root)) {
-                throw new Exception($"{GetDebugPath()} is not a child of {root.GetDebugPath()}");
+                throw new Exception(Tr("vfGameObject.isNotAChild", GetDebugPath(), root.GetDebugPath()));
             }
             if (this == root && prettyRoot) {
                 return "Avatar Root";
@@ -342,7 +343,11 @@ namespace VF.Utils {
                 return matches(root);
             } catch (Exception e) {
                 throw new ExceptionWithCause(
-                    $"Failed to check root transform of {component.GetType().Name} on {component.owner().GetDebugPath()}",
+                    Tr(
+                        "vfGameObject.failedToCheckRoot",
+                        component.GetType().Name,
+                        component.owner().GetDebugPath()
+                    ),
                     e
                 );
             }
@@ -376,7 +381,11 @@ namespace VF.Utils {
                 } catch (Exception e) {
                     // The affected transform can have the same malformed reference as a dynamics root.
                     throw new ExceptionWithCause(
-                        $"Failed to check affected object of {constraint.GetComponent().GetType().Name} on {constraint.owner().GetDebugPath()}",
+                        Tr(
+                            "vfGameObject.failedToCheckAffected",
+                            constraint.GetComponent().GetType().Name,
+                            constraint.owner().GetDebugPath()
+                        ),
                         e
                     );
                 }
@@ -388,7 +397,7 @@ namespace VF.Utils {
         public VFGameObject[] uploadRoots {
             get {
                 if (getUploadRoots == null) {
-                    throw new Exception("getUploadRoots not implemented in this project type");
+                    throw new Exception(Tr("vfGameObject.getuploadrootsNotImplementedIn"));
                 }
                 return getUploadRoots(this);
             }

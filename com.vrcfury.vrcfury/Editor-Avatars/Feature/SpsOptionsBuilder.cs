@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using UnityEditor;
 using UnityEngine.UIElements;
 using Toggle = UnityEngine.UIElements.Toggle;
@@ -7,7 +8,7 @@ using VF.Model.Feature;
 using VF.Utils;
 
 namespace VF.Feature {
-    [FeatureTitle("SPS Options")]
+    [FeatureTitle("spsOptionsBuilder.title")]
     [FeatureOnlyOneAllowed]
     [FeatureRootOnly]
     internal class SpsOptionsBuilder : FeatureBuilder<SpsOptions> {
@@ -15,21 +16,21 @@ namespace VF.Feature {
         [FeatureEditor]
         public static VisualElement Editor(SerializedProperty prop, VFGameObject avatarObject) {
             var c = new VisualElement();
-            var menu = VRCFuryEditorUtils.Section("SPS Menu");
+            var menu = VRCFuryEditorUtils.Section(Tr("spsOptionsBuilder.spsMenu"));
             menu.Add(MoveMenuItemBuilder.SelectButton(
                 avatarObject,
                 true,
                 prop.FindPropertyRelative("menuPath"),
-                append: () => "SPS",
+                append: () => Tr("spsOptionsBuilder.sps"),
                 label: "Path Override",
-                selectLabel: "Select",
-                placeholder: "SPS"
+                selectLabel: Tr("spsOptionsBuilder.select"),
+                placeholder: Tr("spsOptionsBuilder.sps")
             ));
-            menu.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("menuIcon"), "Icon Override"));
-            menu.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("saveSockets"), "Save Active Sockets Between Worlds"));
+            menu.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("menuIcon"), Tr("spsOptionsBuilder.iconOverride")));
+            menu.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("saveSockets"), Tr("spsOptionsBuilder.saveActiveSocketsBetween")));
             c.Add(menu);
 
-            var compatibility = VRCFuryEditorUtils.Section("Legacy Compatibility");
+            var compatibility = VRCFuryEditorUtils.Section(Tr("spsOptionsBuilder.legacyCompatibility"));
             var plugs = prop.FindPropertyRelative("legacyModeAvailable");
             var sockets = prop.FindPropertyRelative("legacySocketCompatibility");
             void CompatibilityCheckbox(string propertyName, string label, string penalty, SerializedProperty enabledWhen = null) {
@@ -48,32 +49,32 @@ namespace VF.Feature {
                 subtitle.style.marginBottom = 6;
                 compatibility.Add(subtitle);
             }
-            CompatibilityCheckbox("legacyModeAvailable", "DPS/TPS/SPS1/SPS2 Plugs",
-                "Makes your sockets work with other players' legacy plugs\nAdds 2 lights per socket\nRequires Legacy Mode On");
-            CompatibilityCheckbox("legacySocketCompatibility", "DPS/TPS/SPS1/SPS2 Sockets",
-                "Makes your plugs work with other players' legacy sockets\nAdds 2 contact senders per plug");
-            CompatibilityCheckbox("tpsDepthAnimationCompatibility", "TPS Plug Animations (Not Recommended, Rare)",
-                "Adds 1 contact sender per socket\nRequires Legacy Mode On", enabledWhen: plugs);
-            CompatibilityCheckbox("addDpsTipLight", "DPS Socket Animations (Not Recommended, Rare)",
-                "Adds 1 light per plug\nRequires Legacy Mode On", enabledWhen: sockets);
+            CompatibilityCheckbox("legacyModeAvailable", Tr("spsOptionsBuilder.dpsTpsSps1Sps22"),
+                Tr("spsOptionsBuilder.makesYourSocketsWork"));
+            CompatibilityCheckbox("legacySocketCompatibility", Tr("spsOptionsBuilder.dpsTpsSps1Sps2"),
+                Tr("spsOptionsBuilder.makesYourPlugsWork"));
+            CompatibilityCheckbox("tpsDepthAnimationCompatibility", Tr("spsOptionsBuilder.tpsPlugAnimationsNot"),
+                Tr("spsOptionsBuilder.addsContactSenderPer"), enabledWhen: plugs);
+            CompatibilityCheckbox("addDpsTipLight", Tr("spsOptionsBuilder.dpsSocketAnimationsNot"),
+                Tr("spsOptionsBuilder.addsLightPerPlug"), enabledWhen: sockets);
             var dps = prop.FindPropertyRelative("addDpsTipLight");
             compatibility.Add(VRCFuryEditorUtils.RefreshOnChange(() => {
                 var controls = new VisualElement();
                 if (!plugs.boolValue && !(sockets.boolValue && dps.boolValue)) return controls;
-                controls.Add(VRCFuryEditorUtils.WrappedLabel("Legacy Mode Menu").Bold());
-                controls.Add(VRCFuryEditorUtils.WrappedLabel("Only one socket can be active at a time"));
-                controls.Add(VRCFuryEditorUtils.BetterProp(prop.FindPropertyRelative("legacyModeEnabledOnAvatarLoad"), "Default On"));
-                controls.Add(VRCFuryEditorUtils.BetterProp(prop.FindPropertyRelative("legacyModeSaved"), "Save Setting Between Worlds"));
+                controls.Add(VRCFuryEditorUtils.WrappedLabel(Tr("spsOptionsBuilder.legacyModeMenu")).Bold());
+                controls.Add(VRCFuryEditorUtils.WrappedLabel(Tr("spsOptionsBuilder.onlyOneSocketCan")));
+                controls.Add(VRCFuryEditorUtils.BetterProp(prop.FindPropertyRelative("legacyModeEnabledOnAvatarLoad"), Tr("spsOptionsBuilder.defaultOn")));
+                controls.Add(VRCFuryEditorUtils.BetterProp(prop.FindPropertyRelative("legacyModeSaved"), Tr("spsOptionsBuilder.saveSettingBetweenWorlds")));
                 return controls;
             }, plugs, sockets, dps));
             c.Add(compatibility);
             var autoAvailable = prop.FindPropertyRelative("autoModeAvailable");
-            c.Add(VRCFuryEditorUtils.BetterProp(autoAvailable, "Include Auto Mode in Avatar"));
+            c.Add(VRCFuryEditorUtils.BetterProp(autoAvailable, Tr("spsOptionsBuilder.includeAutoModeIn")));
             c.Add(VRCFuryEditorUtils.RefreshOnChange(() => {
                 if (!autoAvailable.boolValue) return new VisualElement();
-                var auto = VRCFuryEditorUtils.Section("Auto Mode", "Automatically activates a socket that touches a plug.");
-                auto.Add(VRCFuryEditorUtils.BetterProp(prop.FindPropertyRelative("autoModeDefaultOn"), "Default On"));
-                auto.Add(VRCFuryEditorUtils.BetterProp(prop.FindPropertyRelative("autoModeSaved"), "Save Setting Between Worlds"));
+                var auto = VRCFuryEditorUtils.Section(Tr("spsOptionsBuilder.autoMode"), Tr("spsOptionsBuilder.automaticallyActivatesASocket"));
+                auto.Add(VRCFuryEditorUtils.BetterProp(prop.FindPropertyRelative("autoModeDefaultOn"), Tr("spsOptionsBuilder.defaultOn")));
+                auto.Add(VRCFuryEditorUtils.BetterProp(prop.FindPropertyRelative("autoModeSaved"), Tr("spsOptionsBuilder.saveSettingBetweenWorlds")));
                 return auto;
             }, autoAvailable));
             return c;

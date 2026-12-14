@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -19,7 +20,7 @@ using VRC.SDKBase;
 
 namespace VF.Feature {
 
-    [FeatureTitle("Advanced Visemes")]
+    [FeatureTitle("visemesBuilder.title")]
     internal class VisemesBuilder : FeatureBuilder<Visemes> {
         private abstract class Reflection : ReflectionHelper {
             public static readonly FieldInfo[] StateFields = Enumerable.Range(0, visemeNames.Length)
@@ -71,7 +72,7 @@ namespace VF.Feature {
 
             VFMotion voiceMotion;
             if (model.instant) {
-                var lookup = CreateLookup("Select viseme", visemeParam, motions);
+                var lookup = CreateLookup(Tr("visemesBuilder.selectViseme"), visemeParam, motions);
                 voiceMotion = BlendtreeMath.GreaterThan(volumeParam, 0.1f, name: "Instant volume")
                     .create(lookup, clipFactory.GetEmptyClip());
             } else {
@@ -96,7 +97,7 @@ namespace VF.Feature {
                     var intensity = smooth.Smooth(directTree, $"{name}Smooth", intensityRaw, 0.05f, false);
                     voiceTree.Add(intensity, motions[index]);
                 }
-                directTree.Add(CreateLookup("Viseme weights", visemeParam, weights));
+                directTree.Add(CreateLookup(Tr("visemesBuilder.visemeWeights"), visemeParam, weights));
                 var volumeTree = VFBlendTreeDirect.Create("Advanced Visemes");
                 volumeTree.Add(volumeToUse, voiceTree);
                 voiceMotion = volumeTree;
@@ -206,7 +207,7 @@ namespace VF.Feature {
         public static VisualElement Editor(SerializedProperty prop) {
             var content = new VisualElement();
             content.Add(VRCFuryEditorUtils.Info(
-                "This feature will allow you to use animations for your avatar's visemes."
+                Tr("visemesBuilder.thisFeatureWillAllow")
             ));
             foreach (var name in visemeNames) {
                 if (name == "sil") continue;
@@ -218,8 +219,8 @@ namespace VF.Feature {
             
             content.Add(VRCFuryEditorUtils.Prop(
                 prop.FindPropertyRelative("instant"),
-                "Instant Mode (Unusual)",
-                tooltip: "Transitions between visemes instantly, with no blending. Used for billboard flipbook mouths."
+                Tr("visemesBuilder.instantModeUnusual"),
+                tooltip: Tr("visemesBuilder.transitionsBetweenVisemesInstantly")
             ));
             
             return content;

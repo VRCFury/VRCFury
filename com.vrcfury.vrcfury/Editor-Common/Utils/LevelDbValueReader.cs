@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -35,7 +36,7 @@ namespace VF.Utils {
 
         private static JArray ReadSelection(string levelDbDirectory) {
             if (!TryRead(levelDbDirectory, SelectedReposKey, out var data)) {
-                throw new IOException("Could not read the VCC repository selection.");
+                throw new IOException(Tr("levelDbValueReader.couldNotReadThe"));
             }
             if (data == null || data.Length == 0 || data[0] > 1) return null;
             var encoding = data[0] == 0 ? Encoding.Unicode : Encoding.GetEncoding(28591);
@@ -72,7 +73,7 @@ namespace VF.Utils {
                                 edit.Slice(); // Largest key.
                                 break;
                             case 9: previousLog = edit.Varint(); break;
-                            default: throw new InvalidDataException("Unknown LevelDB manifest entry.");
+                            default: throw new InvalidDataException(Tr("levelDbValueReader.unknownLeveldbManifestEntry"));
                         }
                     }
                 }
@@ -99,10 +100,10 @@ namespace VF.Utils {
                         for (uint i = 0; i < count; i++) {
                             var type = batch.Byte();
                             var candidate = batch.Slice();
-                            if (type > 1) throw new InvalidDataException("Unknown LevelDB write type.");
+                            if (type > 1) throw new InvalidDataException(Tr("levelDbValueReader.unknownLeveldbWriteType"));
                             Check(candidate, seq + i, type == 1 ? batch.Slice() : null);
                         }
-                        if (batch.Remaining != 0) throw new InvalidDataException("Incomplete LevelDB write batch.");
+                        if (batch.Remaining != 0) throw new InvalidDataException(Tr("levelDbValueReader.incompleteLeveldbWriteBatch"));
                     }
                     if (new FileInfo(path).Length != bytes.Length) return false;
                 }
@@ -118,7 +119,7 @@ namespace VF.Utils {
 
         private static byte[] ReadFile(string path) {
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            if (stream.Length > MaxFileSize) throw new InvalidDataException("LevelDB file exceeds the read limit.");
+            if (stream.Length > MaxFileSize) throw new InvalidDataException(Tr("levelDbValueReader.leveldbFileExceedsThe"));
             using var reader = new BinaryReader(stream);
             var length = (int)stream.Length;
             var data = reader.ReadBytes(length);
@@ -143,7 +144,7 @@ namespace VF.Utils {
                     log.Skip(Math.Min(blockRemaining - 7, log.Remaining));
                     continue;
                 }
-                if (size > blockRemaining - 7) throw new InvalidDataException("Bad LevelDB record size.");
+                if (size > blockRemaining - 7) throw new InvalidDataException(Tr("levelDbValueReader.badLeveldbRecordSize"));
                 CheckChecksum(bytes, log.Position - 1, size + 1, checksum);
                 var data = log.Bytes(size);
                 if (type == 1 && !fragmented) {
@@ -155,15 +156,15 @@ namespace VF.Utils {
                     yield return new LevelDbValueReader(fragments.ToArray());
                     fragments.SetLength(0);
                 } else {
-                    throw new InvalidDataException("Bad LevelDB record sequence.");
+                    throw new InvalidDataException(Tr("levelDbValueReader.badLeveldbRecordSequence"));
                 }
             }
-            if (fragmented) throw new InvalidDataException("Incomplete LevelDB record.");
+            if (fragmented) throw new InvalidDataException(Tr("levelDbValueReader.incompleteLeveldbRecord"));
         }
 
         private static void ReadTable(byte[] table, Action<byte[], ulong, byte[]> check) {
             var footer = new LevelDbValueReader(table, table.Length - 48, 40);
-            if (new LevelDbValueReader(table, table.Length - 8, 8).UInt64() != TableMagic) throw new InvalidDataException("Unknown LevelDB table.");
+            if (new LevelDbValueReader(table, table.Length - 8, 8).UInt64() != TableMagic) throw new InvalidDataException(Tr("levelDbValueReader.unknownLeveldbTable"));
             footer.Varint(); // Metaindex block offset.
             footer.Varint(); // Metaindex block size.
             var index = ReadBlock(table, footer);
@@ -172,7 +173,7 @@ namespace VF.Utils {
                 foreach (var (key, data) in ReadEntries(block)) {
                     var sequenceAndType = new LevelDbValueReader(key, key.Length - 8, 8).UInt64();
                     var type = sequenceAndType & 255;
-                    if (type > 1) throw new InvalidDataException("Unknown LevelDB value type.");
+                    if (type > 1) throw new InvalidDataException(Tr("levelDbValueReader.unknownLeveldbValueType"));
                     check(key.Take(key.Length - 8).ToArray(), sequenceAndType >> 8, type == 1 ? data : null);
                 }
             }
@@ -187,7 +188,7 @@ namespace VF.Utils {
             CheckChecksum(table, offset, size + 1, block.UInt32());
             if (type == 0) return data;
             if (type == 1) return DecompressSnappy(data);
-            throw new InvalidDataException("Unknown LevelDB compression type.");
+            throw new InvalidDataException(Tr("levelDbValueReader.unknownLeveldbCompressionType"));
         }
 
         private static IEnumerable<(byte[] key, byte[] value)> ReadEntries(byte[] block) {
@@ -198,7 +199,7 @@ namespace VF.Utils {
                 var shared = checked((int)reader.Varint());
                 var next = checked((int)reader.Varint());
                 var valueSize = checked((int)reader.Varint());
-                if (shared > previous.Length || next > reader.Remaining) throw new InvalidDataException("Bad LevelDB table key.");
+                if (shared > previous.Length || next > reader.Remaining) throw new InvalidDataException(Tr("levelDbValueReader.badLeveldbTableKey"));
                 var key = new byte[checked(shared + next)];
                 Buffer.BlockCopy(previous, 0, key, 0, shared);
                 Buffer.BlockCopy(reader.Bytes(next), 0, key, shared, next);
@@ -210,7 +211,7 @@ namespace VF.Utils {
         private static byte[] DecompressSnappy(byte[] compressed) {
             var input = new LevelDbValueReader(compressed);
             var size = checked((int)input.Varint());
-            if (size > MaxFileSize) throw new InvalidDataException("LevelDB block exceeds the read limit.");
+            if (size > MaxFileSize) throw new InvalidDataException(Tr("levelDbValueReader.leveldbBlockExceedsThe"));
             var output = new byte[size];
             var position = 0;
             while (input.Remaining > 0) {
@@ -220,19 +221,19 @@ namespace VF.Utils {
                 if (kind == 0) {
                     if (length >= 60) length = checked((int)input.LittleEndian(length - 59));
                     length = checked(length + 1);
-                    if (length > output.Length - position) throw new InvalidDataException("Bad Snappy literal.");
+                    if (length > output.Length - position) throw new InvalidDataException(Tr("levelDbValueReader.badSnappyLiteral"));
                     Buffer.BlockCopy(input.Bytes(length), 0, output, position, length);
                 } else {
                     var offset = kind == 1 ? ((tag & 224) << 3) | input.Byte()
                         : checked((int)input.LittleEndian(kind == 2 ? 2 : 4));
                     length = kind == 1 ? ((tag >> 2) & 7) + 4 : length + 1;
                     if (offset == 0 || offset > position || length > output.Length - position)
-                        throw new InvalidDataException("Bad Snappy copy.");
+                        throw new InvalidDataException(Tr("levelDbValueReader.badSnappyCopy"));
                     for (var i = 0; i < length; i++) output[position + i] = output[position + i - offset];
                 }
                 position += length;
             }
-            if (position != size) throw new InvalidDataException("Incomplete Snappy block.");
+            if (position != size) throw new InvalidDataException(Tr("levelDbValueReader.incompleteSnappyBlock"));
             return output;
         }
 
@@ -245,7 +246,7 @@ namespace VF.Utils {
             }
             crc = ~crc;
             if (unchecked(((crc >> 15) | (crc << 17)) + 0xa282ead8U) != expected)
-                throw new InvalidDataException("Bad LevelDB checksum.");
+                throw new InvalidDataException(Tr("levelDbValueReader.badLeveldbChecksum"));
         }
 
         private readonly byte[] buffer;
@@ -283,7 +284,7 @@ namespace VF.Utils {
                 result |= (ulong)(value & 127) << shift;
                 if (value < 128) return result;
             }
-            throw new InvalidDataException("Bad LevelDB integer.");
+            throw new InvalidDataException(Tr("levelDbValueReader.badLeveldbInteger"));
         }
 
         private void Skip(int count) {

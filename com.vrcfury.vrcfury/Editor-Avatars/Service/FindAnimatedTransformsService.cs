@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -45,8 +46,8 @@ namespace VF.Service {
                 output.physboneChild.UnionWith(nonIgnoredChildren);
                 if (saveDebugInfo) {
                     var path = physBone.owner().GetPath(avatarObject);
-                    if (includesRoot) output.AddDebugSource(root, $"Physbone root in {path}");
-                    foreach (var r in nonIgnoredChildren) output.AddDebugSource(r, $"Physbone child in {path}");
+                    if (includesRoot) output.AddDebugSource(root, Tr("findAnimatedTransformsService.physboneRootIn", path));
+                    foreach (var r in nonIgnoredChildren) output.AddDebugSource(r, Tr("findAnimatedTransformsService.physboneChildIn", path));
                 }
             }
 
@@ -63,7 +64,7 @@ namespace VF.Service {
                             output.rotationIsAnimated.Add(transform);
                         else if (lower.Contains("position"))
                             output.positionIsAnimated.Add(transform);
-                        if (saveDebugInfo) output.AddDebugSource(transform, "Transform animated in " + clip.name);
+                        if (saveDebugInfo) output.AddDebugSource(transform, Tr("findAnimatedTransformsService.transformAnimatedIn", clip.name));
                     } else if (binding.type == typeof(GameObject)) {
                         var transform = binding.target;
                         if (transform == null) continue;

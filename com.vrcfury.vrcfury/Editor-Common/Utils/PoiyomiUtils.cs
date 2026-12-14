@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -128,18 +129,18 @@ namespace VF.Utils {
         private static void LockUnlockedMaterials(Material[] materials) {
             if (materials.Length == 0) return;
             if (PoiReflection.SetLockedForAllMaterials == null) {
-                throw new Exception("Failed to find Poiyomi's lockdown method. Try updating poiyomi or locking the material manually.");
+                throw new Exception(Tr("poiyomiUtils.failedToFindPoiyomi"));
             }
             VRCFuryAssetDatabase.WithoutAssetEditing(() => {
                 var result =
                     (bool)ReflectionUtils.CallWithOptionalParams(PoiReflection.SetLockedForAllMaterials, null, materials, 1);
                 if (!result) {
-                    throw new Exception("Poiyomi's lockdown method returned false without an exception. Check the console for the reason.");
+                    throw new Exception(Tr("poiyomiUtils.poiyomiSLockdownMethod"));
                 }
             });
 
             if (materials.Any(mat => !mat.shader.name.StartsWith("Hidden/Locked/"))) {
-                throw new Exception("Failed to lockdown poi material. Try unlocking and relocking the material manually. If that doesn't work, try updating poiyomi.");
+                throw new Exception(Tr("poiyomiUtils.failedToLockdownPoi"));
             }
         }
     }

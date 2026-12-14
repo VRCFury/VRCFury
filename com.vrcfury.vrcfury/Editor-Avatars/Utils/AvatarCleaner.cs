@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -44,13 +45,13 @@ namespace VF.Utils {
                     }
 
                     if (removeObject) {
-                        removeItems.Add("Object: " + obj.GetPath(avatarObj));
+                        removeItems.Add(Tr("avatarCleaner.object", obj.GetPath(avatarObj)));
                         if (perform) obj.Destroy();
                     } else {
                         if (ShouldRemoveComponent != null) {
                             foreach (var component in obj.GetComponents<UnityEngine.Component>()) {
                                 if (component != null && !(component is Transform) && ShouldRemoveComponent(component)) {
-                                    removeItems.Add(component.GetType().Name + " on " + obj.GetPath(avatarObj));
+                                    removeItems.Add(Tr("avatarCleaner.on", component.GetType().Name, obj.GetPath(avatarObj)));
                                     if (perform) component.Destroy();
                                 }
                             }
@@ -78,7 +79,7 @@ namespace VF.Utils {
                     if (ShouldRemoveLayer != null) {
                         foreach (var layer in controller.GetLayers()) {
                             if (!ShouldRemoveLayer(layer.name)) continue;
-                            removeItems.Add(typeName + " Layer: " + layer.name);
+                            removeItems.Add(Tr("avatarCleaner.layer", typeName, layer.name));
                             removedLayers.Add(layer);
                         }
                         if (perform) {
@@ -97,7 +98,7 @@ namespace VF.Utils {
                                 .Any(layer => IsParamUsed(layer, prm));
                             if (prmUsed) continue;
 
-                            removeItems.Add(typeName + " Parameter: " + prm);
+                            removeItems.Add(Tr("avatarCleaner.parameter", typeName, prm));
                             removedParams.Add(prm);
                         }
                         if (perform) {
@@ -113,7 +114,7 @@ namespace VF.Utils {
                     var originalCount = prms.Count;
                     for (var i = 0; i < prms.Count; i++) {
                         if (ShouldRemoveParam(prms[i].name)) {
-                            removeItems.Add("Synced Param: " + prms[i].name);
+                            removeItems.Add(Tr("avatarCleaner.syncedParam", prms[i].name));
                             if (perform) {
                                 prms.RemoveAt(i);
                                 i--;
@@ -165,13 +166,13 @@ namespace VF.Utils {
 
                     m.ForEachMenu(dirtyAll: false, ForEachItem: (item, path) => {
                         if (!removeControls.Contains(item)) return VRCExpressionsMenuExtensions.ForEachMenuItemResult.Continue;
-                        removeItems.Add("Menu Item: " + path.Join('/'));
+                        removeItems.Add(Tr("avatarCleaner.menuItem", path.Join('/')));
                         if (!perform) return VRCExpressionsMenuExtensions.ForEachMenuItemResult.Skip;
 
                         var reason = item.type == VRCExpressionsMenu.Control.ControlType.SubMenu
-                            ? "all its controls were slated for cleanup"
-                            : $"its parameter {item.parameter.name} was slated for cleanup";
-                        menuManager.LogChange($"Removed {MenuManager.FormatPath(path)} because {reason}");
+                            ? Tr("avatarCleaner.allItsControlsWere")
+                            : Tr("avatarCleaner.itsParameterWasSlated", item.parameter.name);
+                        menuManager.LogChange(Tr("avatarCleaner.removedBecause", MenuManager.FormatPath(path), reason));
                         return VRCExpressionsMenuExtensions.ForEachMenuItemResult.Delete;
                     });
                 }

@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.UIElements;
@@ -11,7 +12,7 @@ using VF.Utils;
 using VRC.SDK3.Avatars.Components;
 
 namespace VF.Feature {
-    [FeatureTitle("Cross Eye Fix")]
+    [FeatureTitle("crossEyeFixBuilder.title")]
     [FeatureOnlyOneAllowed]
     [FeatureRootOnly]
     internal class CrossEyeFixBuilder : FeatureBuilder<CrossEyeFix2> {
@@ -59,8 +60,7 @@ namespace VF.Feature {
         [FeatureEditor]
         public static VisualElement Editor() {
             return VRCFuryEditorUtils.Info(
-                "This feature automatically tweaks your avatar's eyes so that they can't go cross-eyed in VRChat." +
-                " It does this by eliminating eye bone roll through fake eye bones and rotation constraints."
+                Tr("crossEyeFixBuilder.thisFeatureAutomaticallyTweaks")
             );
         }
     }

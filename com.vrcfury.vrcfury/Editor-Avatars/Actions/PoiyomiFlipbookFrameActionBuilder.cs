@@ -1,4 +1,5 @@
-﻿using System;
+﻿using static VF.Localization.VFLocale;
+using System;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -9,7 +10,7 @@ using VF.Utils;
 using VF.Utils.Controller;
 
 namespace VF.Actions {
-    [FeatureTitle("Poiyomi Flipbook Frame")]
+    [FeatureTitle("poiyomiFlipbookFrameActionBuilder.title")]
     internal class PoiyomiFlipbookFrameActionBuilder : ActionBuilder<FlipbookAction> {
         public VFClip Build(FlipbookAction model) {
             var clip = NewClip();
@@ -28,8 +29,8 @@ namespace VF.Actions {
         [FeatureEditor]
         public static VisualElement Editor(SerializedProperty prop) {
             var output = new VisualElement();
-            output.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("renderer"), "Renderer"));
-            output.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("frame"), "Frame Number"));
+            output.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("renderer"), Tr("poiyomiFlipbookFrameActionBuilder.renderer")));
+            output.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("frame"), Tr("poiyomiFlipbookFrameActionBuilder.frameNumber")));
             return output;
         }
     }

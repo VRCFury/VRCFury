@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -61,7 +62,7 @@ namespace VF.Builder {
             }
 
             if (reloadOrder.Count > 0) {
-                Debug.Log("VRCFury is force re-importing: " + reloadOrder.Join(", "));
+                Debug.Log(Tr("vrcfPrefabFixer.vrcfuryIsForceRe", reloadOrder.Join(", ")));
 
                 VRCFuryAssetDatabase.WithAssetEditing(() => {
                     foreach (var path in reloadOrder) {
@@ -69,7 +70,7 @@ namespace VF.Builder {
                     }
                 });
 
-                Debug.Log("Done");
+                Debug.Log(Tr("vrcfPrefabFixer.done"));
             }
 #endif
             foreach (var sceneVrcf in objs.SelectMany(o => o.GetComponentsInSelfAndChildren<VRCFury>())) {

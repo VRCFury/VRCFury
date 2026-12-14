@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -46,7 +47,7 @@ namespace VF {
 
         public static string GetPath() {
             var tmpDir = GetPathNullable();
-            if (tmpDir == null) throw new Exception("VRCFury Temp Files package has not been created yet. Try again?");
+            if (tmpDir == null) throw new Exception(Tr("tmpFilePackage.vrcfuryTempFilesPackage"));
             return tmpDir;
         }
 

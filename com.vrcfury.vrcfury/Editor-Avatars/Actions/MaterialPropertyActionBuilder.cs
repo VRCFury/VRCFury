@@ -1,4 +1,5 @@
-﻿using System;
+﻿using static VF.Localization.VFLocale;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
@@ -14,7 +15,7 @@ using VF.Utils;
 using VF.Utils.Controller;
 
 namespace VF.Actions {
-    [FeatureTitle("Material Property")]
+    [FeatureTitle("materialPropertyActionBuilder.title")]
     internal class MaterialPropertyActionBuilder : ActionBuilder<MaterialPropertyAction> {
         [VFAutowired] private readonly VFGameObject avatarObject;
 
@@ -78,23 +79,23 @@ namespace VF.Actions {
                 rendererProp
             ));
             
-            var valueFloat = VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("value"), "Value");
-            var valueVector = VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("valueVector"), "Value");
-            var valueColor = VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("valueColor"), "Value");
+            var valueFloat = VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("value"), Tr("materialPropertyActionBuilder.value"));
+            var valueVector = VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("valueVector"), Tr("materialPropertyActionBuilder.value"));
+            var valueColor = VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("valueColor"), Tr("materialPropertyActionBuilder.value"));
             var valueStField = new VisualElement();
             var valueStScale = new VisualElement().Row().AddTo(valueStField);
-            valueStScale.Add(new Label("Scale").FlexBasis(60));
-            valueStScale.Add(new Label("X"));
+            valueStScale.Add(new Label(Tr("materialPropertyActionBuilder.scale")).FlexBasis(60));
+            valueStScale.Add(new Label(Tr("materialPropertyActionBuilder.x")));
             valueStScale.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("valueVector.x")).FlexBasis(0).FlexGrow(1));
-            valueStScale.Add(new Label("Y"));
+            valueStScale.Add(new Label(Tr("materialPropertyActionBuilder.y")));
             valueStScale.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("valueVector.y")).FlexBasis(0).FlexGrow(1));
             var valueStOffset = new VisualElement().Row().AddTo(valueStField);
-            valueStOffset.Add(new Label("Offset").FlexBasis(60));
-            valueStOffset.Add(new Label("X"));
+            valueStOffset.Add(new Label(Tr("materialPropertyActionBuilder.offset")).FlexBasis(60));
+            valueStOffset.Add(new Label(Tr("materialPropertyActionBuilder.x")));
             valueStOffset.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("valueVector.z")).FlexBasis(0).FlexGrow(1));
-            valueStOffset.Add(new Label("Y"));
+            valueStOffset.Add(new Label(Tr("materialPropertyActionBuilder.y")));
             valueStOffset.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("valueVector.w")).FlexBasis(0).FlexGrow(1));
-            var valueSt = VRCFuryEditorUtils.Prop(null, "Value", fieldOverride: valueStField);
+            var valueSt = VRCFuryEditorUtils.Prop(null, Tr("materialPropertyActionBuilder.value"), fieldOverride: valueStField);
 
             var propertyTypeProp = prop.FindPropertyRelative("propertyType");
             var propertyNameProp = prop.FindPropertyRelative("propertyName");
@@ -102,8 +103,8 @@ namespace VF.Actions {
             propertyNameField.RegisterValueChangedCallback(evt => SetPropertyName(evt.newValue));
             {
                 var row = new VisualElement().Row();
-                row.Add(VRCFuryEditorUtils.Prop(null, "Property", fieldOverride: propertyNameField).FlexGrow(1));
-                row.Add(new Button(SearchClick) { text = "Search" }.Margin(0));
+                row.Add(VRCFuryEditorUtils.Prop(null, Tr("materialPropertyActionBuilder.property"), fieldOverride: propertyNameField).FlexGrow(1));
+                row.Add(new Button(SearchClick) { text = Tr("materialPropertyActionBuilder.search") }.Margin(0));
                 content.Add(row);
             }
 
@@ -121,19 +122,19 @@ namespace VF.Actions {
                 if (e.menu.MenuItems().Count > 0) {
                     e.menu.AppendSeparator();
                 }
-                e.menu.AppendAction("Force type to Float", a => {
+                e.menu.AppendAction(Tr("materialPropertyActionBuilder.forceTypeToFloat"), a => {
                     propertyTypeProp.enumValueIndex = (int)MaterialPropertyAction.Type.Float;
                     propertyTypeProp.serializedObject.ApplyModifiedProperties();
                 }, propertyTypeProp.enumValueIndex == (int)MaterialPropertyAction.Type.Float ? DropdownMenuAction.Status.Checked : DropdownMenuAction.Status.Normal);
-                e.menu.AppendAction("Force type to Color", a => {
+                e.menu.AppendAction(Tr("materialPropertyActionBuilder.forceTypeToColor"), a => {
                     propertyTypeProp.enumValueIndex = (int)MaterialPropertyAction.Type.Color;
                     propertyTypeProp.serializedObject.ApplyModifiedProperties();
                 }, propertyTypeProp.enumValueIndex == (int)MaterialPropertyAction.Type.Color ? DropdownMenuAction.Status.Checked : DropdownMenuAction.Status.Normal);
-                e.menu.AppendAction("Force type to Vector", a => {
+                e.menu.AppendAction(Tr("materialPropertyActionBuilder.forceTypeToVector"), a => {
                     propertyTypeProp.enumValueIndex = (int)MaterialPropertyAction.Type.Vector;
                     propertyTypeProp.serializedObject.ApplyModifiedProperties();
                 }, propertyTypeProp.enumValueIndex == (int)MaterialPropertyAction.Type.Vector ? DropdownMenuAction.Status.Checked : DropdownMenuAction.Status.Normal);
-                e.menu.AppendAction("Force type to Texture Scale+Offset", a => {
+                e.menu.AppendAction(Tr("materialPropertyActionBuilder.forceTypeToTexture"), a => {
                     propertyTypeProp.enumValueIndex = (int)MaterialPropertyAction.Type.St;
                     propertyTypeProp.serializedObject.ApplyModifiedProperties();
                 }, propertyTypeProp.enumValueIndex == (int)MaterialPropertyAction.Type.St ? DropdownMenuAction.Status.Checked : DropdownMenuAction.Status.Normal);
@@ -173,7 +174,7 @@ namespace VF.Actions {
             }
 
             void SearchClick() {
-                var searchWindow = new VrcfSearchWindow("Material Properties");
+                var searchWindow = new VrcfSearchWindow(Tr("materialPropertyActionBuilder.materialProperties"));
                 GetTreeEntries(searchWindow);
                 searchWindow.Open(SetPropertyName);
             }
@@ -189,13 +190,16 @@ namespace VF.Actions {
                     if (sharedMaterials.Length == 0) continue;
 
                     var rendererGroup = renderers.Count > 1
-                        ? mainGroup.AddGroup("Mesh: " + renderer.owner().GetPath(avatarObject))
+                        ? mainGroup.AddGroup(Tr(
+                            "materialPropertyActionBuilder.mesh2",
+                            renderer.owner().GetPath(avatarObject)
+                        ))
                         : mainGroup;
                     foreach (var material in sharedMaterials) {
                         if (material == null) continue;
 
                         var matGroup = sharedMaterials.Length > 1
-                            ? rendererGroup.AddGroup("Material: " + material.name)
+                            ? rendererGroup.AddGroup(Tr("materialPropertyActionBuilder.material", material.name))
                             : rendererGroup;
                         var shader = material.shader;
                         
@@ -270,13 +274,16 @@ namespace VF.Actions {
 
                             var entryName = readableName;
                             if (propType == ShaderPropertyType.Texture) {
-                                entryName += " (Scale+Offset)";
+                                entryName += Tr("materialPropertyActionBuilder.scaleOffset");
                             }
                             if (renderers.Count > 1) {
-                                entryName += $" (Mesh: {renderer.owner().GetPath(avatarObject)})";
+                                entryName += Tr(
+                                    "materialPropertyActionBuilder.mesh",
+                                    renderer.owner().GetPath(avatarObject)
+                                );
                             }
                             if (sharedMaterials.Length > 1) {
-                                entryName += $" (Mat: {material.name})";
+                                entryName += Tr("materialPropertyActionBuilder.mat", material.name);
                             }
                             if (showPropertyNameSuffix) {
                                 entryName += $" ({propertyName})";
@@ -291,20 +298,20 @@ namespace VF.Actions {
         public static VisualElement RendererSelector(SerializedProperty allRenderersProp, SerializedProperty rendererProp) {
             var content = new VisualElement();
 
-            var allRenderersField = VRCFuryEditorUtils.Prop(allRenderersProp, "Apply to all renderers on avatar");
+            var allRenderersField = VRCFuryEditorUtils.Prop(allRenderersProp, Tr("materialPropertyActionBuilder.applyToAllRenderers"));
             content.Add(allRenderersField);
-            var warning = VRCFuryEditorUtils.Warn("Applying to all renderers is not recommended. This may conflict with other assets.");
+            var warning = VRCFuryEditorUtils.Warn(Tr("materialPropertyActionBuilder.applyingToAllRenderers"));
             content.Add(warning);
 
             VisualElement rendererField;
             if (VRCFuryEditorUtils.GetPropertyType(rendererProp) == typeof(GameObject)) {
                 rendererField = VRCFuryEditorUtils.Prop(
                     null,
-                    "Renderer",
+                    Tr("materialPropertyActionBuilder.renderer"),
                     fieldOverride: VRCFuryEditorUtils.FilteredGameObjectProp<Renderer>(rendererProp)
                 );
             } else {
-                rendererField = VRCFuryEditorUtils.Prop(rendererProp, "Renderer");
+                rendererField = VRCFuryEditorUtils.Prop(rendererProp, Tr("materialPropertyActionBuilder.renderer"));
             }
             content.Add(rendererField);
 

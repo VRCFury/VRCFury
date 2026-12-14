@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -76,10 +77,7 @@ namespace VF.Utils {
 
             if (usesWdOff) {
                 warnings.Add(VRCFuryEditorUtils.Warn(
-                    "This controller uses WD off!" +
-                    " If you want this prop to be reusable, you should use WD on." +
-                    " VRCFury will automatically convert the WD on or off to match the client's avatar," +
-                    " however if WD is converted from 'off' to 'on', the 'stickiness' of properties will be lost."
+                    Tr("vrcfAnimationDebugInfo.thisControllerUsesWd")
                 ));
             }
 
@@ -304,8 +302,10 @@ namespace VF.Utils {
             }
             if (badPhysboneTransforms.Any()) {
                 warnings.Add(VRCFuryEditorUtils.Warn(
-                    $"You're animating these transforms, but they are within physbones that are not marked as Is Animated.\n" +
-                    badPhysboneTransforms.OrderBy(a => a).JoinWithMore(20)
+                    Tr(
+                        "vrcfAnimationDebugInfo.youReAnimatingThese2",
+                        badPhysboneTransforms.OrderBy(a => a).JoinWithMore(20)
+                    )
                 ));
             }
 
@@ -323,7 +323,7 @@ namespace VF.Utils {
                         .Select(m => m.name)
                         .ToList();
                     foreach (var matName in bad) {
-                        nonAnimatedPoi.Put(propertyName, matName + " on " + obj.name);
+                        nonAnimatedPoi.Put(propertyName, Tr("vrcfAnimationDebugInfo.on", matName, obj.name));
                     }
                 }
             }
@@ -336,17 +336,15 @@ namespace VF.Utils {
                     }
                 }
                 warnings.Add(VRCFuryEditorUtils.Warn(
-                    $"You're animating these properties on materials using Poiyomi, but the materials don't have the property set as Animated. " +
-                    $"Check the property's right-click menu on the material:\n" +
-                    lines.JoinWithMore(20)
+                    Tr("vrcfAnimationDebugInfo.youReAnimatingThese", lines.JoinWithMore(20))
                 ));
             }
 
-            var thisName = isController ? "the controller" : "this clip";
+            var thisName = isController ? Tr("vrcfAnimationDebugInfo.theController") : Tr("vrcfAnimationDebugInfo.thisClip");
 
             if (missingBindings.Any()) {
-                var msg = $"Paths are animated in {thisName}, but not found in your avatar, thus, they won't do anything! If you are not the creator of this asset, this may be on purpose.";
-                if (addPathRewrite != null) msg += " You may need to use 'Path Rewrite Rules' in the Advanced Settings to fix them if your avatar's objects are in a different location.";
+                var msg = Tr("vrcfAnimationDebugInfo.pathsAreAnimatedIn", thisName);
+                if (addPathRewrite != null) msg += Tr("vrcfAnimationDebugInfo.youMayNeedTo");
                 msg += "\n";
                 msg += missingBindings.OrderBy(path => path).JoinWithMore(20);
                 warnings.Add(VRCFuryEditorUtils.Warn(msg));
@@ -354,32 +352,34 @@ namespace VF.Utils {
             if (isController && nonRewriteSafeBindings.Any()) {
                 var el = new VisualElement();
                 el.Add(VRCFuryEditorUtils.WrappedLabel(
-                    $"The animations provided are not rename-safe! If this object is moved or renamed, the animations will break."
+                    Tr("vrcfAnimationDebugInfo.theAnimationsProvidedAre")
                 ));
                 if (addPathRewrite != null && autofixPrefixes.Any()) {
                     el.Add(VRCFuryEditorUtils.WrappedLabel(
-                        "\nClick Auto-Fix to add a Rewrite Path rule to this Full Controller which will make the animations rename-safe."
+                        Tr("vrcfAnimationDebugInfo.clickAutoFixTo")
                     ));
                     el.Add(new Button(() => {
                         if (!DialogUtils.DisplayDialog(
-                                "VRCFury",
-                                "These Path Rewrite rules are being added to the Full Controller component:\n" +
-                                autofixPrefixes.Select(prefix => $"'{prefix}' -> ''").Join('\n'),
-                                "Ok",
-                                "Cancel"
+                                Tr("common.vrcfury"),
+                                Tr(
+                                    "vrcfAnimationDebugInfo.thesePathRewriteRules",
+                                    autofixPrefixes.Select(prefix => $"'{prefix}' -> ''").Join('\n')
+                                ),
+                                Tr("common.ok"),
+                                Tr("common.cancel")
                         )) {
                             return;
                         }
                         foreach (var p in autofixPrefixes) {
                             addPathRewrite(p);
                         }
-                    }) { text = "Auto-Fix" });
+                    }) { text = Tr("vrcfAnimationDebugInfo.autoFix") });
                 }
 
                 warnings.Add(VRCFuryEditorUtils.Warn(el));
             }
             if (isController && outsidePrefabBindings.Any()) {
-                var msg = $"This prefab is not self-contained! It animates things outside of this object.";
+                var msg = Tr("vrcfAnimationDebugInfo.thisPrefabIsNot");
                 msg += "\n";
                 msg += outsidePrefabBindings.OrderBy(path => path).JoinWithMore(20);
                 warnings.Add(VRCFuryEditorUtils.Warn(msg));
@@ -388,13 +388,15 @@ namespace VF.Utils {
             var overLimitConstraints = new HashSet<string>();
             foreach (var binding in usedBindings) {
                 if (binding.IsOverLimitConstraint(out var slotNum)) {
-                    overLimitConstraints.Add($"Source {slotNum} on {binding.GetPath()}");
+                    overLimitConstraints.Add(Tr("vrcfAnimationDebugInfo.sourceOn", slotNum, binding.GetPath()));
                 }
             }
             if (overLimitConstraints.Any()) {
                 warnings.Add(VRCFuryEditorUtils.Warn(
-                    "VRC Constraints can only have the first 16 sources animated, but you are animating a constraint source above this limit!" +
-                    " This will break these animations if this avatar is upgraded to VRC Constraints.\n" + overLimitConstraints.JoinWithMore(20)));
+                    Tr(
+                        "vrcfAnimationDebugInfo.vrcConstraintsCanOnly",
+                        overLimitConstraints.JoinWithMore(20)
+                    )));
             }
 
             var clipsWithMissingCurves = new HashSet<AnimationClip>();
@@ -417,20 +419,26 @@ namespace VF.Utils {
 
             if (clipsWithEvents.Any()) {
                 warnings.Add(VRCFuryEditorUtils.Warn(
-                    $"These animation clips contain AnimationEvents, which are not supported in VRChat.\n" +
-                    clipsWithEvents.Select(c => c.GetPathAndName()).OrderBy(a => a).JoinWithMore(20)
+                    Tr(
+                        "vrcfAnimationDebugInfo.theseAnimationClipsContain3",
+                        clipsWithEvents.Select(c => c.GetPathAndName()).OrderBy(a => a).JoinWithMore(20)
+                    )
                 ));
             }
             if (clipsWithMissingCurves.Any()) {
                 warnings.Add(VRCFuryEditorUtils.Warn(
-                    "These animation clips contain bindings that are missing curves. These bindings will be ignored.\n" +
-                    clipsWithMissingCurves.Select(c => c.GetPathAndName()).OrderBy(a => a).JoinWithMore(20)
+                    Tr(
+                        "vrcfAnimationDebugInfo.theseAnimationClipsContain2",
+                        clipsWithMissingCurves.Select(c => c.GetPathAndName()).OrderBy(a => a).JoinWithMore(20)
+                    )
                 ));
             }
             if (clipsWithInvalidBindings.Any()) {
                 warnings.Add(VRCFuryEditorUtils.Warn(
-                    "These animation clips contain invalid bindings. These bindings will be ignored.\n" +
-                    clipsWithInvalidBindings.Select(c => c.GetPathAndName()).OrderBy(a => a).JoinWithMore(20)
+                    Tr(
+                        "vrcfAnimationDebugInfo.theseAnimationClipsContain",
+                        clipsWithInvalidBindings.Select(c => c.GetPathAndName()).OrderBy(a => a).JoinWithMore(20)
+                    )
                 ));
             }
 

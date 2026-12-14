@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -66,7 +67,7 @@ namespace VF.Service {
                 _defaultLayer.NewState("Defaults").WithAnimation(_defaultClip);
             }
             if (_defaultLayer == null) {
-                throw new Exception("Defaults layer disappeared during the build. Please report this on the discord.");
+                throw new Exception(Tr("fixWriteDefaultsService.defaultsLayerDisappearedDuring"));
             }
             return _defaultClip;
         }
@@ -155,16 +156,15 @@ namespace VF.Service {
             } else if (fixSetting != null) {
                 mode = fixSetting.mode;
             } else if (analysis.isBroken) {
-                var ask = DialogUtils.DisplayDialogComplex("VRCFury",
-                    "VRCFury has detected a (likely) broken mix of Write Defaults on your avatar base." +
-                    " This may cause weird issues to happen with your animations," +
-                    " such as toggles or animations sticking on or off forever.\n\n" +
-                    "VRCFury can try to fix this for you automatically. Should it try?\n\n" +
-                    "You can easily undo this change by removing the 'Fix Write Defaults' component that will be added to your avatar root.\n\n" +
-                    $"(Debug info: {analysis.debugInfo}, VRCF will try to convert to {(analysis.shouldBeOnIfWeAreInControl ? "ON" : "OFF")})",
-                    "Auto-Fix",
-                    "Skip",
-                    "Skip and stop asking");
+                var ask = DialogUtils.DisplayDialogComplex(Tr("common.vrcfury"),
+                    Tr(
+                        "fixWriteDefaultsService.vrcfuryHasDetectedA",
+                        analysis.debugInfo,
+                        (analysis.shouldBeOnIfWeAreInControl ? "ON" : "OFF")
+                    ),
+                    Tr("fixWriteDefaultsService.autoFix"),
+                    Tr("fixWriteDefaultsService.skip"),
+                    Tr("fixWriteDefaultsService.skipAndStopAsking"));
                 if (ask == 0) {
                     mode = FixWriteDefaults.FixWriteDefaultsMode.Auto;
                 }
@@ -196,18 +196,21 @@ namespace VF.Service {
             }
             
             workLog.AddSection(
-                "Write Defaults Report",
-                $"Mode: {mode}\n"
-                + $"Set Write Defaults {(useWriteDefaults ? "ON" : "OFF")} on "
-                + (applyToUnmanagedLayers ? "all layers." : "VRCFury-managed layers.")
-                + (analysis.controllerCounts.Count > 0
+                Tr("fixWriteDefaultsService.writeDefaultsReport"),
+                Tr(
+                    "fixWriteDefaultsService.modeSetWriteDefaults",
+                    mode,
+                    (useWriteDefaults ? "ON" : "OFF"),
+                    (applyToUnmanagedLayers ? "all layers." : "VRCFury-managed layers."),
+                    (analysis.controllerCounts.Count > 0
                     ? "\n\nOriginal state counts by playable layer:\n"
                       + analysis.controllerCounts.Select(count => $"* {count}").Join('\n')
-                    : "")
-                + (analysis.weirdStates.Count > 0
+                    : ""),
+                    (analysis.weirdStates.Count > 0
                     ? "\n\nStates with inconsistent Write Defaults:\n"
                       + analysis.weirdStates.Select(state => $"* {state}").Join('\n')
                     : "")
+                )
             );
 
             _buildSettings = new BuildSettings {
@@ -219,7 +222,7 @@ namespace VF.Service {
 
         private BuildSettings GetBuildSettings() {
             if (_buildSettings == null) {
-                throw new InvalidOperationException("Write Defaults strategy was requested before it was determined");
+                throw new InvalidOperationException(Tr("fixWriteDefaultsService.writeDefaultsStrategyWas"));
             }
             return _buildSettings;
         }
@@ -271,12 +274,12 @@ namespace VF.Service {
             var debugList = new List<string>();
             foreach (var info in controllerInfos) {
                 var entries = new List<string>();
-                if (info.onStates.Count > 0) entries.Add(info.onStates.Count + " on");
-                if (info.offStates.Count > 0) entries.Add(info.offStates.Count + " off");
-                if (info.directOnStates.Count > 0) entries.Add(info.directOnStates.Count + " direct-on");
-                if (info.directOffStates.Count > 0) entries.Add(info.directOffStates.Count + " direct-off");
-                if (info.additiveOnStates.Count > 0) entries.Add(info.additiveOnStates.Count + " additive-on");
-                if (info.additiveOffStates.Count > 0) entries.Add(info.additiveOffStates.Count + " additive-off");
+                if (info.onStates.Count > 0) entries.Add(Tr("fixWriteDefaultsService.on", info.onStates.Count));
+                if (info.offStates.Count > 0) entries.Add(Tr("fixWriteDefaultsService.off", info.offStates.Count));
+                if (info.directOnStates.Count > 0) entries.Add(Tr("fixWriteDefaultsService.directOn", info.directOnStates.Count));
+                if (info.directOffStates.Count > 0) entries.Add(Tr("fixWriteDefaultsService.directOff", info.directOffStates.Count));
+                if (info.additiveOnStates.Count > 0) entries.Add(Tr("fixWriteDefaultsService.additiveOn", info.additiveOnStates.Count));
+                if (info.additiveOffStates.Count > 0) entries.Add(Tr("fixWriteDefaultsService.additiveOff", info.additiveOffStates.Count));
                 if (entries.Count > 0) {
                     debugList.Add($"{info.type}: {entries.Join(", ")}");
                 }

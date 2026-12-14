@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using UnityEditor;
 using VF.Utils;
 
@@ -13,11 +14,10 @@ namespace VF.Menu {
         private static void Click() {
             if (Get()) {
                 var ok = DialogUtils.DisplayDialog(
-                    "Warning",
-                    "Disabling haptic contacts will completely break integration with haptic response applications," +
-                    " and is typically only needed if your avatar is completely out of available contacts. Are you sure you want to continue?",
-                    "Yes, disable all haptic support",
-                    "Cancel"
+                    Tr("hapticsToggleMenuItem.warning"),
+                    Tr("hapticsToggleMenuItem.disablingHapticContactsWill"),
+                    Tr("hapticsToggleMenuItem.yesDisableAllHaptic"),
+                    Tr("common.cancel")
                 );
                 if (!ok) return;
             }

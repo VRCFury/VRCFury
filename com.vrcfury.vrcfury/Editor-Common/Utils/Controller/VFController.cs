@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -219,7 +220,12 @@ namespace VF.Utils.Controller {
          */
         public void TakeOwnershipOf(VFController other, bool putOnTop = false, bool prefix = true) {
             WorkLog(
-                $"Merged in {other.GetLayers().Count} layers and {other.parameters.Length} parameters from controller {(other.GetSourceAsset()?.GetPathAndName() ?? "(generated)")}"
+                Tr(
+                    "vfController.mergedInLayersAnd",
+                    other.GetLayers().Count,
+                    other.parameters.Length,
+                    (other.GetSourceAsset()?.GetPathAndName() ?? "(generated)")
+                )
             );
             var movedLayers = other._layers.ToList();
 

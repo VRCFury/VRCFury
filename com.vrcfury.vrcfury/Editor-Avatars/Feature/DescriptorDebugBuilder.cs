@@ -1,4 +1,5 @@
-﻿using System.Linq;
+﻿using static VF.Localization.VFLocale;
+using System.Linq;
 using UnityEngine.UIElements;
 using VF.Builder;
 using VF.Feature.Base;
@@ -8,15 +9,14 @@ using VF.Utils;
 using VRC.SDK3.Avatars.Components;
 
 namespace VF.Feature {
-    [FeatureTitle("Descriptor Debugger")]
+    [FeatureTitle("descriptorDebugBuilder.title")]
     internal class DescriptorDebugBuilder : FeatureBuilder<DescriptorDebug> {
 
         [FeatureEditor]
         public static VisualElement Editor(VFGameObject avatarObject) {
             var output = new VisualElement();
             output.Add(VRCFuryEditorUtils.Info(
-                "This component displays VRCFury's useful debug info about the controllers on your avatar's base avatar descriptor." +
-                    " This component has no impact on the avatar, and changes nothing about the upload. Any detected warnings will be shown below."
+                Tr("descriptorDebugBuilder.thisComponentDisplaysVrcfury")
                 ));
             
             if (avatarObject != null) {

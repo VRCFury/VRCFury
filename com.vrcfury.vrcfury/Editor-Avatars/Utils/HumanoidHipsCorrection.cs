@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -30,8 +31,7 @@ namespace VF.Utils {
         }
 
         public string FailureMessage =>
-            $"Your avatar's Hip bone is incorrectly set to '{mappedHipsName}' in its rig definition instead of '{hipsName}',"
-            + " and VRCFury failed to patch it automatically.";
+            Tr("humanoidHipsCorrection.yourAvatarSHip", mappedHipsName, hipsName);
 
         public string OriginalHipsName => mappedHipsName;
 
@@ -89,7 +89,7 @@ namespace VF.Utils {
 
         public Avatar CreateAvatar(Avatar current) {
             if (current != source || hips == null || hips.name != hipsName) {
-                throw new VRCFBuilderException("The humanoid rig changed after VRCFury detected an incorrect Hips mapping.");
+                throw new VRCFBuilderException(Tr("humanoidHipsCorrection.theHumanoidRigChanged"));
             }
             var repaired = Object.Instantiate(source);
             var success = false;
@@ -116,8 +116,7 @@ namespace VF.Utils {
 
                 if (!avatar.ApplyModifiedPropertiesWithoutUndo() || !repaired.isValid || !repaired.isHuman) {
                     throw new VRCFBuilderException(
-                        $"Unity rejected the Avatar after VRCFury remapped Hips to '{hipsName}'."
-                        + " Correct the Hips mapping in the model's import settings."
+                        Tr("humanoidHipsCorrection.unityRejectedTheAvatar", hipsName)
                     );
                 }
                 repaired.name = source.name + " (Corrected Hips)";

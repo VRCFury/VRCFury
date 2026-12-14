@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -44,11 +45,12 @@ namespace VF.Inspector {
                     var rendererObject = r.owner();
                     if (usedRenderers.TryGetValue(rendererObject, out var otherPlug)) {
                         throw new Exception(
-                            "Multiple SPS Plugs target the same renderer. This is probably a mistake. " +
-                            "Maybe there was an extra created by accident?\n\n" +
-                            $"Renderer: {r.owner().GetDebugPath()}\n\n" +
-                            $"Plug 1: {otherPlug.owner().GetDebugPath()}\n\n" +
-                            $"Plug 2: {plug.owner().GetDebugPath()}");
+                            Tr(
+                                "vrcFuryHapticPlugBaker.multipleSpsPlugsTarget",
+                                r.owner().GetDebugPath(),
+                                otherPlug.owner().GetDebugPath(),
+                                plug.owner().GetDebugPath()
+                            ));
                     }
                     usedRenderers[rendererObject] = plug;
                 }
@@ -130,7 +132,7 @@ namespace VF.Inspector {
             if (plug.enableSps) {
                 if (renderers.Count == 0) {
                     throw new Exception(
-                        "VRCFury SPS Plug has 'Enable Deformation' checked, but no renderer was found.");
+                        Tr("vrcFuryHapticPlugBaker.vrcfurySpsPlugHas"));
                 }
 
                 rendererResults = renderers.Select(renderer => {
@@ -175,7 +177,7 @@ namespace VF.Inspector {
                                 if (spsCopies.TryGetValue(mat, out var configured)) return configured;
                                 // Bake data belongs to this renderer, even if another
                                 // feature already made the source material mutable.
-                                var copy = mat.Clone("Switched the shader to SPS", forceClone: true);
+                                var copy = mat.Clone(Tr("vrcFuryHapticPlugBaker.switchedTheShaderTo"), forceClone: true);
                                 spsConfigurer.ConfigureSpsMaterial(
                                     renderer,
                                     copy,
@@ -190,7 +192,7 @@ namespace VF.Inspector {
                                 spsCopies[mat] = copy;
                                 return copy;
                             } catch (Exception e) {
-                                throw new ExceptionWithCause($"Failed to configure material: {mat.name}", e);
+                                throw new ExceptionWithCause(Tr("vrcFuryHapticPlugBaker.failedToConfigureMaterial", mat.name), e);
                             }
                         }
 
@@ -202,7 +204,10 @@ namespace VF.Inspector {
                             activeFromMask = activeFromMask
                         };
                     } catch (Exception e) {
-                        throw new ExceptionWithCause($"Failed to configure renderer: {owner.GetDebugPath()}", e);
+                        throw new ExceptionWithCause(Tr(
+                            "vrcFuryHapticPlugBaker.failedToConfigureRenderer",
+                            owner.GetDebugPath()
+                        ), e);
                     }
                 }).ToArray();
             } else {

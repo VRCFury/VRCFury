@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.IO;
 using System.IO.Compression;
@@ -15,9 +16,9 @@ using VRC.SDK3.Avatars.Components;
 
 namespace VF.Menu {
     internal static class UploadDebugInfoMenuItem {
-        private const string Title = "Upload Debug Info to VRCFury Devs";
+        private static string Title => Tr("uploadDebugInfoMenuItem.title");
         private const string UploadUrl = "https://upload.vrcfury.com/";
-        private const string UploadFailed = "Could not upload your debug information.";
+        private static string UploadFailed => Tr("uploadDebugInfoMenuItem.uploadFailed");
 
         [VFInit]
         private static void InitHierarchyMenu() {
@@ -28,18 +29,15 @@ namespace VF.Menu {
 
         private static async Task Run(VFGameObject avatar) {
             if (EditorApplication.isPlayingOrWillChangePlaymode) {
-                DialogUtils.DisplayDialog(Title, "Exit Play Mode before uploading avatar debug info.", "OK");
+                DialogUtils.DisplayDialog(Title, Tr("uploadDebugInfoMenuItem.exitPlayModeBefore"), Tr("common.uppercaseOk"));
                 return;
             }
 
             if (!DialogUtils.DisplayDialog(
                 Title,
-                "This will send information about your avatar to VRCFury developers. " +
-                "The upload is private and will only be used to investigate issues you've reported.\n\n"
-                + "Includes: Animations, menus, parameters, build logs, other VRCFury-modified build assets, object and asset names.\n\n"
-                + "Does not include: VRChat sign-in details, prefabs, scenes, and unrelated project files.",
-                "Continue and Upload",
-                "Cancel"
+                Tr("uploadDebugInfoMenuItem.thisWillSendInformation"),
+                Tr("uploadDebugInfoMenuItem.continueAndUpload"),
+                Tr("common.cancel")
             )) return;
 
             var archive = CreateArchive(avatar);
@@ -48,14 +46,14 @@ namespace VF.Menu {
             string message;
             try {
                 var endpoint = new Uri(UploadUrl);
-                if (endpoint.Scheme != Uri.UriSchemeHttps) throw new InvalidOperationException("The debug upload endpoint must use HTTPS.");
+                if (endpoint.Scheme != Uri.UriSchemeHttps) throw new InvalidOperationException(Tr("uploadDebugInfoMenuItem.theDebugUploadEndpoint"));
                 using var client = new HttpClient();
                 using var file = File.OpenRead(archive);
                 using var content = new StreamContent(file);
                 content.Headers.ContentType = new MediaTypeHeaderValue("application/zip");
                 using var response = await client.PostAsync(endpoint, content);
                 message = response.IsSuccessStatusCode
-                    ? "Your debug info was uploaded."
+                    ? Tr("uploadDebugInfoMenuItem.yourDebugInfoWas")
                     : await ReadUploadError(response.Content);
             } catch (Exception e) when (e is HttpRequestException || e is OperationCanceledException) {
                 message = UploadFailed;
@@ -63,7 +61,7 @@ namespace VF.Menu {
                 File.Delete(archive);
             }
 
-            await AsyncUtils.InMainThread(() => DialogUtils.DisplayDialog(Title, message, "OK"));
+            await AsyncUtils.InMainThread(() => DialogUtils.DisplayDialog(Title, message, Tr("common.uppercaseOk")));
         }
 
         private static async Task<string> ReadUploadError(HttpContent content) {
@@ -89,7 +87,7 @@ namespace VF.Menu {
             try {
                 var descriptor = clone.GetComponent<VRCAvatarDescriptor>();
                 var session = VRCFuryInjectorBuilder.GetInjector(descriptor).GetService<SaveAssetsService>().Session;
-                if (!Directory.Exists(session.OutputDir)) throw new InvalidOperationException("The test build did not produce a debug folder.");
+                if (!Directory.Exists(session.OutputDir)) throw new InvalidOperationException(Tr("uploadDebugInfoMenuItem.theTestBuildDid"));
 
                 var archive = Path.GetFullPath(FileUtil.GetUniqueTempPathInProject() + ".zip");
                 try {

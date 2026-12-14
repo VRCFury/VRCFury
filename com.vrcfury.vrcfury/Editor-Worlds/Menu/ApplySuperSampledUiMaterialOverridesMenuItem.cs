@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -17,16 +18,26 @@ namespace VF.Menu {
         private static void Run() {
             VRCFExceptionUtils.ErrorDialogBoundary(() => {
                 if (!DialogUtils.DisplayDialog(
-                        "Apply VRCSuperSampledUIMaterial Overrides",
-                        "This utility finds prefab overrides in loaded scenes where an object reference changed from null to VRCSuperSampledUIMaterial, applies them to the deepest prefab base, then removes redundant supersampled overrides.\n\nContinue?",
-                        "Yes",
-                        "Cancel"
+                        Tr("applySuperSampledUiMaterialOverridesMenuItem.applyVrcsupersampleduimaterialOverrides"),
+                        Tr("applySuperSampledUiMaterialOverridesMenuItem.thisUtilityFindsPrefab"),
+                        Tr("common.yes"),
+                        Tr("common.cancel")
                     )) return;
                 var counts = ApplyInLoadedScenes();
                 DialogUtils.DisplayDialog(
-                    "Apply VRCSuperSampledUIMaterial Overrides",
-                    $"Set {counts.prefabPropertiesSet} prefab propert{(counts.prefabPropertiesSet == 1 ? "y" : "ies")}, reverted {counts.nestedPrefabOverridesReverted} nested prefab override{(counts.nestedPrefabOverridesReverted == 1 ? "" : "s")}, reverted {counts.sceneOverridesReverted} scene override{(counts.sceneOverridesReverted == 1 ? "" : "s")}, saved {counts.prefabsSaved} prefab{(counts.prefabsSaved == 1 ? "" : "s")}.",
-                    "Ok"
+                    Tr("applySuperSampledUiMaterialOverridesMenuItem.applyVrcsupersampleduimaterialOverrides"),
+                    Tr(
+                        "applySuperSampledUiMaterialOverridesMenuItem.setPrefabPropertReverted",
+                        counts.prefabPropertiesSet,
+                        (counts.prefabPropertiesSet == 1 ? "y" : "ies"),
+                        counts.nestedPrefabOverridesReverted,
+                        (counts.nestedPrefabOverridesReverted == 1 ? "" : "s"),
+                        counts.sceneOverridesReverted,
+                        (counts.sceneOverridesReverted == 1 ? "" : "s"),
+                        counts.prefabsSaved,
+                        (counts.prefabsSaved == 1 ? "" : "s")
+                    ),
+                    Tr("common.ok")
                 );
             });
         }
@@ -51,7 +62,7 @@ namespace VF.Menu {
                     .Select(AssetDatabase.LoadAssetAtPath<Material>)
                     .FirstOrDefault(m => m != null && m.name == MaterialName);
                 if (ssMaterial == null) {
-                    Debug.LogWarning($"{MaterialName} not found");
+                    Debug.LogWarning(Tr("applySuperSampledUiMaterialOverridesMenuItem.notFound", MaterialName));
                     return;
                 }
 

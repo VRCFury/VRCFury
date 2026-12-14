@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -9,7 +10,7 @@ using Debug = UnityEngine.Debug;
 
 namespace VF.Exceptions {
     internal static class VRCFExceptionUtils {
-        public const string NewerVrcsdkRequired = "This feature requires a newer version of the VRCSDK. Please update to the latest VRCSDK release.";
+        public static string NewerVrcsdkRequired => Tr("vrcfExceptionUtils.newerVrcsdkRequired");
 
         public static Exception GetGoodCause(Exception e) {
             while (e is TargetInvocationException && e.InnerException != null) {
@@ -46,20 +47,20 @@ namespace VF.Exceptions {
             var sneaky = SneakyException.GetFromStack(e);
             if (sneaky != null) {
                 EditorUtility.DisplayDialog(
-                    "Avatar Error",
+                    Tr("vrcfExceptionUtils.avatarError"),
                     sneaky.Message,
-                    "Ok"
+                    Tr("common.ok")
                 );
             } else {
                 var message = GetGoodCause(e).Message.Trim();
                 
-                var output = "VRCFury encountered an error.";
+                var output = Tr("vrcfExceptionUtils.vrcfuryEncounteredAnError");
                 if (!string.IsNullOrWhiteSpace(message)) output += "\n\n" + message;
 
                 DialogUtils.DisplayDialog(
-                    "VRCFury Error",
+                    Tr("vrcfExceptionUtils.vrcfuryError"),
                     output,
-                    "Ok",
+                    Tr("common.ok"),
                     ex: e
                 );
             }
@@ -81,9 +82,13 @@ namespace VF.Exceptions {
                     if (frame.GetMethod()?.DeclaringType?.FullName?.StartsWith("VF") ?? false) {
                         var filename = Path.GetFileName(frame.GetFileName());
                         return
-                            frame.GetMethod().Name +
-                            " at " +
-                            $"{filename}:{frame.GetFileLineNumber()}:{frame.GetFileColumnNumber()}";
+                            Tr(
+                                "vrcfExceptionUtils.at",
+                                frame.GetMethod().Name,
+                                filename,
+                                frame.GetFileLineNumber(),
+                                frame.GetFileColumnNumber()
+                            );
                     }
                 }
             }

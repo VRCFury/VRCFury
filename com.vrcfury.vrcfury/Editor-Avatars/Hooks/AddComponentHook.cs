@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -106,11 +107,11 @@ namespace VF.Hooks {
                     () => {
                         var failureMsg = menuItem.builderType.GetCustomAttribute<FeatureFailWhenAddedAttribute>()?.Message;
                         if (failureMsg != null) {
-                            DialogUtils.DisplayDialog($"Error adding {menuItem.title}", failureMsg, "Ok");
+                            DialogUtils.DisplayDialog(Tr("addComponentHook.errorAdding", menuItem.title), failureMsg, Tr("common.ok"));
                             return;
                         }
                         if (menuItem.warning != null) {
-                            DialogUtils.DisplayDialog("VRCFury Notice", menuItem.warning, "Ok");
+                            DialogUtils.DisplayDialog(Tr("addComponentHook.vrcfuryNotice"), menuItem.warning, Tr("common.ok"));
                         }
                         foreach (var obj in Selection.gameObjects) {
                             if (obj == null) continue;

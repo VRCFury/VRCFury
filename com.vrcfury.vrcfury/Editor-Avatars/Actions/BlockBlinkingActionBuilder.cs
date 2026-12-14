@@ -9,7 +9,7 @@ using VF.Utils;
 using VF.Utils.Controller;
 
 namespace VF.Actions {
-    [FeatureTitle("Disable Blinking")]
+    [FeatureTitle("blockBlinkingActionBuilder.title")]
     internal class BlockBlinkingActionBuilder : ActionBuilder<BlockBlinkingAction> {
         [VFAutowired] [CanBeNull] private readonly TrackingConflictResolverService trackingConflictResolverService;
 

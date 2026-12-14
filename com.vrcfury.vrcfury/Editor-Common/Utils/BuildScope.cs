@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Runtime.ExceptionServices;
 using VF.Exceptions;
@@ -53,7 +54,7 @@ namespace VF.Utils {
         }
 
         private sealed class ScopeException : ExceptionWithCause {
-            public ScopeException(string description, Exception cause) : base($"VRCFury build failed in {description}", cause) {
+            public ScopeException(string description, Exception cause) : base(Tr("scopeException.vrcfuryBuildFailedIn", description), cause) {
             }
         }
     }

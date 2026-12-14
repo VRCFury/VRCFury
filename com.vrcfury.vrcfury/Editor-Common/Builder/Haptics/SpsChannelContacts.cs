@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -30,7 +31,7 @@ namespace VF.Builder.Haptics {
 
         public void OnAllSetsAvailable(Action<IReadOnlyList<ChannelSet>> callback) { CheckOpen(); allCallbacks.Add(callback); }
         internal void CheckOpen() {
-            if (finished) throw new Exception("SPS channels have already been finalized.");
+            if (finished) throw new Exception(Tr("spsChannelContacts.spsChannelsHaveAlready"));
         }
 
     }

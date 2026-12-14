@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -58,36 +59,51 @@ namespace VF.Inspector {
                     row.AddToClassList("unity-collection-view--with-border");
                     row.Padding(5).PaddingLeft(17);
                 }
-                row.Add(new Label(index == 0 ? "Entrance" : $"Node {index + 1}").Bold().PaddingBottom(5));
+                row.Add(new Label(index == 0 ? Tr("vrcFuryHapticSocketEditor.entrance") : Tr("vrcFuryHapticSocketEditor.node", index + 1)).Bold().PaddingBottom(5));
             } else {
-                int ModeIndex() => addLight.enumValueIndex == 4 ? 3 : addLight.enumValueIndex == 2 ? 2
-                    : addLight.enumValueIndex == 1 ? 1 : 0;
-                var mode = new PopupField<string>(
-                    new List<string> { "Auto", "Hole", "Ring", "One-Way Ring (Uncommon)" },
-                    ModeIndex()
+                var modes = new List<VRCFuryHapticSocket.AddLight> {
+                    VRCFuryHapticSocket.AddLight.Auto,
+                    VRCFuryHapticSocket.AddLight.Hole,
+                    VRCFuryHapticSocket.AddLight.Ring,
+                    VRCFuryHapticSocket.AddLight.RingOneWay
+                };
+                VRCFuryHapticSocket.AddLight ModeValue() {
+                    var value = (VRCFuryHapticSocket.AddLight)addLight.enumValueIndex;
+                    return modes.Contains(value) ? value : VRCFuryHapticSocket.AddLight.Auto;
+                }
+                string ModeLabel(VRCFuryHapticSocket.AddLight value) => value switch {
+                    VRCFuryHapticSocket.AddLight.Hole => Tr("vrcFuryHapticSocketEditor.hole"),
+                    VRCFuryHapticSocket.AddLight.Ring => Tr("vrcFuryHapticSocketEditor.ring"),
+                    VRCFuryHapticSocket.AddLight.RingOneWay => Tr("vrcFuryHapticSocketEditor.oneWayRing"),
+                    _ => Tr("vrcFuryHapticSocketEditor.auto")
+                };
+                var mode = new PopupField<VRCFuryHapticSocket.AddLight>(
+                    modes,
+                    ModeValue(),
+                    ModeLabel,
+                    ModeLabel
                 );
-                mode.TrackProperty(addLight, _ => mode.SetValueWithoutNotify(mode.choices[ModeIndex()]));
+                mode.TrackProperty(addLight, _ => mode.SetValueWithoutNotify(ModeValue()));
                 mode.RegisterValueChangedCallback(evt => {
-                    addLight.enumValueIndex = evt.newValue == "Hole" ? 1 : evt.newValue == "Ring" ? 2
-                        : evt.newValue == "One-Way Ring (Uncommon)" ? 4 : 3;
+                    addLight.enumValueIndex = (int)evt.newValue;
                     serializedObject.ApplyModifiedProperties();
                 });
                 row.Add(VRCFuryEditorUtils.BetterProp(
                     addLight,
-                    "Mode",
+                    Tr("vrcFuryHapticSocketEditor.mode"),
                     fieldOverride: mode,
-                    tooltip: "'Auto' selects Hole if the socket is attached to the hips or head bone.\n" +
-                             "'Rings' can be entered from either side using SPS, but TPS/DPS will only enter one side.\n" +
-                             "'One-Way Rings' can only be entered from one side."
+                    tooltip: Tr("vrcFuryHapticSocketEditor.autoSelectsHoleIf")
                 ));
             }
             if (node != null) row.Add(VRCFuryEditorUtils.BetterProp(Prop("transform")));
             var radiusOffset = Prop("useRadiusOffset");
             row.Add(VRCFuryEditorUtils.BetterProp(
                 radiusOffset,
-                "Radius Offset",
-                tooltip: "Offsets SPS targeting in the node's up direction by the plug radius."
-                    + (index == 0 ? " Legacy lights are also moved upward slightly for TPS/DPS compatibility." : "")
+                Tr("vrcFuryHapticSocketEditor.radiusOffset"),
+                tooltip: Tr(
+                    "vrcFuryHapticSocketEditor.offsetsSpsTargetingIn",
+                    (index == 0 ? " Legacy lights are also moved upward slightly for TPS/DPS compatibility." : "")
+                )
             ));
             row.Add(VRCFuryEditorUtils.RefreshOnChange(() => {
                 if (!radiusOffset.boolValue) return new VisualElement();
@@ -95,7 +111,7 @@ namespace VF.Inspector {
                 var checkbox = new Toggle { name = "limitRadiusOffset" };
                 var field = VRCFuryEditorUtils.BetterProp(
                     null,
-                    "Maximum (Local)",
+                    Tr("vrcFuryHapticSocketEditor.maximumLocal"),
                     fieldOverride: new DepthActionSlider(
                         maximum,
                         VRCFuryHapticSocket.DepthActionUnits.Local,
@@ -107,8 +123,8 @@ namespace VF.Inspector {
                 var controls = new VisualElement();
                 controls.Add(VRCFuryEditorUtils.BetterProp(
                     null,
-                    "Limit Radius Offset",
-                    tooltip: "Caps the radius offset in node-local units, scaling with the avatar. Only supported by updated SPS3 plugs.",
+                    Tr("vrcFuryHapticSocketEditor.limitRadiusOffset"),
+                    tooltip: Tr("vrcFuryHapticSocketEditor.capsTheRadiusOffset"),
                     fieldOverride: checkbox
                 ));
                 controls.Add(field);
@@ -133,7 +149,7 @@ namespace VF.Inspector {
                 if (index < stops.arraySize) {
                     row.Add(VRCFuryEditorUtils.BetterProp(
                         stops.GetArrayElementAtIndex(index).FindPropertyRelative("shrink"),
-                        "Collapse until next node"
+                        Tr("vrcFuryHapticSocketEditor.collapseUntilNextNode")
                     ));
                 } else {
                     var collapse = new Toggle();
@@ -144,7 +160,7 @@ namespace VF.Inspector {
                             ? VRCFuryHapticSocket.AddLight.Hole : VRCFuryHapticSocket.AddLight.Ring);
                         serializedObject.ApplyModifiedProperties();
                     });
-                    row.Add(VRCFuryEditorUtils.BetterProp(null, "Collapse plug at exit", fieldOverride: collapse));
+                    row.Add(VRCFuryEditorUtils.BetterProp(null, Tr("vrcFuryHapticSocketEditor.collapsePlugAtExit"), fieldOverride: collapse));
                 }
             }
             return row;
@@ -215,13 +231,13 @@ namespace VF.Inspector {
 
             var deformationOptions = new VisualElement { name = "deformationOptions" };
             var section = VRCFuryEditorUtils.Section(
-                "Deformation (Super Plug Shader)",
-                "SPS3 plugs will deform toward this socket\nCheck out vrcfury.com/sps for details"
+                Tr("vrcFuryHapticSocketEditor.deformationSuperPlugShader"),
+                Tr("vrcFuryHapticSocketEditor.sps3PlugsWillDeform")
             );
             var pathList = VRCFuryEditorUtils.List(
                 stopsProp,
                 onPlus: AddGuidedPathStop,
-                onEmpty: () => new Button(AddGuidedPathStop) { text = "Add Guided Path Node" },
+                onEmpty: () => new Button(AddGuidedPathStop) { text = Tr("vrcFuryHapticSocketEditor.addGuidedPathNode") },
                 renderItem: (_, index) => RenderNode(serializedObject, index + 1),
                 max: SpsTags.MaxUserPathStops,
                 onRemove: RemoveGuidedPathStop,
@@ -244,9 +260,8 @@ namespace VF.Inspector {
             deformationOptions.Add(section);
 
             var legacySupport = VRCFuryEditorUtils.Section(
-                "Legacy Compatibility",
-                "DPS/TPS/SPS1/SPS2 plugs will deform toward this socket\n"
-                + "when you have Legacy enabled in the SPS menu in-game"
+                Tr("vrcFuryHapticSocketEditor.legacyCompatibility"),
+                Tr("vrcFuryHapticSocketEditor.dpsTpsSps1Sps2")
             );
             legacySupport.Add(VRCFuryEditorUtils.Debug(refreshElement: () => {
                 if (target == null) return null;
@@ -255,40 +270,48 @@ namespace VF.Inspector {
                     .OfType<SpsOptions>()
                     .FirstOrDefault();
                 return options != null && !options.legacyModeAvailable
-                    ? VRCFuryEditorUtils.Warn("Legacy plug compatibility is disabled in SPS Options. These settings will have no effect. You can enable 'DPS/TPS/SPS1/SPS2 Plugs' in the SPS Options component if you want to remain compatible with them.")
-                    : VRCFuryEditorUtils.Info("You can disable legacy plug compatibility and remove its lights by adding an SPS Options component on the avatar root.");
+                    ? VRCFuryEditorUtils.Warn(Tr("vrcFuryHapticSocketEditor.legacyPlugCompatibilityIs"))
+                    : VRCFuryEditorUtils.Info(Tr("vrcFuryHapticSocketEditor.youCanDisableLegacy"));
             }));
             var overrideLegacySocketType = serializedObject.FindProperty("overrideLegacySocketType");
             legacySupport.Add(VRCFuryEditorUtils.BetterProp(
                 overrideLegacySocketType,
-                "Override Legacy Type"
+                Tr("vrcFuryHapticSocketEditor.overrideLegacyType")
             ));
             legacySupport.Add(VRCFuryEditorUtils.RefreshOnChange(() => {
                 if (!overrideLegacySocketType.boolValue) return new VisualElement();
                 var legacyType = serializedObject.FindProperty("legacySocketType");
                 // Previously serialized one-way rings behave identically to rings.
-                var field = new PopupField<string>(new List<string> { "Hole", "Ring" }, legacyType.intValue == 0 ? 0 : 1);
-                field.TrackPropertyValue(legacyType, p => field.SetValueWithoutNotify(p.intValue == 0 ? "Hole" : "Ring"));
+                string LegacyTypeLabel(int value) => value == 0
+                    ? Tr("vrcFuryHapticSocketEditor.hole")
+                    : Tr("vrcFuryHapticSocketEditor.ring");
+                var field = new PopupField<int>(
+                    new List<int> { 0, 1 },
+                    legacyType.intValue == 0 ? 0 : 1,
+                    LegacyTypeLabel,
+                    LegacyTypeLabel
+                );
+                field.TrackPropertyValue(legacyType, p => field.SetValueWithoutNotify(p.intValue == 0 ? 0 : 1));
                 field.RegisterValueChangedCallback(cb => {
-                    legacyType.intValue = cb.newValue == "Hole" ? 0 : 1;
+                    legacyType.intValue = cb.newValue;
                     serializedObject.ApplyModifiedProperties();
                 });
                 return VRCFuryEditorUtils.BetterProp(
                     legacyType,
-                    "Legacy Type",
+                    Tr("vrcFuryHapticSocketEditor.legacyType"),
                     fieldOverride: field
                 );
             }, overrideLegacySocketType));
             var overrideLegacyOffset = serializedObject.FindProperty("overrideLegacyOffset");
             legacySupport.Add(VRCFuryEditorUtils.BetterProp(
                 overrideLegacyOffset,
-                "Override Legacy Offset"
+                Tr("vrcFuryHapticSocketEditor.overrideLegacyOffset")
             ));
             legacySupport.Add(VRCFuryEditorUtils.RefreshOnChange(() => {
                 if (!overrideLegacyOffset.boolValue) return new VisualElement();
                 return VRCFuryEditorUtils.BetterProp(
                     serializedObject.FindProperty("legacyOffsetLocal"),
-                    "Legacy Entry Offset"
+                    Tr("vrcFuryHapticSocketEditor.legacyEntryOffset")
                 );
             }, overrideLegacyOffset));
             deformationOptions.Add(legacySupport);
@@ -305,7 +328,7 @@ namespace VF.Inspector {
                 UpdateDeformationVisibility();
             });
             UpdateDeformationVisibility();
-            container.Add(VRCFuryEditorUtils.BetterProp(addLightProp, "Enable Deformation", fieldOverride: spsEnabledCheckbox));
+            container.Add(VRCFuryEditorUtils.BetterProp(addLightProp, Tr("vrcFuryHapticSocketEditor.enableDeformation"), fieldOverride: spsEnabledCheckbox));
             container.Add(deformationOptions);
 
             var addMenuItemProp = serializedObject.FindProperty("addMenuItem");
@@ -317,27 +340,27 @@ namespace VF.Inspector {
                 if (!e.newValue) serializedObject.FindProperty("activeActions.actions").ClearArray();
                 serializedObject.ApplyModifiedProperties();
             });
-            container.Add(VRCFuryEditorUtils.BetterProp(addMenuItemProp, "Enable Menu Toggle", fieldOverride: menuToggle));
+            container.Add(VRCFuryEditorUtils.BetterProp(addMenuItemProp, Tr("vrcFuryHapticSocketEditor.enableMenuToggle"), fieldOverride: menuToggle));
             container.Add(VRCFuryEditorUtils.RefreshOnChange(() => {
                 if (!addMenuItemProp.boolValue) return new VisualElement();
-                var toggles = VRCFuryEditorUtils.Section("Menu Toggle", "A menu item will be created for this socket");
+                var toggles = VRCFuryEditorUtils.Section(Tr("vrcFuryHapticSocketEditor.menuToggle"), Tr("vrcFuryHapticSocketEditor.aMenuItemWill"));
                 toggles.Add(SpsEditorUtils.AutoHapticIdProp(
                     serializedObject.FindProperty("name"),
-                    "Name in menu",
+                    Tr("vrcFuryHapticSocketEditor.nameInMenu"),
                     target,
                     target.owner(),
                     avatar => avatar.GetComponentsInSelfAndChildren<VRCFuryHapticSocket>(),
                     GetMenuName,
                     isOgbId: false
                 ));
-                toggles.Add(VRCFuryEditorUtils.BetterProp(serializedObject.FindProperty("menuIcon"), "Menu Icon", tooltip: "Override the menu icon used for this socket's individual toggle. Looking to move or change the icon of the main SPS menu? Add a VRCFury 'SPS Options' component to the avatar root."));
-                toggles.Add(VRCFuryEditorUtils.BetterProp(serializedObject.FindProperty("enableAuto"), "Include in Auto selection?",
-                    tooltip: "If checked, this socket will be eligible to be automatically enabled during Auto Mode."));
+                toggles.Add(VRCFuryEditorUtils.BetterProp(serializedObject.FindProperty("menuIcon"), Tr("vrcFuryHapticSocketEditor.menuIcon"), tooltip: Tr("vrcFuryHapticSocketEditor.overrideTheMenuIcon")));
+                toggles.Add(VRCFuryEditorUtils.BetterProp(serializedObject.FindProperty("enableAuto"), Tr("vrcFuryHapticSocketEditor.includeInAutoSelection"),
+                    tooltip: Tr("vrcFuryHapticSocketEditor.ifCheckedThisSocket")));
                 var parameter = serializedObject.FindProperty(nameof(VRCFuryHapticSocket.menuGlobalParameter));
                 var useGlobalParameter = new Toggle();
                 var parameterField = VRCFuryEditorUtils.BetterProp(
                     parameter,
-                    "Parameter Name",
+                    Tr("vrcFuryHapticSocketEditor.parameterName"),
                     fieldOverride: new TextField { bindingPath = parameter.propertyPath }
                 );
                 void ShowParameter(bool enabled) {
@@ -355,13 +378,13 @@ namespace VF.Inspector {
                     ShowParameter(e.newValue);
                 });
                 ShowParameter(!string.IsNullOrWhiteSpace(parameter.stringValue));
-                toggles.Add(VRCFuryEditorUtils.BetterProp(parameter, "Use a global parameter", fieldOverride: useGlobalParameter));
+                toggles.Add(VRCFuryEditorUtils.BetterProp(parameter, Tr("vrcFuryHapticSocketEditor.useAGlobalParameter"), fieldOverride: useGlobalParameter));
                 toggles.Add(parameterField);
                 toggles.Add(VRCFuryEditorUtils.CheckboxList(
                     serializedObject.FindProperty("activeActions.actions"),
-                    "Additional Actions While Menu Item is Active",
-                    "These actions run while the menu item is active, even if the socket object is inactive.",
-                    "Additional Actions While Menu Item is Active",
+                    Tr("vrcFuryHapticSocketEditor.additionalActionsWhileMenu"),
+                    Tr("vrcFuryHapticSocketEditor.theseActionsRunWhile"),
+                    Tr("vrcFuryHapticSocketEditor.additionalActionsWhileMenu"),
                     VRCFuryEditorUtils.BetterProp(serializedObject.FindProperty("activeActions"))
                 ));
                 return toggles;
@@ -370,17 +393,17 @@ namespace VF.Inspector {
             // Depth Animations
             container.Add(VRCFuryEditorUtils.CheckboxList(
                 serializedObject.FindProperty("depthActions2"),
-                "Enable Depth Animations",
-                "Allows you to animate anything based on the proximity of a plug near this socket",
-                "Depth Animations"
+                Tr("vrcFuryHapticSocketEditor.enableDepthAnimations"),
+                Tr("vrcFuryHapticSocketEditor.allowsYouToAnimate"),
+                Tr("vrcFuryHapticSocketEditor.depthAnimations")
             ));
 
             var radiusActions = serializedObject.FindProperty("plugEntryRadiusActions");
             container.Add(VRCFuryEditorUtils.CheckboxList(
                 radiusActions,
-                "Enable Plug Entry Radius Animations",
-                "Animate based on the plug's radius at the socket entrance",
-                "Plug Entry Radius Animations",
+                Tr("vrcFuryHapticSocketEditor.enablePlugEntryRadius"),
+                Tr("vrcFuryHapticSocketEditor.animateBasedOnThe"),
+                Tr("vrcFuryHapticSocketEditor.plugEntryRadiusAnimations"),
                 VRCFuryEditorUtils.List(radiusActions, () => VRCFuryEditorUtils.AddToList(radiusActions, action => {
                     action.FindPropertyRelative("range").vector2Value = new Vector2(0, 0.1f);
                 }))
@@ -389,7 +412,7 @@ namespace VF.Inspector {
             container.Add(VRCFuryHapticPlugEditor.GetOgbHapticsSection(haptics => {
                 haptics.Add(SpsEditorUtils.AutoHapticIdProp(
                     serializedObject.FindProperty("oscId"),
-                    "ID sent to OGB",
+                    Tr("vrcFuryHapticSocketEditor.idSentToOgb"),
                     target,
                     target.owner(),
                     avatar => avatar.GetComponentsInSelfAndChildren<VRCFuryHapticSocket>(),
@@ -400,19 +423,19 @@ namespace VF.Inspector {
             container.Add(VRCFuryHapticPlugEditor.SpsChannelsEditor(target, serializedObject.FindProperty("channelSettings")));
             
             var adv = new Foldout {
-                text = "Deprecated Options",
+                text = Tr("vrcFuryHapticSocketEditor.deprecatedOptions"),
                 value = false,
             };
             container.Add(adv);
 
             var enablePlugLengthParameterProp = serializedObject.FindProperty("enablePlugLengthParameter");
             var enablePlugWidthParameterProp = serializedObject.FindProperty("enablePlugWidthParameter");
-            adv.Add(VRCFuryEditorUtils.BetterProp(enablePlugLengthParameterProp, "Plug Length (meters) (Deprecated, use Inject Parameters on Full Controller)"));
+            adv.Add(VRCFuryEditorUtils.BetterProp(enablePlugLengthParameterProp, Tr("vrcFuryHapticSocketEditor.plugLengthMetersDeprecated")));
             adv.Add(VRCFuryEditorUtils.BetterProp(serializedObject.FindProperty("plugLengthParameterName")));
-            adv.Add(VRCFuryEditorUtils.BetterProp(enablePlugWidthParameterProp, "Plug Radius (meters) (Deprecated, use Inject Parameters on Full Controller)"));
+            adv.Add(VRCFuryEditorUtils.BetterProp(enablePlugWidthParameterProp, Tr("vrcFuryHapticSocketEditor.plugRadiusMetersDeprecated")));
             adv.Add(VRCFuryEditorUtils.BetterProp(serializedObject.FindProperty("plugWidthParameterName")));
-            adv.Add(VRCFuryEditorUtils.BetterProp(serializedObject.FindProperty("position"), "Position (Deprecated, move the object instead)"));
-            adv.Add(VRCFuryEditorUtils.BetterProp(serializedObject.FindProperty("rotation"), "Rotation (Deprecated, move the object instead)"));
+            adv.Add(VRCFuryEditorUtils.BetterProp(serializedObject.FindProperty("position"), Tr("vrcFuryHapticSocketEditor.positionDeprecatedMoveThe")));
+            adv.Add(VRCFuryEditorUtils.BetterProp(serializedObject.FindProperty("rotation"), Tr("vrcFuryHapticSocketEditor.rotationDeprecatedMoveThe")));
 
             return container;
         }
@@ -427,22 +450,31 @@ namespace VF.Inspector {
                 c.Add(VRCFuryEditorUtils.RefreshOnChange(() =>
                     VRCFuryEditorUtils.BetterProp(
                         null,
-                        IsRadius ? "Plug entry radius" : "Activation distance",
-                        tooltip: IsRadius ? "The animation is off at the minimum radius and fully on at the maximum radius."
-                            : "Animation will begin at the far distance, and 'max' at the near distance. If you provide a static action or clip," +
-                                 " the animation will be fully 'off' at the far distance, and fully 'on' at the near distance.",
+                        IsRadius ? Tr("depthActionDrawer.plugEntryRadius") : Tr("depthActionDrawer.activationDistance"),
+                        tooltip: IsRadius ? Tr("depthActionDrawer.theAnimationIsOff")
+                            : Tr("depthActionDrawer.animationWillBeginAt"),
                         fieldOverride: new DepthActionSlider(prop.FindPropertyRelative("range"), (VRCFuryHapticSocket.DepthActionUnits)units.enumValueIndex, radius: IsRadius)
                     )
                 , units));
-                var unitNames = units.enumDisplayNames;
-                var unitField = new PopupField<string>(IsRadius
-                    ? new List<string> { "Local", "Meters" } : unitNames.ToList(), 0);
-                void UpdateUnits(SerializedProperty value) => unitField.SetValueWithoutNotify(unitNames[value.enumValueIndex]);
+                var unitChoices = IsRadius
+                    ? new List<VRCFuryHapticSocket.DepthActionUnits> {
+                        VRCFuryHapticSocket.DepthActionUnits.Local,
+                        VRCFuryHapticSocket.DepthActionUnits.Meters
+                    }
+                    : ((VRCFuryHapticSocket.DepthActionUnits[])Enum.GetValues(typeof(VRCFuryHapticSocket.DepthActionUnits))).ToList();
+                string UnitLabel(VRCFuryHapticSocket.DepthActionUnits value) => value switch {
+                    VRCFuryHapticSocket.DepthActionUnits.Local => Tr("depthActionDrawer.local"),
+                    VRCFuryHapticSocket.DepthActionUnits.Meters => Tr("depthActionDrawer.meters"),
+                    VRCFuryHapticSocket.DepthActionUnits.Plugs => Tr("depthActionDrawer.plugs"),
+                    _ => value.ToString()
+                };
+                var unitField = new PopupField<VRCFuryHapticSocket.DepthActionUnits>(unitChoices, 0, UnitLabel, UnitLabel);
+                void UpdateUnits(SerializedProperty value) => unitField.SetValueWithoutNotify((VRCFuryHapticSocket.DepthActionUnits)value.enumValueIndex);
                 UpdateUnits(units);
                 unitField.TrackPropertyValue(units, UpdateUnits);
                 unitField.RegisterValueChangedCallback(change => {
                     var oldUnits = (VRCFuryHapticSocket.DepthActionUnits)units.enumValueIndex;
-                    var newUnits = (VRCFuryHapticSocket.DepthActionUnits)Array.IndexOf(unitNames, change.newValue);
+                    var newUnits = change.newValue;
                     if (prop.serializedObject.targetObject is UnityEngine.Component owner) {
                         var scale = owner.transform.lossyScale.x;
                         var range = prop.FindPropertyRelative("range");
@@ -455,19 +487,19 @@ namespace VF.Inspector {
                     units.enumValueIndex = (int)newUnits;
                     units.serializedObject.ApplyModifiedProperties();
                 });
-                c.Add(VRCFuryEditorUtils.BetterProp(null, "Range Units", fieldOverride: unitField));
+                c.Add(VRCFuryEditorUtils.BetterProp(null, Tr("depthActionDrawer.rangeUnits"), fieldOverride: unitField));
                 c.Add(VRCFuryEditorUtils.RefreshOnChange(() =>
                     (VRCFuryHapticSocket.DepthActionUnits)units.enumValueIndex == VRCFuryHapticSocket.DepthActionUnits.Meters
                         ? SpsEditorUtils.MetersWarning()
                         : new VisualElement(), units));
-                c.Add(VRCFuryEditorUtils.CheckboxPair(prop.FindPropertyRelative("enableSelf"), "Allow Self",
-                    prop.FindPropertyRelative("enableOthers"), "Allow Others"));
+                c.Add(VRCFuryEditorUtils.CheckboxPair(prop.FindPropertyRelative("enableSelf"), Tr("depthActionDrawer.allowSelf"),
+                    prop.FindPropertyRelative("enableOthers"), Tr("depthActionDrawer.allowOthers")));
                 if (prop.serializedObject.targetObject is VRCFuryHapticPlug) {
-                    c.Add(VRCFuryEditorUtils.CheckboxPair(prop.FindPropertyRelative("allowHole"), "Allow Hole",
-                        prop.FindPropertyRelative("allowRing"), "Allow Ring"));
+                    c.Add(VRCFuryEditorUtils.CheckboxPair(prop.FindPropertyRelative("allowHole"), Tr("depthActionDrawer.allowHole"),
+                        prop.FindPropertyRelative("allowRing"), Tr("depthActionDrawer.allowRing")));
                 }
-                c.Add(VRCFuryEditorUtils.BetterProp(prop.FindPropertyRelative("smoothingSeconds"), "Smoothing Seconds", tooltip: "It will take approximately this many seconds to smoothly blend to the target value. Beware that this smoothing is based on framerate, so higher FPS will result in faster smoothing."));
-                if (!IsRadius) c.Add(VRCFuryEditorUtils.BetterProp(prop.FindPropertyRelative("reverseClip"), "Reverse clip (Deprecated, DO NOT USE)"));
+                c.Add(VRCFuryEditorUtils.BetterProp(prop.FindPropertyRelative("smoothingSeconds"), Tr("depthActionDrawer.smoothingSeconds"), tooltip: Tr("depthActionDrawer.itWillTakeApproximately")));
+                if (!IsRadius) c.Add(VRCFuryEditorUtils.BetterProp(prop.FindPropertyRelative("reverseClip"), Tr("depthActionDrawer.reverseClipDeprecatedDo")));
                 if (!IsRadius && prop.serializedObject.targetObject is VRCFuryHapticSocket socket) {
                     var radius = prop.FindPropertyRelative("plugRadiusForFullWeight");
                     var minimumRadius = prop.FindPropertyRelative("plugRadiusForZeroWeight");
@@ -486,7 +518,7 @@ namespace VF.Inspector {
                     );
                     field.Q<Label>("rangeMetersMax").name = "plugRadiusMeters";
                     var radiusControls = new VisualElement { name = "plugRadiusControls" };
-                    radiusControls.Add(VRCFuryEditorUtils.BetterProp(null, "Local plug radius for zero / full weight:", fieldOverride: field));
+                    radiusControls.Add(VRCFuryEditorUtils.BetterProp(null, Tr("depthActionDrawer.localPlugRadiusFor"), fieldOverride: field));
                     void UpdateRadius() {
                         var value = CurrentRadius()?.floatValue ?? 0;
                         toggle.SetValueWithoutNotify(value > 0);
@@ -500,8 +532,8 @@ namespace VF.Inspector {
                         radiusObject.ApplyModifiedProperties();
                         UpdateRadius();
                     });
-                    c.Add(VRCFuryEditorUtils.BetterProp(null, "Weight by local plug radius", fieldOverride: toggle,
-                        tooltip: "Scales the animation weight using the plug's average radius in socket-local units. Full weight is reached at the configured radius."));
+                    c.Add(VRCFuryEditorUtils.BetterProp(null, Tr("depthActionDrawer.weightByLocalPlug"), fieldOverride: toggle,
+                        tooltip: Tr("depthActionDrawer.scalesTheAnimationWeight")));
                     c.Add(radiusControls);
                     toggle.TrackProperty(radius, _ => UpdateRadius());
                     UpdateRadius();

@@ -1,4 +1,5 @@
-﻿using System;
+﻿using static VF.Localization.VFLocale;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -27,7 +28,7 @@ namespace VF.Utils {
                     }
                 }
                 if (copy.length != keyCount) {
-                    throw new Exception("Keys are missing from AnimationCurve after cloning");
+                    throw new Exception(Tr("animationCurveExtensions.keysAreMissingFrom"));
                 }
             }
 
@@ -54,7 +55,7 @@ namespace VF.Utils {
                 curve.AddKey(nanTime, float.NaN);
             }
             if (curve.length != keyCount) {
-                throw new Exception("AnimationCurve key count changed during mutation");
+                throw new Exception(Tr("animationCurveExtensions.animationcurveKeyCountChanged"));
             }
         }
     }

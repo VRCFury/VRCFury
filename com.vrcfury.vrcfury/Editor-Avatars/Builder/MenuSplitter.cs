@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Linq;
 using UnityEngine;
 using VF.Model.Feature;
@@ -24,7 +25,7 @@ namespace VF.Builder {
             manager.GetRaw().ForEachMenu((menu, path) => {
                 var page = menu;
                 var pageNum = 1;
-                var menuPath = path.Count == 0 ? "the root menu" : MenuManager.FormatPath(path);
+                var menuPath = path.Count == 0 ? Tr("menuSplitter.theRootMenu") : MenuManager.FormatPath(path);
                 while (page.controls.Count > maxControlsPerPage) {
                     var controlCount = page.controls.Count;
                     var nextPage = VrcfObjectFactory.Create<VRCExpressionsMenu>();
@@ -41,14 +42,23 @@ namespace VF.Builder {
                         subMenu = nextPage
                     });
                     manager.LogChange(
-                        $"Split {menuPath} page {pageNum} because {controlCount} controls exceeded the {maxControlsPerPage}-control limit. " +
-                        $"Kept {kept} on this page. Added \"{nextText}\"{icon} linking to page {pageNum + 1}"
+                        Tr(
+                            "menuSplitter.splitPageBecauseControls",
+                            menuPath,
+                            pageNum,
+                            controlCount,
+                            maxControlsPerPage,
+                            kept,
+                            nextText,
+                            icon,
+                            pageNum + 1
+                        )
                     );
                     page = nextPage;
                     pageNum++;
                 }
                 if (pageNum > 1) {
-                    manager.LogChange($"{menuPath} page {pageNum} contains {FormatControls(page)}");
+                    manager.LogChange(Tr("menuSplitter.pageContains", menuPath, pageNum, FormatControls(page)));
                 }
             });
         }

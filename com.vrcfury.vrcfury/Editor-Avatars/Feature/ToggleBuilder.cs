@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -19,7 +20,7 @@ using Toggle = VF.Model.Feature.Toggle;
 
 namespace VF.Feature {
 
-    [FeatureTitle("Toggle")]
+    [FeatureTitle("toggleBuilder.title")]
     internal class ToggleBuilder : FeatureBuilder<Toggle> {
         [VFAutowired] private readonly UniqueParamService uniqueParams;
         [VFAutowired] private readonly ActionClipService actionClipService;
@@ -41,12 +42,6 @@ namespace VF.Feature {
         private VFClip savedRestingClip;
         private bool loadedRestingClip = false;
         private bool sliderDefaultOn;
-
-        public const string menuPathTooltip = "This is where you'd like the toggle to be located in the menu. This is unrelated"
-            + " to the menu filenames -- simply enter the title you'd like to use. If you'd like the toggle to be in a submenu, use slashes. For example:\n\n"
-            + "If you want the toggle to be called 'Shirt' in the root menu, you'd put:\nShirt\n\n"
-            + "If you want the toggle to be called 'Pants' in a submenu called 'Clothing', you'd put:\nClothing/Pants\n\n"
-            + "If you want to include a '/' character in the label without making a subfolder, add a backslash just before it: \\/";
 
         public static ISet<string> SeparateList(string str) {
             return str.Split(',')
@@ -278,13 +273,13 @@ namespace VF.Feature {
             precision.style.marginLeft = 8;
             row.Add(slider.FlexGrow(1));
             row.Add(precision);
-            var editor = VRCFuryEditorUtils.Prop(null, "Slider Parameter Bits", fieldOverride: row);
+            var editor = VRCFuryEditorUtils.Prop(null, Tr("toggleBuilder.sliderParameterBits"), fieldOverride: row);
 
             void Refresh() {
                 var bits = ClampSliderBitWidth(bitsProp.intValue);
                 slider.SetValueWithoutNotify(bits);
                 var intervals = VRCExpressionParameterExtensions.GetFloatNetworkIntervals(bits);
-                precision.text = $"Precision: {1f / intervals:G4}";
+                precision.text = Tr("toggleBuilder.precision", 1f / intervals);
                 editor.SetVisible(bitsProp.intValue != 0);
             }
 
@@ -321,7 +316,7 @@ namespace VF.Feature {
                 if (securityLockUnlocked != null) {
                     onCase = onCase.And(securityLockUnlocked.IsTrue());
                 } else {
-                    workLog.AddNote($"Security PIN is unset. Disabled the restriction for {model.name}.");
+                    workLog.AddNote(Tr("toggleBuilder.securityPinIsUnset", model.name));
                 }
             }
 
@@ -558,15 +553,19 @@ namespace VF.Feature {
             content.Add(flex);
 
             var pathProp = prop.FindPropertyRelative("name");
-            flex.Add(VRCFuryEditorUtils.Prop(pathProp, "Menu Path", tooltip: menuPathTooltip).FlexGrow(1));
+            flex.Add(VRCFuryEditorUtils.Prop(
+                pathProp,
+                Tr("toggleBuilder.menuPath"),
+                tooltip: Tr("toggleBuilder.menuPathTooltip")
+            ).FlexGrow(1));
 
             var button = new Button()
-                .Text("Options")
+                .Text(Tr("toggleBuilder.options"))
                 .OnClick(() => {
                     var advMenu = new GenericMenu();
                     var pos = Event.current.mousePosition;
                     
-                    advMenu.AddItem(new GUIContent("Select Menu Folder"), false, () => {
+                    advMenu.AddItem(new GUIContent(Tr("toggleBuilder.selectMenuFolder")), false, () => {
                         MoveMenuItemBuilder.SelectButton(
                             avatarObject,
                             true,
@@ -577,12 +576,12 @@ namespace VF.Feature {
                         );
                     });
 
-                    advMenu.AddItem(new GUIContent("Saved Between Worlds"), savedProp.boolValue, () => {
+                    advMenu.AddItem(new GUIContent(Tr("toggleBuilder.savedBetweenWorlds")), savedProp.boolValue, () => {
                         savedProp.boolValue = !savedProp.boolValue;
                         prop.serializedObject.ApplyModifiedProperties();
                     });
 
-                    advMenu.AddItem(new GUIContent("Use a Slider (Radial)"), sliderProp.boolValue, () => {
+                    advMenu.AddItem(new GUIContent(Tr("toggleBuilder.useASliderRadial")), sliderProp.boolValue, () => {
                         sliderProp.boolValue = !sliderProp.boolValue;
                         invertRestLogicProp.boolValue = false;
                         prop.serializedObject.ApplyModifiedProperties();
@@ -591,7 +590,7 @@ namespace VF.Feature {
 #if VRCSDK_HAS_DYNAMIC_PARAMETER_BIT_WIDTH
                     if (sliderProp.boolValue) {
                         advMenu.AddItem(
-                            new GUIContent("Override Slider Parameter Bits"),
+                            new GUIContent(Tr("toggleBuilder.overrideSliderParameterBits")),
                             sliderBitWidthProp.intValue != 0,
                             () => {
                                 sliderBitWidthProp.intValue = sliderBitWidthProp.intValue == 0
@@ -603,65 +602,65 @@ namespace VF.Feature {
                     }
 #endif
 
-                    advMenu.AddItem(new GUIContent("Protect with Security"), securityEnabledProp.boolValue, () => {
+                    advMenu.AddItem(new GUIContent(Tr("toggleBuilder.protectWithSecurity")), securityEnabledProp.boolValue, () => {
                         securityEnabledProp.boolValue = !securityEnabledProp.boolValue;
                         prop.serializedObject.ApplyModifiedProperties();
                     });
 
                     if (!sliderProp.boolValue) {
-                        advMenu.AddItem(new GUIContent("Default On"), defaultOnProp.boolValue, () => {
+                        advMenu.AddItem(new GUIContent(Tr("toggleBuilder.defaultOn")), defaultOnProp.boolValue, () => {
                             defaultOnProp.boolValue = !defaultOnProp.boolValue;
                             invertRestLogicProp.boolValue = false;
                             prop.serializedObject.ApplyModifiedProperties();
                         });
                         
-                        advMenu.AddItem(new GUIContent("Run Animation to Completion"), hasExitTimeProp.boolValue, () => {
+                        advMenu.AddItem(new GUIContent(Tr("toggleBuilder.runAnimationToCompletion")), hasExitTimeProp.boolValue, () => {
                             hasExitTimeProp.boolValue = !hasExitTimeProp.boolValue;
                             prop.serializedObject.ApplyModifiedProperties();
                         });
                         
-                        advMenu.AddItem(new GUIContent("Hold Button"), holdButtonProp.boolValue, () => {
+                        advMenu.AddItem(new GUIContent(Tr("toggleBuilder.holdButton")), holdButtonProp.boolValue, () => {
                             holdButtonProp.boolValue = !holdButtonProp.boolValue;
                             prop.serializedObject.ApplyModifiedProperties();
                         });
                     }
 
-                    advMenu.AddItem(new GUIContent((defaultOnProp.boolValue || sliderProp.boolValue) ? "Hide when animator disabled" : "Show when animator disabled"), invertRestLogicProp.boolValue, () => {
+                    advMenu.AddItem(new GUIContent((defaultOnProp.boolValue || sliderProp.boolValue) ? Tr("toggleBuilder.hideWhenAnimatorDisabled") : Tr("toggleBuilder.showWhenAnimatorDisabled")), invertRestLogicProp.boolValue, () => {
                         invertRestLogicProp.boolValue = !invertRestLogicProp.boolValue;
                         prop.serializedObject.ApplyModifiedProperties();
                     });
 
-                    advMenu.AddItem(new GUIContent("Enable Exclusive Tags"), enableExclusiveTagProp.boolValue, () => {
+                    advMenu.AddItem(new GUIContent(Tr("toggleBuilder.enableExclusiveTags")), enableExclusiveTagProp.boolValue, () => {
                         enableExclusiveTagProp.boolValue = !enableExclusiveTagProp.boolValue;
                         prop.serializedObject.ApplyModifiedProperties();
                     });
 
-                    advMenu.AddItem(new GUIContent("This is the Exclusive Off State"), exclusiveOffStateProp.boolValue, () => {
+                    advMenu.AddItem(new GUIContent(Tr("toggleBuilder.thisIsTheExclusive")), exclusiveOffStateProp.boolValue, () => {
                         exclusiveOffStateProp.boolValue = !exclusiveOffStateProp.boolValue;
                         prop.serializedObject.ApplyModifiedProperties();
                     });
 
-                    advMenu.AddItem(new GUIContent("Set Custom Menu Icon"), enableIconProp.boolValue, () => {
+                    advMenu.AddItem(new GUIContent(Tr("toggleBuilder.setCustomMenuIcon")), enableIconProp.boolValue, () => {
                         enableIconProp.boolValue = !enableIconProp.boolValue;
                         prop.serializedObject.ApplyModifiedProperties();
                     });
 
-                    advMenu.AddItem(new GUIContent("Drive a Global Parameter"), enableDriveGlobalParamProp.boolValue, () => {
+                    advMenu.AddItem(new GUIContent(Tr("toggleBuilder.driveAGlobalParameter")), enableDriveGlobalParamProp.boolValue, () => {
                         enableDriveGlobalParamProp.boolValue = !enableDriveGlobalParamProp.boolValue;
                         prop.serializedObject.ApplyModifiedProperties();
                     });
 
-                    advMenu.AddItem(new GUIContent("Separate Local State"), separateLocalProp.boolValue, () => {
+                    advMenu.AddItem(new GUIContent(Tr("toggleBuilder.separateLocalState")), separateLocalProp.boolValue, () => {
                         separateLocalProp.boolValue = !separateLocalProp.boolValue;
                         prop.serializedObject.ApplyModifiedProperties();
                     });
 
-                    advMenu.AddItem(new GUIContent("Enable Transition State"), hasTransitionProp.boolValue, () => {
+                    advMenu.AddItem(new GUIContent(Tr("toggleBuilder.enableTransitionState")), hasTransitionProp.boolValue, () => {
                         hasTransitionProp.boolValue = !hasTransitionProp.boolValue;
                         prop.serializedObject.ApplyModifiedProperties();
                     });
 
-                    advMenu.AddItem(new GUIContent("Use a Global Parameter"), useGlobalParamProp.boolValue, () => {
+                    advMenu.AddItem(new GUIContent(Tr("toggleBuilder.useAGlobalParameter")), useGlobalParamProp.boolValue, () => {
                         useGlobalParamProp.boolValue = !useGlobalParamProp.boolValue;
                         prop.serializedObject.ApplyModifiedProperties();
                     });
@@ -673,7 +672,7 @@ namespace VF.Feature {
             content.Add(VRCFuryEditorUtils.RefreshOnChange(() => {
                 var c = new VisualElement();
                 if (enableExclusiveTagProp.boolValue) {
-                    c.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("exclusiveTag"), "Exclusive Tags"));
+                    c.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("exclusiveTag"), Tr("toggleBuilder.exclusiveTags")));
                 }
                 return c;
             }, enableExclusiveTagProp));
@@ -681,7 +680,7 @@ namespace VF.Feature {
             content.Add(VRCFuryEditorUtils.RefreshOnChange(() => {
                 var c = new VisualElement();
                 if (useGlobalParamProp.boolValue) {
-                    c.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("globalParam"), "Global Parameter"));
+                    c.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("globalParam"), Tr("toggleBuilder.globalParameter")));
                 }
 
                 return c;
@@ -690,7 +689,7 @@ namespace VF.Feature {
             content.Add(VRCFuryEditorUtils.RefreshOnChange(() => {
                 var c = new VisualElement();
                 if (enableIconProp.boolValue) {
-                    c.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("icon"), "Menu Icon"));
+                    c.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("icon"), Tr("toggleBuilder.menuIcon")));
                 }
                 return c;
             }, enableIconProp));
@@ -698,12 +697,9 @@ namespace VF.Feature {
             content.Add(VRCFuryEditorUtils.RefreshOnChange(() => {
                 var c = new VisualElement();
                 if (enableDriveGlobalParamProp.boolValue) {
-                    c.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("driveGlobalParam"), "Drive Global Param"));
+                    c.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("driveGlobalParam"), Tr("toggleBuilder.driveGlobalParam")));
                     c.Add(VRCFuryEditorUtils.Warn(
-                        "Warning, Drive Global Param is an advanced feature. The driven parameter should not be placed in a menu " +
-                        "or controlled by any other driver or shared with any other toggle. It should only be used as an input to " +
-                        "manually-created state transitions in your avatar. This should NEVER be used on vrcfury props, as any merged " +
-                        "full controllers will have their parameters rewritten."));
+                        Tr("toggleBuilder.warningDriveGlobalParam")));
                 }
                 return c;
             }, enableDriveGlobalParamProp));
@@ -714,27 +710,27 @@ namespace VF.Feature {
                     var single = new VisualElement();
                     if (hasTransitionProp.boolValue) {
                         single.Add(MakeTabbed(
-                            "Transition in:",
+                            Tr("toggleBuilder.transitionIn"),
                             VRCFuryEditorUtils.Prop(prop.FindPropertyRelative(tin))
                         ));
                         single.Add(MakeTabbed(
-                            "Then blend for this much time:",
+                            Tr("toggleBuilder.thenBlendForThis"),
                             VRCFuryEditorUtils.Prop(prop.FindPropertyRelative(timeIn))
                         ));
                         single.Add(MakeTabbed(
-                            "Then do this until turned off (Main Action):",
+                            Tr("toggleBuilder.thenDoThisUntil"),
                             VRCFuryActionSetDrawer.render(prop.FindPropertyRelative(state))
                         ));
                         single.Add(MakeTabbed(
-                            "Then blend for this much time:",
+                            Tr("toggleBuilder.thenBlendForThis"),
                             VRCFuryEditorUtils.Prop(prop.FindPropertyRelative(timeOut))
                         ));
                         var cout = new VisualElement();
-                        cout.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("simpleOutTransition"), "Transition Out is reverse of Transition In"));
+                        cout.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("simpleOutTransition"), Tr("toggleBuilder.transitionOutIsReverse")));
                         if (!simpleOutTransitionProp.boolValue)
                             cout.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative(tout)));
-                        single.Add(MakeTabbed("Then play this transition out:", cout));
-                        single.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("expandIntoTransition"), "Extend object enabling and material settings into transitions"));
+                        single.Add(MakeTabbed(Tr("toggleBuilder.thenPlayThisTransition"), cout));
+                        single.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("expandIntoTransition"), Tr("toggleBuilder.extendObjectEnablingAnd")));
                     } else {
                         single.Add(VRCFuryActionSetDrawer.render(prop.FindPropertyRelative(state)));
                     }
@@ -745,8 +741,8 @@ namespace VF.Feature {
                 var c = new VisualElement();
                 if (separateLocalProp.boolValue) {
                     var localSingle = MakeSingle("localTransitionStateIn", "localState", "localTransitionStateOut", "localTransitionTimeIn", "localTransitionTimeOut");
-                    c.Add(MakeTabbed("In local:", localSingle));
-                    c.Add(MakeTabbed("In remote:", remoteSingle));
+                    c.Add(MakeTabbed(Tr("toggleBuilder.inLocal"), localSingle));
+                    c.Add(MakeTabbed(Tr("toggleBuilder.inRemote"), remoteSingle));
                 } else {
                     c = remoteSingle;
                 }
@@ -754,27 +750,24 @@ namespace VF.Feature {
                 var output = new VisualElement();
                 if (sliderProp.boolValue) {
                     var sliderOptions = new VisualElement();
-                    sliderOptions.Add(VRCFuryEditorUtils.Prop(null, "Default %", fieldOverride: new PercentSlider2(prop.FindPropertyRelative("defaultSliderValue"))));
+                    sliderOptions.Add(VRCFuryEditorUtils.Prop(null, Tr("toggleBuilder.default"), fieldOverride: new PercentSlider2(prop.FindPropertyRelative("defaultSliderValue"))));
 #if VRCSDK_HAS_DYNAMIC_PARAMETER_BIT_WIDTH
                     sliderOptions.Add(SliderBitWidthEditor(sliderBitWidthProp));
 #endif
-                    sliderOptions.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("sliderInactiveAtZero"), "Passthrough at 0% (Unusual)", tooltip: "" +
-                        "When checked, the slider will be bypassed when set to 0%, meaning that it will not control any properties at all, allowing the properties to resume" +
-                        " being controlled by some other toggle or animator layer." +
-                        " It is unusual to check this, but is required if you want this slider to interact with Exclusive Tags or transitions."));
-                    output.Add(MakeTabbed("This toggle is a slider (radial)", sliderOptions));
+                    sliderOptions.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("sliderInactiveAtZero"), Tr("toggleBuilder.passthroughAtUnusual"), tooltip: Tr("toggleBuilder.whenCheckedTheSlider")));
+                    output.Add(MakeTabbed(Tr("toggleBuilder.thisToggleIsA"), sliderOptions));
 
                     output.Add(MakeTabbed(
-                        "When slider is at 0%:",
-                        VRCFuryEditorUtils.WrappedLabel("The avatar will be like it is in the editor. You can override this with an Apply During Upload component.")
+                        Tr("toggleBuilder.whenSliderIsAt2"),
+                        VRCFuryEditorUtils.WrappedLabel(Tr("toggleBuilder.theAvatarWillBe"))
                     ));
-                    output.Add(MakeTabbed("When slider is at 100%:", c));
+                    output.Add(MakeTabbed(Tr("toggleBuilder.whenSliderIsAt"), c));
                     return output;
                 } else {
-                    output.Add(MakeTabbed("When toggle is enabled:", c));
+                    output.Add(MakeTabbed(Tr("toggleBuilder.whenToggleIsEnabled"), c));
                     output.Add(MakeTabbed(
-                        "When toggle is disabled:",
-                        VRCFuryEditorUtils.WrappedLabel("Behaviour will return to the default")
+                        Tr("toggleBuilder.whenToggleIsDisabled"),
+                        VRCFuryEditorUtils.WrappedLabel(Tr("toggleBuilder.behaviourWillReturnTo"))
                     ));
                 }
                 return output;
@@ -784,21 +777,21 @@ namespace VF.Feature {
             content.Add(VRCFuryEditorUtils.RefreshOnChange(() => {
                     var tags = new List<string>();
                     if (savedProp.boolValue)
-                        tags.Add("Saved");
+                        tags.Add(Tr("toggleBuilder.saved"));
                     if (securityEnabledProp.boolValue)
-                        tags.Add("Security");
+                        tags.Add(Tr("toggleBuilder.security"));
                     if (!sliderProp.boolValue) {
                         if (defaultOnProp.boolValue)
-                            tags.Add("Default On");
+                            tags.Add(Tr("toggleBuilder.defaultOn"));
                         if (holdButtonProp.boolValue)
-                            tags.Add("Hold Button");
+                            tags.Add(Tr("toggleBuilder.holdButton"));
                         if (hasExitTimeProp.boolValue)
-                            tags.Add("Run to Completion");
+                            tags.Add(Tr("toggleBuilder.runToCompletion"));
                     }
                     if (invertRestLogicProp.boolValue)
-                        tags.Add((defaultOnProp.boolValue || sliderProp.boolValue) ? "Hide when animator disabled" : "Show when animator disabled");
+                        tags.Add((defaultOnProp.boolValue || sliderProp.boolValue) ? Tr("toggleBuilder.hideWhenAnimatorDisabled") : Tr("toggleBuilder.showWhenAnimatorDisabled"));
                     if (exclusiveOffStateProp.boolValue)
-                        tags.Add("This is the Exclusive Off State");
+                        tags.Add(Tr("toggleBuilder.thisIsTheExclusive"));
 
                     var row = new VisualElement().Row().FlexWrap();
                     foreach (var tag in tags) {
@@ -846,9 +839,7 @@ namespace VF.Feature {
                 var overlap = turnsOff.Intersect(othersTurnOn);
                 if (overlap.Count > 0) {
                     return VRCFuryEditorUtils.Error(
-                        "You cannot use Turn Off for an object that another Toggle Turns On! Turn Off should only be used for objects which are not controlled by their own toggle.\n\n" +
-                        "1. You do not need a dedicated 'Turn Off' toggle. Turning off the other toggle will turn off the object.\n\n" +
-                        "2. If you want this toggle to turn off the other toggle when activated, use Exclusive Tags instead (in the options on the top right).");
+                        Tr("toggleBuilder.youCannotUseTurn"));
                 }
 
                 return new VisualElement();

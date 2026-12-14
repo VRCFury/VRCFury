@@ -1,4 +1,5 @@
-﻿using System;
+﻿using static VF.Localization.VFLocale;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
@@ -13,7 +14,7 @@ using VF.Utils;
 using VF.Utils.Controller;
 
 namespace VF.Actions {
-    [FeatureTitle("BlendShape")]
+    [FeatureTitle("blendshapeActionBuilder.title")]
     internal class BlendshapeActionBuilder : ActionBuilder<BlendShapeAction> {
         [VFAutowired] private readonly VFGameObject avatarObject;
 
@@ -42,8 +43,8 @@ namespace VF.Actions {
 
             var row = new VisualElement().Row();
             var blendshapeProp = prop.FindPropertyRelative("blendShape");
-            row.Add(VRCFuryEditorUtils.Prop(blendshapeProp, "Blendshape").FlexGrow(1));
-            var selectButton = new Button(SelectButtonPress) { text = "Search" };
+            row.Add(VRCFuryEditorUtils.Prop(blendshapeProp, Tr("blendshapeActionBuilder.blendshape")).FlexGrow(1));
+            var selectButton = new Button(SelectButtonPress) { text = Tr("blendshapeActionBuilder.search") };
             row.Add(selectButton);
             content.Add(row);
 
@@ -57,7 +58,7 @@ namespace VF.Actions {
                 valueProp.floatValue = weight;
                 valueProp.serializedObject.ApplyModifiedProperties();
             });
-            content.Add(VRCFuryEditorUtils.Prop(null, "Value (0-100)", fieldOverride: valueField));
+            content.Add(VRCFuryEditorUtils.Prop(null, Tr("blendshapeActionBuilder.value"), fieldOverride: valueField));
 
             void SelectButtonPress() {
                 var allRenderers = allRenderersProp.boolValue;
@@ -75,7 +76,7 @@ namespace VF.Actions {
         }
         
         public static void ShowBlendshapeSearchWindow(IList<SkinnedMeshRenderer> skins, Action<string> onSelect) {
-            var window = new VrcfSearchWindow("Blendshapes");
+            var window = new VrcfSearchWindow(Tr("blendshapeActionBuilder.blendshapes"));
 
             var shapes = new Dictionary<string, string>();
             foreach (var skin in skins) {

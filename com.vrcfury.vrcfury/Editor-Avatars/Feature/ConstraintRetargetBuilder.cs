@@ -1,4 +1,5 @@
-﻿using System;
+﻿using static VF.Localization.VFLocale;
+using System;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
@@ -13,7 +14,7 @@ using VRC.Dynamics;
 using Object = UnityEngine.Object;
 
 namespace VF.Feature {
-    [FeatureTitle("CS Retarget")]
+    [FeatureTitle("constraintRetargetBuilder.title")]
     internal class ConstraintRetargetBuilder : FeatureBuilder<ConstraintRetarget> {
         [VFAutowired] private readonly VFGameObject avatarObject;
         [VFAutowired] private readonly Func<VFGameObject> componentObject;
@@ -24,7 +25,7 @@ namespace VF.Feature {
 #if VRCSDK_HAS_VRCCONSTRAINTS
             var constraints = componentObject().GetComponents<VRCConstraintBase>();
             if (!constraints.Any()) {
-                throw new Exception("Object does not contain a VRC Constraint");
+                throw new Exception(Tr("constraintRetargetBuilder.objectDoesNotContain"));
             }
 
             VFGameObject newTarget;
@@ -47,10 +48,8 @@ namespace VF.Feature {
         public static VisualElement Builder(SerializedProperty prop) {
             var content = new VisualElement();
             content.Add(VRCFuryEditorUtils.Info(
-                "This component makes a VRC Constraint on the current object target a bone on the base avatar." +
-                "\n\n" +
-                "This is basically only useful for GogoLoco."));
-            content.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("bone"), "Bone to target"));
+                Tr("constraintRetargetBuilder.thisComponentMakesA")));
+            content.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("bone"), Tr("constraintRetargetBuilder.boneToTarget")));
             return content;
         }
     }

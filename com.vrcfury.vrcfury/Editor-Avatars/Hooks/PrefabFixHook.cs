@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Reflection;
 using UnityEditor;
@@ -46,7 +47,7 @@ namespace VF.Hooks {
                 PatchPreuploadMethod(Reflection.RunExportAndTestAvatarBlueprint);
                 PatchPreuploadMethod(Reflection.RunExportAndUploadAvatarBlueprint);
             } catch (Exception e) {
-                Debug.LogError(new Exception("VRCFury prefab fix patch failed", e));
+                Debug.LogError(new Exception(Tr("prefabFixHook.vrcfuryPrefabFixPatch"), e));
             }
         }
 
@@ -61,7 +62,7 @@ namespace VF.Hooks {
                     return run2(obj);
                 }));
             } else {
-                throw new Exception("Invalid");
+                throw new Exception(Tr("prefabFixHook.invalid"));
             }
         }
 #endif

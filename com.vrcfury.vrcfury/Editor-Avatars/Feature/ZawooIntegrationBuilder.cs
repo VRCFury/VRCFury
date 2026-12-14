@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.Animations;
@@ -16,7 +17,7 @@ using Object = UnityEngine.Object;
 
 namespace VF.Feature {
 
-    [FeatureTitle("Zawoo Integration")]
+    [FeatureTitle("zawooIntegrationBuilder.title")]
     [FeatureRootOnly]
     [FeatureHideInMenu]
     internal class ZawooIntegrationBuilder : FeatureBuilder<ZawooIntegration> {
@@ -25,7 +26,7 @@ namespace VF.Feature {
         public static VisualElement Editor(SerializedProperty prop) {
             var content = new VisualElement();
             content.Add(VRCFuryEditorUtils.Error(
-                "This feature is no longer supported."));
+                Tr("zawooIntegrationBuilder.thisFeatureIsNo")));
             return content;
         }
     }

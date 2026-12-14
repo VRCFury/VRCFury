@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using UnityEditor;
 using UnityEngine;
@@ -36,10 +37,7 @@ namespace VF.Hooks {
             if (__instance == null) return;
 
             EditorGUILayout.HelpBox(
-                "Note: SPS is a feature of VRCFury." +
-                " This configurator just adds VRCFury SPS sockets to your avatar." +
-                " Wholesome is not affiliated with VRCFury." +
-                " For SPS support unrelated to this configurator, visit vrcfury.com/sps",
+                Tr("wholesomeSpsConfiguratorHook.noteSpsIsA"),
                 MessageType.Warning
             );
         }

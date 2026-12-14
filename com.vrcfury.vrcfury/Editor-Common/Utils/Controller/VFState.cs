@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -261,6 +262,6 @@ namespace VF.Utils.Controller {
         public string timeParameter { get; set; }
         public string tag { get; set; }
         public bool iKOnFeet { get; set; }
-        public string prettyName => $"{layer.prettyName} State {nameValue}";
+        public string prettyName => Tr("vfState.state", layer.prettyName, nameValue);
     }
 }

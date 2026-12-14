@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Linq;
 using UnityEngine;
 using VF.Builder;
@@ -28,8 +29,7 @@ namespace VF.Service {
             var count = expressionParams.Count();
             if (count > 8192) {
                 excService.ThrowIfActuallyUploading(new SneakyException(
-                    $"Your avatar is using too many synced and unsynced expression parameters ({count})!"
-                    + " There's a limit of 8192 total expression parameters."));
+                    Tr("finalValidationService.yourAvatarIsUsing3", count)));
             }
         }
 
@@ -49,14 +49,18 @@ namespace VF.Service {
                               || avatarObject.GetComponentsInSelfAndChildren<VRCFuryHapticSocket>().Any();
                 if (usesSps) {
                     excService.ThrowIfActuallyUploading(new SneakyException(
-                        "Your avatar is using more than the allowed number of contacts! Used "
-                        + contacts.Length + "/" + contactLimit
-                        + ". Delete some contacts or DPS/SPS items from your avatar."));
+                        Tr(
+                            "finalValidationService.yourAvatarIsUsing2",
+                            contacts.Length,
+                            contactLimit
+                        )));
                 } else {
                     excService.ThrowIfActuallyUploading(new SneakyException(
-                        "Your avatar is using more than the allowed number of contacts! Used "
-                        + contacts.Length + "/" + contactLimit
-                        + ". Delete some contacts from your avatar."));
+                        Tr(
+                            "finalValidationService.yourAvatarIsUsing",
+                            contacts.Length,
+                            contactLimit
+                        )));
                 }
             }
         }

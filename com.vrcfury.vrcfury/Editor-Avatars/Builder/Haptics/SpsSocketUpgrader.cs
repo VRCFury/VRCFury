@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -152,8 +153,11 @@ namespace VF.Builder.Haptics {
         }
 
         public string DescribeAdditions() => added.Count == 0 ? null
-            : "Socket component will be added to:\n" + added.Select(pair =>
-                context.GetPath(pair.Key) + (pair.Value == null ? "" : " (" + pair.Value + ")")).Join('\n');
+            : Tr(
+                "spsSocketUpgrader.socketComponentWillBe",
+                added.Select(pair =>
+                context.GetPath(pair.Key) + (pair.Value == null ? "" : " (" + pair.Value + ")")).Join('\n')
+            );
 
         private static Tuple<VRCFuryHapticSocket.AddLight, Vector3, Quaternion> GetAttachmentFrame(VFGameObject obj) {
             var info = GetInfoFromLights(obj, true);

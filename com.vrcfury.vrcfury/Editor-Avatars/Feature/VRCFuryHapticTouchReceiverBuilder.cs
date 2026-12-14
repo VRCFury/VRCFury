@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
@@ -57,20 +58,18 @@ namespace VF.Feature {
                 var container = new VisualElement();
                 
                 container.Add(VRCFuryEditorUtils.Info(
-                    "This will add an extra SPS Touch Zone (for purposes unrelated to Plugs / Sockets), which will activate OGB haptics when touched. " +
-                    "Haptic level increases toward the center of the zone. " +
-                    "This touch zone can be activated by Hands, Fingers, Feet, SPS Plugs, VRCFury Touch Senders, and Heads (other players only)."));
+                    Tr("vrcFuryHapticTouchReceiverEditor.thisWillAddAn")));
 
                 container.Add(VRCFuryHapticPlugEditor.ConstraintWarning(target));
-                container.Add(VRCFuryEditorUtils.BetterProp(serializedObject.FindProperty("radius"), "Radius"));
+                container.Add(VRCFuryEditorUtils.BetterProp(serializedObject.FindProperty("radius"), Tr("vrcFuryHapticTouchReceiverEditor.radius")));
                 container.Add(VRCFuryEditorUtils.BetterProp(
                     serializedObject.FindProperty("height"),
-                    "Height",
-                    tooltip: "Total capsule height including both rounded ends. Set to 0 for a sphere."
+                    Tr("vrcFuryHapticTouchReceiverEditor.height"),
+                    tooltip: Tr("vrcFuryHapticTouchReceiverEditor.totalCapsuleHeightIncluding")
                 ));
                 container.Add(SpsEditorUtils.AutoHapticIdProp(
                     serializedObject.FindProperty("name"),
-                    "ID sent to OGB",
+                    Tr("vrcFuryHapticTouchReceiverEditor.idSentToOgb"),
                     target,
                     target.owner(),
                     avatar => avatar.GetComponentsInSelfAndChildren<VRCFuryHapticTouchReceiver>(),
@@ -97,7 +96,7 @@ namespace VF.Feature {
                     worldScale * c.radius,
                     Color.red
                 );
-                VRCFuryGizmoUtils.DrawText(worldPos, "SPS Touch Zone", Color.white, true);
+                VRCFuryGizmoUtils.DrawText(worldPos, Tr("vrcFuryHapticTouchReceiverEditor.spsTouchZone"), Color.white, true);
             }
         }
     }

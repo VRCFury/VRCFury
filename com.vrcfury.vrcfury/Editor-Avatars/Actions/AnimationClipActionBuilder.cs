@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Collections.Immutable;
 using System.Linq;
 using JetBrains.Annotations;
@@ -15,7 +16,7 @@ using VF.Utils;
 using VF.Utils.Controller;
 
 namespace VF.Actions {
-    [FeatureTitle("Animation Clip")]
+    [FeatureTitle("animationClipActionBuilder.title")]
     [FeatureHideTitleInEditor]
     internal class AnimationClipActionBuilder : ActionBuilder<AnimationClipAction> {
         [VFAutowired] private readonly VFGameObject avatarObject;
@@ -53,13 +54,13 @@ namespace VF.Actions {
         [FeatureEditor]
         public static VisualElement Editor(SerializedProperty prop, VFGameObject componentObject) {
             var row = new VisualElement().Row();
-            row.Add(VRCFuryActionDrawer.Title("Animation Clip").FlexBasis(100));
+            row.Add(VRCFuryActionDrawer.Title(Tr("animationClipActionBuilder.animationClip")).FlexBasis(100));
             var clipProp = prop.FindPropertyRelative("clip");
             row.Add(VRCFuryEditorUtils.Prop(clipProp).FlexGrow(1));
             row.Add(new Button(() => {
                 var clip = (clipProp.GetObject() as GuidAnimationClip)?.Get();
                 if (clip == null) {
-                    var newPath = EditorUtility.SaveFilePanelInProject("VRCFury Recorder", "New Animation", "anim", "Path to new animation");
+                    var newPath = EditorUtility.SaveFilePanelInProject(Tr("animationClipActionBuilder.vrcfuryRecorder"), Tr("animationClipActionBuilder.newAnimation"), "anim", Tr("animationClipActionBuilder.pathToNewAnimation"));
                     if (string.IsNullOrEmpty(newPath)) return;
                     clip = VFClip.Create().Save(componentObject) as AnimationClip;
                     VRCFuryAssetDatabase.SaveAsset(clip, newPath);
@@ -67,7 +68,7 @@ namespace VF.Actions {
                     clipProp.serializedObject.ApplyModifiedProperties();
                 }
                 RecorderUtils.Record(clip, componentObject);
-            }) { text = "Record" });
+            }) { text = Tr("animationClipActionBuilder.record") });
             return row;
         }
         

@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
@@ -26,7 +27,7 @@ namespace VF.Utils {
                 if (testPatchCalled) return null;
             } catch (Exception) {
             }
-            return "Patching is not supported on this platform";
+            return Tr("harmonyTest.patchingIsNotSupported");
         }
     }
 }

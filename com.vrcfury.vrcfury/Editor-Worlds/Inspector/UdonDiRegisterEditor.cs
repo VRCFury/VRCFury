@@ -1,4 +1,5 @@
-﻿using com.vrcfury.udon.Components;
+﻿using static VF.Localization.VFLocale;
+using com.vrcfury.udon.Components;
 using UnityEditor;
 using UnityEngine.UIElements;
 
@@ -8,10 +9,10 @@ namespace VF.Inspector {
         protected override VisualElement CreateEditor(SerializedObject serializedObject, UdonDiRegister target) {
             var c = new VisualElement();
             c.Add(VRCFuryEditorUtils.Info(
-                "The udon component on this object will be stored, and can be used in UdonDI - Inject Field components on other objects."));
+                Tr("udonDiRegisterEditor.theUdonComponentOn")));
             c.Add(VRCFuryEditorUtils.Prop(
                 serializedObject.FindProperty("registeredName"),
-                "Registered ID (Leave empty you only plan on having one!)"
+                Tr("udonDiRegisterEditor.registeredIdLeaveEmpty")
             ));
             return c;
         }

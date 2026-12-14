@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using UnityEditor;
 using UnityEngine.UIElements;
 using VF.Feature.Base;
@@ -10,7 +11,7 @@ using VF.Utils.Controller;
 
 namespace VF.Feature {
 
-    [FeatureTitle("When-Talking State")]
+    [FeatureTitle("talkingBuilder.title")]
     internal class TalkingBuilder : FeatureBuilder<Talking> {
         [VFAutowired] private readonly ActionClipService actionClipService;
         [VFAutowired] private readonly ControllersService controllers;
@@ -30,7 +31,7 @@ namespace VF.Feature {
         [FeatureEditor]
         public static VisualElement Editor(SerializedProperty prop) {
             var content = new VisualElement();
-            content.Add(VRCFuryEditorUtils.Info("This feature will activate the given animation whenever the avatar is talking."));
+            content.Add(VRCFuryEditorUtils.Info(Tr("talkingBuilder.thisFeatureWillActivate")));
             content.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("state")));
             return content;
         }

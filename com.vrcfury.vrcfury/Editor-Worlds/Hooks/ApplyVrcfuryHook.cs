@@ -1,4 +1,5 @@
-﻿using System;
+﻿using static VF.Localization.VFLocale;
+using System;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -35,7 +36,7 @@ namespace VF.Hooks {
 #endif
 
                 var progress = VRCFProgressWindow.Create();
-                progress.Progress(0, "Applying VRCFury to world ...");
+                progress.Progress(0, Tr("applyVrcfuryHook.applyingVrcfuryToWorld"));
                 try {
                     TmpFilePackage.Cleanup();
                     BuildInjectUnityActions.Process(scene);
@@ -50,7 +51,7 @@ namespace VF.Hooks {
                 if (Application.isPlaying) {
                     EditorApplication.isPlaying = false;
                 } else {
-                    throw new BuildFailedException("VRCFury build callback failed");
+                    throw new BuildFailedException(Tr("applyVrcfuryHook.vrcfuryBuildCallbackFailed"));
                 }
             }
         }
@@ -58,9 +59,7 @@ namespace VF.Hooks {
 #if VRCF_AVATARS
         private static void FailForAvatarSdk() {
             throw new BuildFailedException(
-                "com.vrchat.avatars and com.vrchat.worlds are BOTH installed." +
-                " VRChat does not allow having both in a single project." +
-                " Delete one of them from the project's Packages folder."
+                Tr("applyVrcfuryHook.comVrchatAvatarsAnd")
             );
         }
 #endif

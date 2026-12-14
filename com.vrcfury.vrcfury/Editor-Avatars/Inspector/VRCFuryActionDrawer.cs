@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Linq;
 using System.Reflection;
 using UnityEditor;
@@ -26,18 +27,19 @@ namespace VF.Inspector {
             var desktopActive = prop.FindPropertyRelative("desktopActive");
             var androidActive = prop.FindPropertyRelative("androidActive");
             col.AddManipulator(new ContextualMenuManipulator(e => {
-                if (e.menu.MenuItems().OfType<DropdownMenuAction>().Any(i => i.name == "Desktop Only")) {
+                var desktopOnly = Tr("vrcFuryActionDrawer.desktopOnly");
+                if (e.menu.MenuItems().OfType<DropdownMenuAction>().Any(i => i.name == desktopOnly)) {
                     return;
                 }
                 if (e.menu.MenuItems().Count > 0) {
                     e.menu.AppendSeparator();
                 }
-                e.menu.AppendAction("Desktop Only", a => {
+                e.menu.AppendAction(desktopOnly, a => {
                     desktopActive.boolValue = !desktopActive.boolValue;
                     androidActive.boolValue = false;
                     prop.serializedObject.ApplyModifiedProperties();
                 }, desktopActive.boolValue ? DropdownMenuAction.Status.Checked : DropdownMenuAction.Status.Normal);
-                e.menu.AppendAction("Quest+Android+iOS Only", a => {
+                e.menu.AppendAction(Tr("vrcFuryActionDrawer.questAndroidIosOnly"), a => {
                     androidActive.boolValue = !androidActive.boolValue;
                     desktopActive.boolValue = false;
                     prop.serializedObject.ApplyModifiedProperties();
@@ -57,8 +59,8 @@ namespace VF.Inspector {
                     row.Add(flag);
                 }
                 
-                if (desktopActive.boolValue) AddFlag("Desktop Only");
-                if (androidActive.boolValue) AddFlag("Quest+Android+iOS Only");
+                if (desktopActive.boolValue) AddFlag(Tr("vrcFuryActionDrawer.desktopOnly"));
+                if (androidActive.boolValue) AddFlag(Tr("vrcFuryActionDrawer.questAndroidIosOnly"));
 
                 return row;
             }, desktopActive, androidActive));

@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -21,7 +22,7 @@ using VRC.SDKBase;
 #endif
 
 namespace VF.Feature {
-    [FeatureTitle("BlendShape Link")]
+    [FeatureTitle("blendShapeLinkBuilder.title")]
     internal class BlendShapeLinkBuilder : FeatureBuilder<BlendShapeLink> {
         [VFAutowired] private readonly VFGameObject avatarObject;
         [VFAutowired] private readonly ControllersService controllers;
@@ -61,18 +62,16 @@ namespace VF.Feature {
             var content = new VisualElement();
             
             content.Add(VRCFuryEditorUtils.Info(
-                "This feature will link the blendshapes in the specified skinned meshes to a skinned mesh" +
-                " on the avatar base. The default value and any menu items controlling the blendshape" +
-                " will be updated to control these linked objects as well."));
+                Tr("blendShapeLinkBuilder.thisFeatureWillLink")));
             
-            content.Add(VRCFuryEditorUtils.WrappedLabel("Name of skinned mesh object on avatar:"));
+            content.Add(VRCFuryEditorUtils.WrappedLabel(Tr("blendShapeLinkBuilder.nameOfSkinnedMesh")));
             content.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("baseObj")));
 
-            content.Add(VRCFuryEditorUtils.WrappedLabel("Skinned meshes to link:"));
+            content.Add(VRCFuryEditorUtils.WrappedLabel(Tr("blendShapeLinkBuilder.skinnedMeshesToLink")));
             content.Add(VRCFuryEditorUtils.List(prop.FindPropertyRelative("linkSkins")));
             
             var adv = new Foldout {
-                text = "Advanced Options",
+                text = Tr("blendShapeLinkBuilder.advancedOptions"),
                 value = false
             };
             content.Add(adv);
@@ -81,19 +80,19 @@ namespace VF.Feature {
             var excludes = prop.FindPropertyRelative("excludes");
             var exactMatch = prop.FindPropertyRelative("exactMatch");
 
-            adv.Add(VRCFuryEditorUtils.Prop(includeAll, "Include all blendshapes from base"));
-            adv.Add(VRCFuryEditorUtils.Prop(exactMatch, "Link blendshapes with exact names only"));
+            adv.Add(VRCFuryEditorUtils.Prop(includeAll, Tr("blendShapeLinkBuilder.includeAllBlendshapesFrom")));
+            adv.Add(VRCFuryEditorUtils.Prop(exactMatch, Tr("blendShapeLinkBuilder.linkBlendshapesWithExact")));
             adv.Add(VRCFuryEditorUtils.RefreshOnChange(() => {
                 var o = new VisualElement();
                 if (includeAll.boolValue) {
-                    o.Add(VRCFuryEditorUtils.WrappedLabel("Exclude blendshapes:"));
+                    o.Add(VRCFuryEditorUtils.WrappedLabel(Tr("blendShapeLinkBuilder.excludeBlendshapes")));
                     o.Add(VRCFuryEditorUtils.List(excludes));
                 }
                 
-                o.Add(VRCFuryEditorUtils.WrappedLabel(includeAll.boolValue ? "Additional linked blendshapes:" : "Linked blendshapes:"));
+                o.Add(VRCFuryEditorUtils.WrappedLabel(includeAll.boolValue ? Tr("blendShapeLinkBuilder.additionalLinkedBlendshapes") : Tr("blendShapeLinkBuilder.linkedBlendshapes2")));
                 var header = new VisualElement().Row();
-                header.Add(VRCFuryEditorUtils.WrappedLabel("Name on base").FlexGrow(1));
-                header.Add(VRCFuryEditorUtils.WrappedLabel("Name on linked").FlexGrow(1));
+                header.Add(VRCFuryEditorUtils.WrappedLabel(Tr("blendShapeLinkBuilder.nameOnBase")).FlexGrow(1));
+                header.Add(VRCFuryEditorUtils.WrappedLabel(Tr("blendShapeLinkBuilder.nameOnLinked")).FlexGrow(1));
                 o.Add(header);
                 
                 o.Add(VRCFuryEditorUtils.List(prop.FindPropertyRelative("includes")));
@@ -117,15 +116,15 @@ namespace VF.Feature {
                 BlendshapeActionBuilder.ShowBlendshapeSearchWindow(skins, value => {
                     GUIUtility.systemCopyBuffer = value;
                 });
-            }) { text = "Copy blendshape to clipboard" });
+            }) { text = Tr("blendShapeLinkBuilder.copyBlendshapeToClipboard") });
             
             content.Add(VRCFuryEditorUtils.Debug(refreshMessage: () => {
                 if (avatarObject == null) {
-                    return "Avatar descriptor is missing";
+                    return Tr("blendShapeLinkBuilder.avatarDescriptorIsMissing");
                 }
                 var baseSkin = GetBaseSkin(avatarObject, model);
                 if (!baseSkin) {
-                    return "Base skin could not be found";
+                    return Tr("blendShapeLinkBuilder.baseSkinCouldNot");
                 }
 
                 var linkSkins = GetLinkSkins(model);
@@ -139,11 +138,14 @@ namespace VF.Feature {
                     .ToArray();
 
                 var text = new List<string>();
-                text.Add("Base Skin: " + baseSkin.owner().name);
+                text.Add(Tr("blendShapeLinkBuilder.baseSkin", baseSkin.owner().name));
                 if (linkSkins.Count > 0) {
-                    text.Add("Linked Skins: " + linkSkins.Select(l => l.owner().name).Join(", "));
+                    text.Add(Tr(
+                        "blendShapeLinkBuilder.linkedSkins",
+                        linkSkins.Select(l => l.owner().name).Join(", ")
+                    ));
                 } else {
-                    text.Add("No valid linked skins found");
+                    text.Add(Tr("blendShapeLinkBuilder.noValidLinkedSkins"));
                 }
 
                 if (allMappings.Length > 0) {
@@ -160,9 +162,12 @@ namespace VF.Feature {
                         if (from == to) return from + skinListStr;
                         return from + " > " + to + skinListStr;
                     }
-                    text.Add("Linked Blendshapes:\n" + allMappings.Select(FormatMapping).Join('\n'));
+                    text.Add(Tr(
+                        "blendShapeLinkBuilder.linkedBlendshapes",
+                        allMappings.Select(FormatMapping).Join('\n')
+                    ));
                 } else {
-                    text.Add("No valid mappings found");
+                    text.Add(Tr("blendShapeLinkBuilder.noValidMappingsFound"));
                 }
                 return text.Join('\n');
             }));
@@ -269,7 +274,7 @@ namespace VF.Feature {
         public void Apply() {
             var baseSkin = GetBaseSkin(avatarObject, model);
             if (baseSkin == null) {
-                workLog.AddNote("Blendshape Link could not find the base skinned mesh renderer on the avatar.");
+                workLog.AddNote(Tr("blendShapeLinkBuilder.blendshapeLinkCouldNot"));
                 return;
             }
             var linkSkins = GetLinkSkins(model);

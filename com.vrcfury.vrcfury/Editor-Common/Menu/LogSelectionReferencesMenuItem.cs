@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -28,7 +29,7 @@ namespace VF.Menu {
 
         [VFInit]
         private static void InitHierarchyMenu() {
-            MenuItems.AddHierarchyCommand(Title, obj => !EditorUtility.IsPersistent(obj), RunHierarchy);
+            MenuItems.AddHierarchyCommand(Tr("logSelectionReferencesMenuItem.title"), obj => !EditorUtility.IsPersistent(obj), RunHierarchy);
         }
 
         private static Object[] GetProjectSelection() {
@@ -74,10 +75,14 @@ namespace VF.Menu {
             var names = selection.Select(obj => obj is GameObject go && !EditorUtility.IsPersistent(go)
                 ? go.asVf().GetDebugPath() : AssetDatabase.GetAssetPath(obj)).Distinct();
             var lines = outgoing.Concat(incoming);
-            if (!completed) lines = lines.Append("Search canceled.");
-            else if (outgoing.Count + incoming.Count == 0) lines = lines.Append("No external references found.");
-            VFLog.Info($"{outgoing.Count + incoming.Count} external references for {string.Join(", ", names)}:\n"
-                + string.Join("\n", lines));
+            if (!completed) lines = lines.Append(Tr("logSelectionReferencesMenuItem.searchCanceled"));
+            else if (outgoing.Count + incoming.Count == 0) lines = lines.Append(Tr("logSelectionReferencesMenuItem.noExternalReferencesFound"));
+            VFLog.Info(Tr(
+                "logSelectionReferencesMenuItem.externalReferencesFor",
+                outgoing.Count + incoming.Count,
+                string.Join(", ", names),
+                string.Join("\n", lines)
+            ));
         }
 
         internal static bool Scan(

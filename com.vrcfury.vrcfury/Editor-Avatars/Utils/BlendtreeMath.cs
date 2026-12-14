@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -182,7 +183,7 @@ namespace VF.Utils {
             var last = includeMax ? max : Down(max);
             if (float.IsNaN(min) || float.IsNaN(max) || float.IsInfinity(min)
                 || float.IsInfinity(max) || first > last) {
-                throw new ArgumentException("Mapping requires a finite, nonempty range");
+                throw new ArgumentException(Tr("blendtreeMath.mappingRequiresAFinite"));
             }
             var tree = VFBlendTree1D.Create($"{input} mapped in {min}..{max}", input);
             if (below != null && first > float.MinValue) tree.Add(Down(first), below);

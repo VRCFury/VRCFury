@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -39,7 +40,7 @@ namespace VF.Utils {
                 obj = Activator.CreateInstance(type) as Object;
             }
             if (obj == null) {
-                throw new Exception("Failed to create instance of Object " + type.FullName);
+                throw new Exception(Tr("vrcfObjectFactory.failedToCreateInstance", type.FullName));
             }
 
             Register(obj, copyWorkLogFrom);
@@ -69,7 +70,7 @@ namespace VF.Utils {
             if (copyWorkLogFrom != null) {
                 obj.MarkClonedFrom(copyWorkLogFrom);
             } else {
-                obj.WorkLog("Created fresh");
+                obj.WorkLog(Tr("vrcfObjectFactory.createdFresh"));
             }
             return obj;
         }

@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Reflection;
 using UnityEditor;
@@ -26,7 +27,7 @@ namespace VF.Utils {
             }
 
             if (!ReflectionHelper.IsReady<Reflection>()) {
-                throw new Exception("Couldn't find unity internals to calculate window position");
+                throw new Exception(Tr("mainWindowUtils.couldnTFindUnity"));
             }
 
             var windows = Resources.FindObjectsOfTypeAll(Reflection.ContainerWindowType);
@@ -38,7 +39,7 @@ namespace VF.Utils {
                     return pos;
                 }
             }
-            throw new Exception("Can't find internal main window. Maybe something has changed inside Unity");
+            throw new Exception(Tr("mainWindowUtils.canTFindInternal"));
         }
     }
 }

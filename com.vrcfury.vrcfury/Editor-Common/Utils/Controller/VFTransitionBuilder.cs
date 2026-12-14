@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -82,7 +83,7 @@ namespace VF.Utils.Controller {
 
         public void AddCondition(VFCondition condition) {
             if (condition.transitions.Count() != 1) {
-                throw new Exception("Cannot add 'or' conditions to an existing baked transition");
+                throw new Exception(Tr("vfTransitionBuilder.cannotAddOrConditions"));
             }
             var extraConditions = condition.transitions.First();
             foreach (var transition in activeTransitions) {

@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -55,7 +56,7 @@ namespace VF.Builder.Haptics.Patcher {
             const string newVertFunctionName = "spsVert";
             var pragmaKeyword = isSurfaceShader ? "surface" : "vertex";
             var pragma = HlslParser.FindPragma(program, pragmaKeyword);
-            if (!pragma.Success) throw new Exception($"Failed to find #pragma {pragmaKeyword}");
+            if (!pragma.Success) throw new Exception(Tr("spsProgramPatcher.failedToFindPragma", pragmaKeyword));
 
             string vanillaVertFunctionName = null;
             string newPragma;
@@ -110,14 +111,15 @@ namespace VF.Builder.Haptics.Patcher {
                 }
 
                 if (vanillaVertCandidates.Length == 0) {
-                    throw new Exception("Failed to find vertex method: " + vanillaVertFunctionName);
+                    throw new Exception(Tr("spsProgramPatcher.failedToFindVertex", vanillaVertFunctionName));
                 }
 
                 if (vanillaVertCandidates.Length > 1) {
-                    throw new Exception("Found vertex method multiple times: "
-                                        + vanillaVertFunctionName
-                                        + "\n"
-                                        + vanillaVertCandidates.Select(f => f.returnTypeName + " " + f.paramList).Join('\n')
+                    throw new Exception(Tr(
+                        "spsProgramPatcher.foundVertexMethodMultiple",
+                        vanillaVertFunctionName,
+                        vanillaVertCandidates.Select(f => f.returnTypeName + " " + f.paramList).Join('\n')
+                    )
                     );
                 }
 

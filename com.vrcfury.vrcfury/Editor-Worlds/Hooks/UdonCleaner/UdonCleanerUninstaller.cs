@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Collections.Immutable;
 using System.Linq;
 using UdonSharp;
@@ -14,12 +15,12 @@ namespace VF.Hooks.UdonCleaner {
 
         public static void Uninstall() {
 
-            Debug.Log("Reorganizing program assets ...");
+            Debug.Log(Tr("udonCleanerUninstaller.reorganizingProgramAssets"));
             UdonCleanerAssetManager.Reorganize(UdonCleanerAssetManager.Layout.VANILLA);
             UdonCleanerReflection.ClearProgramAssetCache();
             AssetDatabase.SaveAssets();
 
-            Debug.Log("Repairing prefabs ...");
+            Debug.Log(Tr("udonCleanerUninstaller.repairingPrefabs"));
             VRCFuryAssetDatabase.WithAssetEditing(() => {
                 foreach (var path in AssetDatabase.FindAssets("t:Prefab")
                              .Select(AssetDatabase.GUIDToAssetPath)
@@ -28,7 +29,7 @@ namespace VF.Hooks.UdonCleaner {
                 }
             });
 
-            Debug.Log("Repairing open scenes ...");
+            Debug.Log(Tr("udonCleanerUninstaller.repairingOpenScenes"));
             var changedOpenScenes = false;
             foreach (var root in Enumerable.Range(0, SceneManager.sceneCount)
                          .Select(SceneManager.GetSceneAt)
@@ -38,7 +39,7 @@ namespace VF.Hooks.UdonCleaner {
                 changedOpenScenes |= RepairRoot(root);
             }
             if (changedOpenScenes) {
-                Debug.Log("Saving open scenes ...");
+                Debug.Log(Tr("udonCleanerUninstaller.savingOpenScenes"));
                 EditorSceneManager.SaveOpenScenes();
             }
 
@@ -53,7 +54,7 @@ namespace VF.Hooks.UdonCleaner {
                 .Where(path => !loadedScenes.Contains(path))
                 .ToArray();
             if (unloadedScenes.Any()) {
-                Debug.Log("Repairing unloaded scenes ...");
+                Debug.Log(Tr("udonCleanerUninstaller.repairingUnloadedScenes"));
                 foreach (var path in unloadedScenes) {
                     var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
                     try {
@@ -70,7 +71,7 @@ namespace VF.Hooks.UdonCleaner {
                     }
                 }
             }
-            Debug.Log("Done");
+            Debug.Log(Tr("udonCleanerUninstaller.done"));
         }
 
         private static void RepairPrefab(string path) {

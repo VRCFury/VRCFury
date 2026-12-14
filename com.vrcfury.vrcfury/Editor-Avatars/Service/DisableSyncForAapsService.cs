@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Linq;
 using VF.Builder;
 using VF.Feature.Base;
@@ -27,7 +28,7 @@ namespace VF.Service {
 
             foreach (var param in expressionParams) {
                 if (vrcfDrivenAaps.Contains(param.name)) {
-                    workLog.AddNote($"Disabled network sync for {param.name} because it is driven by an AAP");
+                    workLog.AddNote(Tr("disableSyncForAapsService.disabledNetworkSyncFor", param.name));
                     param.Unsynced();
                 }
             }

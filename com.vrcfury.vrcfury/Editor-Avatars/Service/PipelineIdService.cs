@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using JetBrains.Annotations;
 using VF.Exceptions;
 using VF.Hooks;
@@ -20,8 +21,7 @@ namespace VF.Service {
             if (!string.IsNullOrWhiteSpace(id)) return id;
             if (IsActuallyUploadingHook.IsPublishing()) {
                 throw new VRCFBuilderException(
-                    $"Cannot publish {avatarObject.name} because its Pipeline Manager has no Blueprint ID. " +
-                    "The VRChat SDK must assign an ID before building the avatar."
+                    Tr("pipelineIdService.cannotPublishBecauseIts", avatarObject.name)
                 );
             }
             return null;

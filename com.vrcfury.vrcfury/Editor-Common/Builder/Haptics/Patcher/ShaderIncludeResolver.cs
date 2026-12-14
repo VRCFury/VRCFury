@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -136,8 +137,7 @@ namespace VF.Builder.Haptics.Patcher {
                 if (resolved == null) continue;
                 if (resolved.Contains("'")) {
                     throw new Exception(
-                        "A unity bug prevents SPS from including shaders stored in a folder with a ' in the name. " +
-                        "Please rename the folder to remove the quote symbol: " + resolved);
+                        Tr("shaderIncludeResolver.aUnityBugPrevents", resolved));
                 }
                 rewritten ??= new StringBuilder(content.Length);
                 rewritten.Append(content, copiedThrough, match.Index - copiedThrough)

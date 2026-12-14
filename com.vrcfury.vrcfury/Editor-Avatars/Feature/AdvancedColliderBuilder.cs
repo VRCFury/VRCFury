@@ -1,4 +1,5 @@
-﻿using System;
+﻿using static VF.Localization.VFLocale;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -14,7 +15,7 @@ using VF.Utils;
 using VRC.SDK3.Avatars.Components;
 
 namespace VF.Feature {
-    [FeatureTitle("Advanced Collider")]
+    [FeatureTitle("advancedColliderBuilder.title")]
     [FeatureRootOnly]
     internal class AdvancedColliderBuilder : FeatureBuilder<AdvancedCollider> {
         private abstract class Reflection : ReflectionHelper {
@@ -32,12 +33,12 @@ namespace VF.Feature {
         [FeatureEditor]
         public static VisualElement Editor(SerializedProperty prop) {
             var c = new VisualElement();
-            c.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("radius"), "Radius"));
-            c.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("height"), "Height"));
-            c.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("rootTransform"), "Transform"));
+            c.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("radius"), Tr("advancedColliderBuilder.radius")));
+            c.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("height"), Tr("advancedColliderBuilder.height")));
+            c.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("rootTransform"), Tr("advancedColliderBuilder.transform")));
             var row = new VisualElement().Row();
             var nameProp = prop.FindPropertyRelative("colliderName");
-            row.Add(VRCFuryEditorUtils.Prop(nameProp, "Collider").FlexGrow(1));
+            row.Add(VRCFuryEditorUtils.Prop(nameProp, Tr("advancedColliderBuilder.collider")).FlexGrow(1));
             var button = new Button(() => {
                 var menu = new GenericMenu();
                 foreach (var name in availableColliders) {
@@ -48,14 +49,13 @@ namespace VF.Feature {
                 }
                 menu.ShowAsContext();
             }) {
-                text = "Select"
+                text = Tr("advancedColliderBuilder.select")
             };
             row.Add(button);
             c.Add(row);
 
             var fingerWarning = VRCFuryEditorUtils.Warn(
-                "If you are trying to override a finger collider, you should use a VRCFury Global Collider component instead!" +
-                " It will automatically select an appropriate available finger, and can be used within prefabs."
+                Tr("advancedColliderBuilder.ifYouAreTrying")
             );
             c.Add(fingerWarning);
             void UpdateFingerWarning() {
@@ -70,7 +70,7 @@ namespace VF.Feature {
         [FeatureBuilderAction(FeatureOrder.AdvancedColliders)]
         public void Apply() {
             if (model.rootTransform == null) {
-                throw new Exception("Transform field is not set");
+                throw new Exception(Tr("advancedColliderBuilder.transformFieldIsNot"));
             }
             avatarColliderService.CustomizeCollider(
                 "collider_" + model.colliderName,

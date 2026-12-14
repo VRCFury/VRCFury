@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -82,8 +83,7 @@ namespace VF.Utils {
             }
 
             throw new Exception(
-                "Failed to find a path that can fit in Windows file length limits!" +
-                " The file path for your Unity project is probably too long.");
+                Tr("vrcFuryAssetDatabase.failedToFindA"));
         }
 
         public static void SaveAsset(Object obj, string fullPath) {
@@ -120,7 +120,7 @@ namespace VF.Utils {
             if (assetEditing) {
                 // Technically this "could" be supported, but it's complicated because we'd have to update
                 // all the
-                throw new InvalidOperationException($"Cannot move asset '{from}' to '{to}' while asset editing is active.");
+                throw new InvalidOperationException(Tr("vrcFuryAssetDatabase.cannotMoveAssetTo", from, to));
             }
 
             CreateFolder(GetDirectoryName(to));
@@ -300,7 +300,7 @@ namespace VF.Utils {
                 var basename = Path.GetFileName(p);
                 var guid = AssetDatabase.CreateFolder(parent, basename);
                 if (string.IsNullOrEmpty(guid)) {
-                    throw new Exception("Failed to create directory " + p);
+                    throw new Exception(Tr("vrcFuryAssetDatabase.failedToCreateDirectory", p));
                 }
                 if (assetEditing) pendingSavePaths[guid] = p;
             }

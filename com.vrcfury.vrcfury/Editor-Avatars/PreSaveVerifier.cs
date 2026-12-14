@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
@@ -42,7 +43,12 @@ namespace VF {
                 }
 
                 foreach (var brokenComponent in brokenComponents) {
-                    blocked.Add($"{brokenComponent.owner().GetDebugPath()} in {path} ({brokenComponent.GetBrokenMessage()})");
+                    blocked.Add(Tr(
+                        "preSaveVerifier.in",
+                        brokenComponent.owner().GetDebugPath(),
+                        path,
+                        brokenComponent.GetBrokenMessage()
+                    ));
                     blockedPaths.Add(path);
                 }
             }
@@ -53,13 +59,13 @@ namespace VF {
                 extras++;
             }
             if (extras > 0) {
-                blocked.Add($"... and {extras} more");
+                blocked.Add(Tr("preSaveVerifier.andMore", extras));
             }
 
             if (blocked.Count > 0) {
-                DialogUtils.DisplayDialog("VRCFury Blocked Saving",
-                    "VRCFury blocked these assets from saving to prevent unity from overwriting them with corrupt data:\n\n" + blocked.Join("\n\n"),
-                    "Ok");
+                DialogUtils.DisplayDialog(Tr("preSaveVerifier.vrcfuryBlockedSaving"),
+                    Tr("preSaveVerifier.vrcfuryBlockedTheseAssets", blocked.Join("\n\n")),
+                    Tr("common.ok"));
                 paths = paths.ToList().Where(e => !blockedPaths.Contains(e)).ToArray();
             }
             

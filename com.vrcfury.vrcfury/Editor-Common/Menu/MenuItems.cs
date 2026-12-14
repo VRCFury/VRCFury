@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using UnityEditor;
 using UnityEditor.Compilation;
@@ -95,7 +96,7 @@ namespace VF.Menu {
         public static void AddHierarchyCommand(string label, Func<GameObject, bool> show, Action<GameObject> run) {
             SceneHierarchyHooks.addItemsToGameObjectContextMenu += (menu, obj) => {
                 if (obj == null || !show(obj)) return;
-                menu.AddItem(new GUIContent("VRCFury/" + label), false, () => {
+                menu.AddItem(new GUIContent(Tr("menuItems.vrcfury", label)), false, () => {
                     if (obj != null) run(obj);
                 });
             };

@@ -17,6 +17,7 @@ namespace VF.Tests {
     using VRC.SDK3.Avatars.Components;
     using VRC.SDK3.Dynamics.Contact.Components;
     using Object = UnityEngine.Object;
+    using DepthUnits = VF.Component.VRCFuryHapticSocket.DepthActionUnits;
 
     internal class VRCFuryHapticSocketEditorTest : SpsOptionsTestBase {
         [TestCase(false, false)]
@@ -71,9 +72,9 @@ namespace VF.Tests {
                 var action = serialized.FindProperty("plugEntryRadiusActions").GetArrayElementAtIndex(0);
                 var editor = new VRCFuryHapticSocketEditor.PlugEntryRadiusActionDrawer().CreatePropertyGUI(action);
                 Assert.That(editor.Query<Label>().ToList().Any(label => label.text == "Reverse clip (Deprecated, Do not use)"), Is.False);
-                var unitField = editor.Query<PopupField<string>>().ToList()
-                    .Single(field => field.choices.SequenceEqual(new[] { "Local", "Meters" }));
-                Assert.That(unitField.value, Is.EqualTo(existingPlugUnits ? "Plugs" : "Local"));
+                var unitField = editor.Q<PopupField<DepthUnits>>();
+                Assert.That(unitField.choices, Is.EqualTo(new[] { DepthUnits.Local, DepthUnits.Meters }));
+                Assert.That(unitField.value, Is.EqualTo(existingPlugUnits ? DepthUnits.Plugs : DepthUnits.Local));
                 Assert.That(socket.plugEntryRadiusActions[0].units, Is.EqualTo(existingPlugUnits
                     ? VRCFuryHapticSocket.DepthActionUnits.Plugs : VRCFuryHapticSocket.DepthActionUnits.Local));
                 var control = editor.Q<DepthActionSlider>();

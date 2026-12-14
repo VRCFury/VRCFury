@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using Party = VF.Builder.Haptics.SelfAndOthersReceiverService.Party;
 using System;
 using System.Collections.Generic;
@@ -63,11 +64,11 @@ namespace VF.Service {
             var desktop = BuildTargetUtils.IsDesktop();
             var legacy = spsOptions.GetOptions().legacySocketCompatibility;
             foreach (var plug in avatarObject.GetComponentsInSelfAndChildren<VRCFuryHapticPlug>()) {
-                BuildScope.Run($"SPS Plug on {plug.owner().GetDebugPath()}", () => {
+                BuildScope.Run(Tr("bakeHapticPlugsService.spsPlugOn", plug.owner().GetDebugPath()), () => {
                     PhysboneUtils.RemoveFromPhysbones(plug.owner());
                     var path = plug.owner().GetPath(avatarObject, true);
                     if (!desktop) {
-                        report.Add($"* {path}: Plug bake skipped on this platform.");
+                        report.Add(Tr("bakeHapticPlugsService.plugBakeSkippedOn", path));
                         return;
                     }
 
@@ -80,16 +81,19 @@ namespace VF.Service {
                     );
                     bakeResults[plug] = baked;
                     report.Add(
-                        $"* {path}\n"
-                        + $"  Baked length: {baked.worldLength:G5} m\n"
-                        + $"  Baked radius: {baked.worldRadius:G5} m\n"
-                        + (plug.enableSps ? $"  Renderers selected for deformation: {baked.renderers.Count}\n" : "  Deformation disabled on this plug.\n")
-                        + $"  Legacy socket compatibility: {(legacy ? "Enabled" : "Disabled in SPS Options")}"
+                        Tr(
+                            "bakeHapticPlugsService.bakedLengthMBaked",
+                            path,
+                            baked.worldLength,
+                            baked.worldRadius,
+                            (plug.enableSps ? $"  Renderers selected for deformation: {baked.renderers.Count}\n" : "  Deformation disabled on this plug.\n"),
+                            (legacy ? "Enabled" : "Disabled in SPS Options")
+                        )
                     );
                     baked.bakeRoot.active = plug.spsAnimatedEnabled > 0;
                     channels.Register(plug, new Lazy<VFBlendTreeDirect>(() => objectTrees.Get(bakeResults[plug].bakeRoot)));
 
-                    BuildScope.Run("Post-bake clip", () => {
+                    BuildScope.Run(Tr("bakeHapticPlugsService.postBakeClip"), () => {
                         var postBakeClip = actionClipService.LoadStateAdv("sps_postbake", plug.postBakeActions, plug.owner());
                         restingState.ApplyClipToRestingState(
                             postBakeClip.onClip.EvaluateMotion(1).FlattenToClip(VFMotionFlattenMode.DefaultVisibleClips)
@@ -97,7 +101,7 @@ namespace VF.Service {
                     });
                 });
             }
-            if (report.Count > 0) workLog.AddSection("SPS Plug Bake Report", report.Join('\n'));
+            if (report.Count > 0) workLog.AddSection(Tr("bakeHapticPlugsService.spsPlugBakeReport"), report.Join('\n'));
         }
 
         [FeatureBuilderAction]
@@ -112,7 +116,7 @@ namespace VF.Service {
             foreach (var plug in plugs) {
                 if (!bakeResults.TryGetValue(plug, out var bakeInfo)) continue;
                 BuildScope.Run(
-                    $"SPS Plug on {plug.owner().GetDebugPath()}",
+                    Tr("bakeHapticPlugsService.spsPlugOn", plug.owner().GetDebugPath()),
                     () => ApplyPlug(plug, bakeInfo, addDpsTipLight, usedNames)
                 );
             }
@@ -381,8 +385,13 @@ namespace VF.Service {
                         if (finalBinding.type != binding.type) {
                             bindingReport.AddChange(
                                 clip,
-                                $"Retargeted {rendererObject.GetDebugPath()} / {binding.propertyName}: "
-                                + $"{binding.type.Name} → {finalBinding.type.Name} for SPS deformation."
+                                Tr(
+                                    "bakeHapticPlugsService.retargetedForSpsDeformation",
+                                    rendererObject.GetDebugPath(),
+                                    binding.propertyName,
+                                    binding.type.Name,
+                                    finalBinding.type.Name
+                                )
                             );
                             clip.SetCurve(binding, null);
                             clip.SetCurve(finalBinding, curve);
@@ -410,9 +419,12 @@ namespace VF.Service {
                     }
                 }
 
-                BuildScope.Run($"Patching materials for SPS Plug on {rewrite.plugObject.GetDebugPath()}", () => {
+                BuildScope.Run(Tr(
+                    "bakeHapticPlugsService.patchingMaterialsForSps",
+                    rewrite.plugObject.GetDebugPath()
+                ), () => {
                     foreach (var clip in clips) {
-                        BuildScope.Run($"Clip {clip.name}", () => RewriteClip(clip));
+                        BuildScope.Run(Tr("bakeHapticPlugsService.clip", clip.name), () => RewriteClip(clip));
                     }
 
                     var materials = rewrite.skin.sharedMaterials;
@@ -421,20 +433,20 @@ namespace VF.Service {
                         .ToArray();
                     var rendererPath = rendererObject.GetDebugPath();
                     report.Add($"* {rendererPath}");
-                    if (materials.Length == 0) report.Add("  Skipped because the renderer has no materials.");
+                    if (materials.Length == 0) report.Add(Tr("bakeHapticPlugsService.skippedBecauseTheRenderer"));
                     for (var slot = 0; slot < materials.Length; slot++) {
                         var material = materials[slot];
                         if (material == null) {
-                            report.Add($"  Slot {slot}: Skipped because it has no material.");
+                            report.Add(Tr("bakeHapticPlugsService.slotSkippedBecauseIt", slot));
                         } else if (!rewrite.shouldPatchMaterial(slot)) {
-                            report.Add($"  Slot {slot} ({material.name}): Skipped because the plug did not select this slot.");
+                            report.Add(Tr("bakeHapticPlugsService.slotSkippedBecauseThe", slot, material.name));
                         } else {
-                            report.Add($"  Slot {slot} ({material.name}): Patched for SPS.");
+                            report.Add(Tr("bakeHapticPlugsService.slotPatchedForSps", slot, material.name));
                         }
                     }
                 });
             }
-            workLog.AddSection("SPS Plug Materials", report.Join('\n'));
+            workLog.AddSection(Tr("bakeHapticPlugsService.spsPlugMaterials"), report.Join('\n'));
         }
     }
 }

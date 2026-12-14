@@ -1,4 +1,5 @@
-﻿using JetBrains.Annotations;
+﻿using static VF.Localization.VFLocale;
+using JetBrains.Annotations;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -11,7 +12,7 @@ using VF.Utils;
 using VF.Utils.Controller;
 
 namespace VF.Actions {
-    [FeatureTitle("Smooth Loop Builder (Breathing, etc)")]
+    [FeatureTitle("smoothLoopActionBuilder.title")]
     internal class SmoothLoopActionBuilder : ActionBuilder<SmoothLoopAction> {
         [VFAutowired] [CanBeNull] private readonly ClipBuilderService clipBuilder;
 
@@ -41,11 +42,10 @@ namespace VF.Actions {
         public static VisualElement Editor(SerializedProperty prop) {
             var output = new VisualElement();
             output.Add(VRCFuryEditorUtils.Info(
-                "This will create an animation smoothly looping between two states." +
-                " You can use this for a breathing cycle or any other type of smooth two-state loop."));
-            output.Add(VRCFuryActionSetDrawer.render(prop.FindPropertyRelative("state1"), "State A", showDebugInfo: false));
-            output.Add(VRCFuryActionSetDrawer.render(prop.FindPropertyRelative("state2"), "State B", showDebugInfo: false));
-            output.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("loopTime"), "Loop time (seconds)"));
+                Tr("smoothLoopActionBuilder.thisWillCreateAn")));
+            output.Add(VRCFuryActionSetDrawer.render(prop.FindPropertyRelative("state1"), Tr("smoothLoopActionBuilder.stateA"), showDebugInfo: false));
+            output.Add(VRCFuryActionSetDrawer.render(prop.FindPropertyRelative("state2"), Tr("smoothLoopActionBuilder.stateB"), showDebugInfo: false));
+            output.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("loopTime"), Tr("smoothLoopActionBuilder.loopTimeSeconds")));
             return output;
         }
     }

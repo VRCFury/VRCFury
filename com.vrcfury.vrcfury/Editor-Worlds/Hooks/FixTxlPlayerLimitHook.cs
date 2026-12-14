@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -38,7 +39,10 @@ namespace VF.Hooks {
             }
 
             if (updated > 0) {
-                Debug.Log($"[VRCFury] FixTxlPlayerLimitHook updated {updated} TXL scripts to VRCPlayerApi[200].");
+                Debug.Log(Tr(
+                    "fixTxlPlayerLimitHook.vrcfuryFixtxlplayerlimithookUpdatedTxl",
+                    updated
+                ));
             }
         }
     }

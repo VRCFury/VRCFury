@@ -1,4 +1,5 @@
-﻿using System.Text.RegularExpressions;
+﻿using static VF.Localization.VFLocale;
+using System.Text.RegularExpressions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -18,7 +19,7 @@ namespace VF.Utils {
             for (var i = 0; ; i++) {
                 var suffix = i == 0 ? "" : "_" + (i + 1);
                 var remaining = (maxLength ?? int.MaxValue) - suffix.Length;
-                if (remaining < 0) throw new InvalidOperationException("The maximum length is too short for a unique name suffix.");
+                if (remaining < 0) throw new InvalidOperationException(Tr("stringExtensions.theMaximumLengthIs"));
                 var candidate = name.Substring(0, Math.Min(name.Length, remaining)) + suffix;
                 if (!isUsed(candidate)) return candidate;
             }

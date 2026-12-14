@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using VF.Utils.Controller;
 using VRC.SDK3.Avatars.ScriptableObjects;
@@ -7,7 +8,7 @@ namespace VF.Utils {
         public static VRCExpressionParameters.Parameter MakeExpression(this VFAParam parameter,
             VRCExpressionParameters.ValueType type, bool synced = true, bool saved = false) {
             if (!(parameter.Controller is VFAvatarController controller) || controller.expressionParams == null) {
-                throw new InvalidOperationException("Expression parameters require a handle from an avatar controller.");
+                throw new InvalidOperationException(Tr("vfaParamAvatarExtensions.expressionParametersRequireA"));
             }
             return controller.expressionParams.AddOrMerge(ExpressionParam.Create(parameter.name)
                 .Type(type).Default(parameter.GetDefault()).Saved(saved).Synced(synced));

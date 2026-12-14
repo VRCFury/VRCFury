@@ -1,4 +1,5 @@
-﻿using UnityEditor;
+﻿using static VF.Localization.VFLocale;
+using UnityEditor;
 using VF.Utils;
 
 namespace VF.Menu {
@@ -13,14 +14,10 @@ namespace VF.Menu {
         private static void Click() {
             if (Get()) {
                 var ok = DialogUtils.DisplayDialog(
-                    "Warning",
-                    "Disabling this option will prevent VRCFury from processing your avatar while uploading." +
-                    " This means NOTHING added by VRCFury will work properly on your uploaded avatar, such as VRCFury toggles, linked clothing, merged controllers, etc." +
-                    " This should only be done if you are testing to see if VRCFury is breaking something unrelated on your avatar.\n\n" +
-                    "This option will automatically be re-enabled when unity restarts.\n\n" +
-                    "Are you sure you want to continue?",
-                    "Disable VRCFury completely until unity restarts",
-                    "Cancel"
+                    Tr("useInUploadMenuItem.warning"),
+                    Tr("useInUploadMenuItem.disablingThisOptionWill"),
+                    Tr("useInUploadMenuItem.disableVrcfuryCompletelyUntil"),
+                    Tr("common.cancel")
                 );
                 if (!ok) return;
             }

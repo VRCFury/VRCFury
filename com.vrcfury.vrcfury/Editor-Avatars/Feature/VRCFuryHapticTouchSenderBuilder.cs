@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -37,18 +38,16 @@ namespace VF.Feature {
                 var container = new VisualElement();
                 
                 container.Add(VRCFuryEditorUtils.Info(
-                    "This will add an extra contact which can be used to trigger SPS/VRCFury Haptics. " +
-                    "Note: This is NOT NEEDED if this area contains a VRCFury Global Collider (which can already do the same). " +
-                    "This is essentially the same as adding a VRChat contact sender with the 'Finger' tag."
+                    Tr("vrcFuryHapticTouchSenderEditor.thisWillAddAn")
                 ));
 
                 container.Add(VRCFuryHapticPlugEditor.ConstraintWarning(target));
             
-                container.Add(VRCFuryEditorUtils.BetterProp(serializedObject.FindProperty("radius"), "Radius"));
+                container.Add(VRCFuryEditorUtils.BetterProp(serializedObject.FindProperty("radius"), Tr("vrcFuryHapticTouchSenderEditor.radius")));
                 container.Add(VRCFuryEditorUtils.BetterProp(
                     serializedObject.FindProperty("height"),
-                    "Height",
-                    tooltip: "Total capsule height including both rounded ends. Set to 0 for a sphere."
+                    Tr("vrcFuryHapticTouchSenderEditor.height"),
+                    tooltip: Tr("vrcFuryHapticTouchSenderEditor.totalCapsuleHeightIncluding")
                 ));
 
                 return container;
@@ -67,7 +66,7 @@ namespace VF.Feature {
                     worldScale * c.radius,
                     Color.blue
                 );
-                VRCFuryGizmoUtils.DrawText(worldPos, "Touch Sender", Color.white, true);
+                VRCFuryGizmoUtils.DrawText(worldPos, Tr("vrcFuryHapticTouchSenderEditor.touchSender"), Color.white, true);
             }
         }
     }

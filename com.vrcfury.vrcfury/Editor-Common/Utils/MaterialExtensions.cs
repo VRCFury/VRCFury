@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
@@ -60,7 +61,13 @@ namespace VF.Utils {
                 mat.TryGetFloatFast(propName, out var oldValue);
                 var newValue = val;
                 if (oldValue == newValue) return mat;
-                mat = mat.Clone($"{reason} changed {propName} from {oldValue} to {newValue}");
+                mat = mat.Clone(Tr(
+                    "materialExtensions.changedFromTo",
+                    reason,
+                    propName,
+                    oldValue,
+                    newValue
+                ));
                 mat.SetFloatFast(propName, newValue);
                 return mat;
             }
@@ -81,7 +88,13 @@ namespace VF.Utils {
                 if (bundleSuffix == "b") newValue.b = val;
                 if (bundleSuffix == "a") newValue.a = val;
                 if (oldValue == newValue) return mat;
-                mat = mat.Clone($"{reason} changed {bundleName} from {oldValue} to {newValue}");
+                mat = mat.Clone(Tr(
+                    "materialExtensions.changedFromTo",
+                    reason,
+                    bundleName,
+                    oldValue,
+                    newValue
+                ));
                 mat.SetColorFast(bundleName, newValue);
                 return mat;
             }
@@ -93,7 +106,13 @@ namespace VF.Utils {
                 if (bundleSuffix == "z") newValue.z = val;
                 if (bundleSuffix == "w") newValue.w = val;
                 if (oldValue == newValue) return mat;
-                mat = mat.Clone($"{reason} changed {bundleName} from {oldValue} to {newValue}");
+                mat = mat.Clone(Tr(
+                    "materialExtensions.changedFromTo",
+                    reason,
+                    bundleName,
+                    oldValue,
+                    newValue
+                ));
                 mat.SetVectorFast(bundleName, newValue);
                 return mat;
             }
@@ -108,7 +127,15 @@ namespace VF.Utils {
                 if (bundleSuffix == "z") newOffset.x = val;
                 if (bundleSuffix == "w") newOffset.y = val;
                 if (oldScale == newScale && oldOffset == newOffset) return mat;
-                mat = mat.Clone($"{reason} changed {textureName} offset/scale from {oldScale},{oldOffset} to {newScale},{newOffset}");
+                mat = mat.Clone(Tr(
+                    "materialExtensions.changedOffsetScaleFrom",
+                    reason,
+                    textureName,
+                    oldScale,
+                    oldOffset,
+                    newScale,
+                    newOffset
+                ));
                 mat.SetTextureScaleFast(textureName, newScale);
                 mat.SetTextureOffsetFast(textureName, newOffset);
                 return mat;

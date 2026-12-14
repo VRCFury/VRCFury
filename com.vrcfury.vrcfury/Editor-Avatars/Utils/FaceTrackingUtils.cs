@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 #if VRCSDK_HAS_FACE_TRACKING
 using System;
 using System.Collections.Generic;
@@ -95,10 +96,10 @@ namespace VF.Utils {
                 if (meshes[i] == null || !seen.Add(meshes[i])) meshes.RemoveAt(i--);
             }
             if (meshes.Count > MaxFaceTrackingMeshes)
-                throw new VRCFBuilderException($"Face Tracking supports at most {MaxFaceTrackingMeshes} meshes.");
+                throw new VRCFBuilderException(Tr("faceTrackingUtils.faceTrackingSupportsAt2", MaxFaceTrackingMeshes));
             if (meshes.Contains(mesh)) return;
             if (meshes.Count == MaxFaceTrackingMeshes)
-                throw new VRCFBuilderException($"Face Tracking supports at most {MaxFaceTrackingMeshes} meshes.");
+                throw new VRCFBuilderException(Tr("faceTrackingUtils.faceTrackingSupportsAt2", MaxFaceTrackingMeshes));
             meshes.Add(mesh);
         }
 
@@ -118,7 +119,7 @@ namespace VF.Utils {
                 }
             }
             if (output.Count > MaxSetControls)
-                throw new VRCFBuilderException($"Face Tracking supports at most {MaxSetControls} set controls per animator behavior.");
+                throw new VRCFBuilderException(Tr("faceTrackingUtils.faceTrackingSupportsAt", MaxSetControls));
             return output;
         }
 

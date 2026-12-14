@@ -9,7 +9,7 @@ namespace VF.Menu {
         [VFInit]
         private static void InitHierarchyMenu() {
             MenuItems.AddHierarchyCommand(
-                "Cleanup Redundant Object Reference Overrides",
+                Tr("cleanupRedundantObjectReferenceOverridesMenuItem.cleanupRedundantObjectReference"),
                 obj => PrefabUtility.IsPartOfPrefabInstance(obj),
                 obj => Run(obj)
             );
@@ -18,18 +18,18 @@ namespace VF.Menu {
         private static void Run(VFGameObject root) {
             VRCFuryBuildContext.Run(() => {
                 if (!DialogUtils.DisplayDialog(
-                        "Cleanup Redundant Object Reference Overrides",
-                        "This utility will revert prefab overrides in the selected hierarchy when the current value already matches the source prefab value.\n\nContinue?",
-                        "Yes",
-                        "Cancel"
+                        Tr("cleanupRedundantObjectReferenceOverridesMenuItem.cleanupRedundantObjectReference"),
+                        Tr("cleanupRedundantObjectReferenceOverridesMenuItem.thisUtilityWillRevert"),
+                        Tr("common.yes"),
+                        Tr("common.cancel")
                     )) return;
 
                 var reverted = Cleanup(root);
 
                 DialogUtils.DisplayDialog(
-                    "Cleanup Redundant Object Reference Overrides",
+                    Tr("cleanupRedundantObjectReferenceOverridesMenuItem.cleanupRedundantObjectReference"),
                     Tr("cleanupRedundantObjectReferences.result", reverted),
-                    "Ok"
+                    Tr("common.ok")
                 );
             });
         }

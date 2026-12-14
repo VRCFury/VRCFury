@@ -1,4 +1,5 @@
-﻿using System;
+﻿using static VF.Localization.VFLocale;
+using System;
 using System.Collections.Generic;
 using System.Reflection;
 using com.vrcfury.udon.Attributes;
@@ -24,7 +25,12 @@ namespace VF.Features {
             var backingUdonBehaviour = UdonSharpEditorUtility.GetBackingUdonBehaviour(behaviour);
             if (backingUdonBehaviour == null) {
                 throw new Exception(
-                    $"[{nameof(InjectUnityActionAttribute)}] could not find backing UdonBehaviour for {behaviour.GetType().FullName} on '{behaviour.owner().name}'"
+                    Tr(
+                        "buildInjectUnityActions.couldNotFindBacking",
+                        nameof(InjectUnityActionAttribute),
+                        behaviour.GetType().FullName,
+                        behaviour.owner().name
+                    )
                 );
             }
 
@@ -35,14 +41,24 @@ namespace VF.Features {
                     if (attr == null || string.IsNullOrEmpty(attr.actionName)) continue;
                     if (method.ReturnType != typeof(void) || method.GetParameters().Length != 0) {
                         throw new Exception(
-                            $"[{nameof(InjectUnityActionAttribute)}] requires void/no-arg methods. " +
-                            $"Invalid method: {behaviour.GetType().FullName}.{method.Name}"
+                            Tr(
+                                "buildInjectUnityActions.requiresVoidNoArg",
+                                nameof(InjectUnityActionAttribute),
+                                behaviour.GetType().FullName,
+                                method.Name
+                            )
                         );
                     }
                     if (!WireNamedAction(behaviour, backingUdonBehaviour, method.Name, attr.actionName)) {
                         throw new Exception(
-                            $"[{nameof(InjectUnityActionAttribute)}(\"{attr.actionName}\")] found no matching UnityEvent " +
-                            $"on GameObject '{behaviour.owner().name}' for method {behaviour.GetType().FullName}.{method.Name}"
+                            Tr(
+                                "buildInjectUnityActions.foundNoMatchingUnityevent",
+                                nameof(InjectUnityActionAttribute),
+                                attr.actionName,
+                                behaviour.owner().name,
+                                behaviour.GetType().FullName,
+                                method.Name
+                            )
                         );
                     }
                 }

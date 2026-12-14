@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -15,7 +16,10 @@ namespace VF.Builder.Haptics {
                 try {
                     ImportSettingsFromLegacySystems(plug, PlugRendererFinder.GetRenderers(plug), shouldSaveMasks);
                 } catch (Exception e) {
-                    throw new ExceptionWithCause($"Failed to migrate legacy inputs for SPS Plug: {plug.owner().GetDebugPath()}", e);
+                    throw new ExceptionWithCause(Tr(
+                        "spsPlugPreparation.failedToMigrateLegacy",
+                        plug.owner().GetDebugPath()
+                    ), e);
                 }
             }
         }

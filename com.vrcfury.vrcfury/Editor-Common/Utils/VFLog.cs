@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Runtime.CompilerServices;
 using UnityEngine;
@@ -17,7 +18,7 @@ namespace VF.Utils {
             [CallerFilePath] string file = "",
             [CallerLineNumber] int line = 0
         ) {
-            message = "[VRCFury] " + message;
+            message = Tr("vfLog.vrcfury", message);
             if (Reflection.LogWarning != null) {
                 Reflection.LogWarning(message, file, line, 0);
             } else {
@@ -30,7 +31,7 @@ namespace VF.Utils {
             [CallerFilePath] string file = "",
             [CallerLineNumber] int line = 0
         ) {
-            message = "[VRCFury] " + message;
+            message = Tr("vfLog.vrcfury", message);
             if (Reflection.LogInfo != null) {
                 Reflection.LogInfo(message, file, line, 0);
             } else {

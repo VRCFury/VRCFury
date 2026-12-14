@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using UnityEditor;
 using UnityEngine.UIElements;
 using VF.Feature.Base;
@@ -6,18 +7,18 @@ using VF.Model.Feature;
 using VF.Utils;
 
 namespace VF.Feature {
-    [FeatureTitle("Override Menu Icon")]
+    [FeatureTitle("setIconBuilder.title")]
     internal class SetIconBuilder : FeatureBuilder<SetIcon> {
         
         [FeatureEditor]
         public static VisualElement Editor(SerializedProperty prop, VFGameObject avatarObject) {
             var content = new VisualElement();
-            content.Add(VRCFuryEditorUtils.Info("This feature will override the menu icon for the given menu path. You can use slashes to look in subfolders."));
+            content.Add(VRCFuryEditorUtils.Info(Tr("setIconBuilder.thisFeatureWillOverride")));
 
             var pathProp = prop.FindPropertyRelative("path");
             content.Add(MoveMenuItemBuilder.SelectButton(avatarObject, false, pathProp));
             
-            content.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("icon"), "Icon"));
+            content.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("icon"), Tr("setIconBuilder.icon")));
             return content;
         }
     }

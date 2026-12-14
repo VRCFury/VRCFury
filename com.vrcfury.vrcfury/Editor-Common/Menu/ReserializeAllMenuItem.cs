@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using UnityEditor;
 using VF.Component;
 using VF.Utils;
@@ -8,15 +9,10 @@ namespace VF.Menu {
         private static void Reserialize() {
             VRCFuryBuildContext.Run(() => {
                 var doIt = DialogUtils.DisplayDialog(
-                    "VRCFury",
-                    "This is intended for VRCFury developers only, in order to quickly" +
-                    " refresh serialization of all VRCF components in a project." +
-                    "\n\n" +
-                    "THIS WILL LOAD ALL SCENES AND TAKE A LONG TIME!" +
-                    "\n\n" +
-                    "Continue?",
-                    "Ok",
-                    "Cancel"
+                    Tr("common.vrcfury"),
+                    Tr("reserializeAllMenuItem.thisIsIntendedFor"),
+                    Tr("common.ok"),
+                    Tr("common.cancel")
                 );
                 if (!doIt) return;
 
@@ -27,9 +23,9 @@ namespace VF.Menu {
                 });
 
                 DialogUtils.DisplayDialog(
-                    "VRCFury",
-                    $"Done",
-                    "Ok"
+                    Tr("common.vrcfury"),
+                    Tr("reserializeAllMenuItem.done"),
+                    Tr("common.ok")
                 );
             });
         }

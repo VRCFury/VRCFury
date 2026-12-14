@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -90,10 +91,13 @@ namespace VF.Hooks {
             current = __state;
             if (report == null) return;
             Debug.Log(
-                $"[VRCFury] Avatar preprocessor timings for {report.avatarPath}:\n" +
-                string.Join("\n", report.timings
+                Tr(
+                    "logAvatarPreprocessorsHook.vrcfuryAvatarPreprocessorTimings",
+                    report.avatarPath,
+                    string.Join("\n", report.timings
                     .OrderByDescending(t => t.milliseconds)
-                    .Select(t => $"{t.milliseconds:F2} ms  {t.name}{t.outcome}"))
+                    .Select(t => Tr("logAvatarPreprocessorsHook.ms", t.milliseconds, t.name, t.outcome)))
+                )
             );
         }
 
@@ -119,7 +123,7 @@ namespace VF.Hooks {
                 return result;
             } finally {
                 var milliseconds = (Stopwatch.GetTimestamp() - started) * 1000.0 / Stopwatch.Frequency;
-                var outcome = !finished ? " (threw an exception)" : result ? "" : " (returned false)";
+                var outcome = !finished ? Tr("logAvatarPreprocessorsHook.threwAnException") : result ? "" : Tr("logAvatarPreprocessorsHook.returnedFalse");
                 report.timings.Add((callback.GetType().FullName, milliseconds, outcome));
             }
         }

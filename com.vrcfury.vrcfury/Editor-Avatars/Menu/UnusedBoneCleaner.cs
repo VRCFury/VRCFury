@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Collections.Generic;
 using UnityEditor;
 using VF.Builder;
@@ -10,33 +11,31 @@ namespace VF.Menu {
     internal static class UnusedBoneCleaner {
         [VFInit]
         private static void InitHierarchyMenu() {
-            MenuUtils.AddAvatarHierarchyCommand("Nuke unused bones", obj => VRCFuryBuildContext.Run(() => Run(obj)));
+            MenuUtils.AddAvatarHierarchyCommand(Tr("unusedBoneCleaner.nukeUnusedBones"), obj => VRCFuryBuildContext.Run(() => Run(obj)));
         }
 
         private static void Run(VFGameObject avatarObj) {
             if (!DialogUtils.DisplayDialog(
-                    "Unused Bone Cleanup",
-                    "MAKE SURE YOU BACKED UP YOUR SELECTED OBJECT FIRST" +
-                    "\n\nContinue?",
-                    "Yes",
-                    "Cancel"
+                    Tr("unusedBoneCleaner.unusedBoneCleanup"),
+                    Tr("unusedBoneCleaner.makeSureYouBacked"),
+                    Tr("common.yes"),
+                    Tr("common.cancel")
                 )) return;
 
             var effects = Clean(avatarObj, false);
             if (effects.Count == 0) {
                 DialogUtils.DisplayDialog(
-                    "Unused Bone Cleanup",
-                    "No unused bones found on avatar",
-                    "Ok"
+                    Tr("unusedBoneCleaner.unusedBoneCleanup"),
+                    Tr("unusedBoneCleaner.noUnusedBonesFound"),
+                    Tr("common.ok")
                 );
                 return;
             }
             var doIt = DialogUtils.DisplayDialog(
-                "Unused Bone Cleanup",
-                "The following bones will be deleted from your avatar:\n" + effects.Join('\n') +
-                "\n\nContinue?",
-                "Yes, Delete them",
-                "Cancel"
+                Tr("unusedBoneCleaner.unusedBoneCleanup"),
+                Tr("unusedBoneCleaner.theFollowingBonesWill", effects.Join('\n')),
+                Tr("unusedBoneCleaner.yesDeleteThem"),
+                Tr("common.cancel")
             );
             if (!doIt) return;
             Clean(avatarObj, true);

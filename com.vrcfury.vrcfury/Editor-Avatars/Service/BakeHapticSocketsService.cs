@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using Party = VF.Builder.Haptics.SelfAndOthersReceiverService.Party;
 using System;
 using System.Collections.Generic;
@@ -97,7 +98,7 @@ namespace VF.Service {
             var bakedSockets = new List<(string path, VRCFuryHapticSocketEditor.BakeResult baked)>();
             foreach (var socket in sockets) {
                 var obj = socket.owner();
-                BuildScope.Run($"SPS Socket on {obj.GetDebugPath()}", () => {
+                BuildScope.Run(Tr("bakeHapticSocketsService.spsSocketOn", obj.GetDebugPath()), () => {
                     PhysboneUtils.RemoveFromPhysbones(obj);
 
                     var preferredMenuName = VRCFuryHapticSocketEditor.GetMenuName(socket);
@@ -113,7 +114,7 @@ namespace VF.Service {
                             ? uniqueParams.GetObjectScopedName(obj, "Socket")
                             : socket.menuGlobalParameter;
                         if (!usedToggleParameters.Add(parameterName)) {
-                            throw new VRCFBuilderException($"Multiple SPS sockets use the parameter '{parameterName}'. Give each socket a different parameter name.");
+                            throw new VRCFBuilderException(Tr("bakeHapticSocketsService.multipleSpsSocketsUse", parameterName));
                         }
                         toggleParam = fx.GetOrCreateBool(parameterName);
                         toggleParam.MakeExpressionBool(saved: saved);
@@ -294,7 +295,7 @@ namespace VF.Service {
             }
 
             if (bakedSockets.Count > 0) {
-                workLog.AddSection("SPS Socket Bake Report", () => FormatBakeReport(bakedSockets, options.legacyModeAvailable));
+                workLog.AddSection(Tr("bakeHapticSocketsService.spsSocketBakeReport"), () => FormatBakeReport(bakedSockets, options.legacyModeAvailable));
             }
 
             if (legacyOn != null && exclusiveTriggers.Count >= 2) {
@@ -402,23 +403,26 @@ namespace VF.Service {
             var report = new List<string>();
             foreach (var (path, baked) in bakedSockets) {
                 if (baked == null) {
-                    report.Add($"* {path}: Socket contacts and deformation skipped on this platform.");
+                    report.Add(Tr("bakeHapticSocketsService.socketContactsAndDeformation", path));
                     continue;
                 }
                 report.Add($"* {path}");
                 if (baked.mainSender is null) {
-                    report.Add("  Deformation and legacy plug lights disabled for this socket.");
+                    report.Add(Tr("bakeHapticSocketsService.deformationAndLegacyPlug"));
                     continue;
                 }
-                report.Add($"  Deformation enabled. Guided path nodes after entrance: {baked.pathRoots.Length}.");
+                report.Add(Tr(
+                    "bakeHapticSocketsService.deformationEnabledGuidedPath",
+                    baked.pathRoots.Length
+                ));
                 if (baked.legacyLights is not null) {
-                    report.Add("  Legacy plug lights baked.");
+                    report.Add(Tr("bakeHapticSocketsService.legacyPlugLightsBaked"));
                 } else {
                     report.Add(legacyModeAvailable
-                        ? "  Legacy plug lights skipped because the socket has no public channel."
-                        : "  Legacy plug compatibility disabled in SPS Options.");
+                        ? Tr("bakeHapticSocketsService.legacyPlugLightsSkipped")
+                        : Tr("bakeHapticSocketsService.legacyPlugCompatibilityDisabled"));
                 }
-                if (baked.legacyFrontSender is not null) report.Add("  TPS depth animation compatibility baked.");
+                if (baked.legacyFrontSender is not null) report.Add(Tr("bakeHapticSocketsService.tpsDepthAnimationCompatibility"));
             }
             return report.Join('\n');
         }

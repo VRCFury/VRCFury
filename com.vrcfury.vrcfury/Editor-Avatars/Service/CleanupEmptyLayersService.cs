@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -48,7 +49,7 @@ namespace VF.Service {
                         var clipName = clip.name;
                         clip.Rewrite(AnimationRewriter.RewriteBinding(
                             binding => {
-                                removedBindings.Add($"{binding.PrettyString()} from {clipName}");
+                                removedBindings.Add(Tr("cleanupEmptyLayersService.from", binding.PrettyString(), clipName));
                                 return null;
                             },
                             binding => !isValid(binding)
@@ -58,8 +59,12 @@ namespace VF.Service {
 
                 if (removedBindings.Count > 0) {
                     prunedContent.Add(
-                        $"Removed {removedBindings.Count} properties from {c.GetType()} animation clips that targeted objects that do not exist:\n" +
-                        removedBindings.Join('\n'));
+                        Tr(
+                            "cleanupEmptyLayersService.removedPropertiesFromAnimation",
+                            removedBindings.Count,
+                            c.GetType(),
+                            removedBindings.Join('\n')
+                        ));
                 }
 
                 // Delete empty layers
@@ -70,7 +75,7 @@ namespace VF.Service {
                     if (!hasNonEmptyClip && !hasBehaviour) {
                         layersToRemove.Add(layer);
                         if (layer.hasDefaultState && !IsActuallyUploadingHook.Get()) {
-                            prunedContent.Add($"Layer {layer.name} in {c.GetType()} has no valid animations and will be removed on upload");
+                            prunedContent.Add(Tr("cleanupEmptyLayersService.layerInHasNo", layer.name, c.GetType()));
                             layer.name += " (NO VALID ANIMATIONS)";
                             var s = layer.NewState(
                                 "Warning from VRCFury!\n" +
@@ -82,7 +87,11 @@ namespace VF.Service {
                             var warningPos = new Vector2(entryPos.x, entryPos.y - 100);
                             s.SetRawPosition(warningPos);
                         } else {
-                            prunedContent.Add($"Removed layer {layer.name} from {c.GetType()} because it has no valid animations or behaviours");
+                            prunedContent.Add(Tr(
+                                "cleanupEmptyLayersService.removedLayerFromBecause",
+                                layer.name,
+                                c.GetType()
+                            ));
                             layer.Remove();
                         }
                     } else if (!hasNonEmptyClip) {
@@ -102,13 +111,16 @@ namespace VF.Service {
                     });
                 if (hasValidBinding || hasValidAnimatorPlayAudio) continue;
 
-                prunedContent.Add($"Removed Animator from {owner.GetDebugPath()} because it contains no valid animation bindings or Animator Play Audio actions");
+                prunedContent.Add(Tr(
+                    "cleanupEmptyLayersService.removedAnimatorFromBecause",
+                    owner.GetDebugPath()
+                ));
                 animators.RemoveSubAnimator(owner);
             }
 
             if (prunedContent.Count > 0) {
                 var body = string.Join(Environment.NewLine, prunedContent.Select(message => $"* {message}"));
-                workLog.AddSection("Pruned controller content", body);
+                workLog.AddSection(Tr("cleanupEmptyLayersService.prunedControllerContent"), body);
             }
         }
     }

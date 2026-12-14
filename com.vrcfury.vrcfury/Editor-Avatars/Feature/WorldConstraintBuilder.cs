@@ -3,9 +3,9 @@ using VF.Feature.Base;
 using VF.Model.Feature;
 
 namespace VF.Feature {
-    [FeatureTitle("Droppable (World Constraint)")]
+    [FeatureTitle("worldConstraintBuilder.title")]
     [FeatureFailWhenAdded(
-        "VRCFury's Droppable component has been replaced by the World Drop action. Add a VRCFury Toggle component, then add a World Drop action to it."
+        "worldConstraintBuilder.unavailable"
     )]
     internal class WorldConstraintBuilder : FeatureBuilder<WorldConstraint> {
         [FeatureEditor]

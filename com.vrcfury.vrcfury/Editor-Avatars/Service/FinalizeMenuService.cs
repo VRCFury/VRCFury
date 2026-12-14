@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Linq;
 using VF.Builder;
 using VF.Feature;
@@ -27,7 +28,7 @@ namespace VF.Service {
             }
             
             BuildScope.Run(
-                settingsBuilder != null ? globals.DescribeFeature(settingsBuilder) : "Menu pagination",
+                settingsBuilder != null ? globals.DescribeFeature(settingsBuilder) : Tr("finalizeMenuService.menuPagination"),
                 () => MenuSplitter.SplitMenus(menu, settingsBuilder?.model)
             );
 
@@ -38,7 +39,7 @@ namespace VF.Service {
                 if (!VRCFEnumUtils.IsValid(control.type)) {
                     var invalidType = (int)control.type;
                     control.type = VRCExpressionsMenu.Control.ControlType.Button;
-                    menu.LogChange($"Changed {itemPath} to Button because control type {invalidType} is invalid");
+                    menu.LogChange(Tr("finalizeMenuService.changedToButtonBecause", itemPath, invalidType));
                 }
 
                 // VRChat doesn't care, but SDK3ToCCKConverter crashes if there are any null parameters
@@ -47,20 +48,20 @@ namespace VF.Service {
                     control.parameter = new VRCExpressionsMenu.Control.Parameter() {
                         name = ""
                     };
-                    menu.LogChange($"Initialized the missing parameter field on {itemPath} for menu tool compatibility");
+                    menu.LogChange(Tr("finalizeMenuService.initializedTheMissingParameter", itemPath));
                 }
 
                 // Av3emulator crashes if subParameters is null
                 if (control.subParameters == null) {
                     control.subParameters = new VRCExpressionsMenu.Control.Parameter[] { };
-                    menu.LogChange($"Initialized the missing sub-parameters on {itemPath} for menu tool compatibility");
+                    menu.LogChange(Tr("finalizeMenuService.initializedTheMissingSub", itemPath));
                 }
                 
                 // The build will include assets and things from the linked submenu, even if the control
                 // has been changed to something that isn't a submenu
                 if (control.type != VRCExpressionsMenu.Control.ControlType.SubMenu) {
                     if (control.subMenu != null) {
-                        menu.LogChange($"Removed the unused submenu link on {itemPath} because it is a {control.type}");
+                        menu.LogChange(Tr("finalizeMenuService.removedTheUnusedSubmenu", itemPath, control.type));
                     }
                     control.subMenu = null;
                 }

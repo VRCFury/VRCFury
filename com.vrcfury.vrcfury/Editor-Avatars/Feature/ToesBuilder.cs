@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using UnityEditor;
 using UnityEngine.UIElements;
 using VF.Feature.Base;
@@ -8,7 +9,7 @@ using VF.Service;
 
 namespace VF.Feature {
 
-    [FeatureTitle("Toes Puppet")]
+    [FeatureTitle("toesBuilder.title")]
     [FeatureRootOnly]
     internal class ToesBuilder : FeatureBuilder<Toes> {
         [VFAutowired] private readonly GlobalsService globals;
@@ -30,9 +31,9 @@ namespace VF.Feature {
         [FeatureEditor]
         public static VisualElement Editor(SerializedProperty prop) {
             var content = new VisualElement();
-            content.Add(VRCFuryActionSetDrawer.render(prop.FindPropertyRelative("down"), "Down"));
-            content.Add(VRCFuryActionSetDrawer.render(prop.FindPropertyRelative("up"), "Up"));
-            content.Add(VRCFuryActionSetDrawer.render(prop.FindPropertyRelative("splay"), "Splay"));
+            content.Add(VRCFuryActionSetDrawer.render(prop.FindPropertyRelative("down"), Tr("toesBuilder.down")));
+            content.Add(VRCFuryActionSetDrawer.render(prop.FindPropertyRelative("up"), Tr("toesBuilder.up")));
+            content.Add(VRCFuryActionSetDrawer.render(prop.FindPropertyRelative("splay"), Tr("toesBuilder.splay")));
             return content;
         }
     }

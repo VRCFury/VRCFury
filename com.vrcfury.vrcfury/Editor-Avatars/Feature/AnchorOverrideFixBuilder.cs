@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -13,7 +14,7 @@ using VF.Service;
 using VF.Utils;
 
 namespace VF.Feature {
-    [FeatureTitle("Anchor Override Fix")]
+    [FeatureTitle("anchorOverrideFixBuilder.title")]
     [FeatureOnlyOneAllowed]
     [FeatureRootOnly]
     internal class AnchorOverrideFixBuilder : FeatureBuilder<AnchorOverrideFix2> {
@@ -65,8 +66,7 @@ namespace VF.Feature {
         public static VisualElement Editor() {
             var content = new VisualElement();
             content.Add(VRCFuryEditorUtils.Info(
-                "This feature will set the anchor override for every mesh on your avatar to your chest. " +
-                "This will prevent different meshes from being lit differently on your body."));
+                Tr("anchorOverrideFixBuilder.thisFeatureWillSet")));
             return content;
         }
     }

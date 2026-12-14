@@ -510,8 +510,8 @@ namespace VF.Tests {
             }
         }
 
-        private static int ModeFields(VisualElement gui) => gui.Query<PopupField<string>>().ToList()
-            .Count(field => field.choices.Contains("One-Way Ring (Uncommon)"));
+        private static int ModeFields(VisualElement gui) => gui.Query<PopupField<Mode>>().ToList()
+            .Count(field => field.choices.Contains(Mode.RingOneWay));
 
         private static void AssertExitInLastStop(VisualElement gui, int index) {
             Assert.That(StopRow(gui, index).Contains(ExitCheckbox(gui)), Is.True);

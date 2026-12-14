@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -106,8 +107,8 @@ namespace VF.Service {
                 parameter = RegisterParameter(receiver, receivers.request.name + (self ? "/Self" : "/Others"));
             } else {
                 if (party != Party.Merged) throw new ArgumentOutOfRangeException(nameof(party));
-                if (parameterName != null) throw new ArgumentException("Merged contact parameters cannot have an explicit name.", nameof(parameterName));
-                if (localOnly) throw new ArgumentException("Merged contact parameters cannot be local-only.", nameof(localOnly));
+                if (parameterName != null) throw new ArgumentException(Tr("selfAndOthersReceiverAnimatorService.mergedContactParametersCannot2"), nameof(parameterName));
+                if (localOnly) throw new ArgumentException(Tr("selfAndOthersReceiverAnimatorService.mergedContactParametersCannot"), nameof(localOnly));
                 parameter = GetMergedParameter(receivers
 #if VRCSDK_HAS_CONTACT_PARAMETER_FLAGS
                     , advancedParameters

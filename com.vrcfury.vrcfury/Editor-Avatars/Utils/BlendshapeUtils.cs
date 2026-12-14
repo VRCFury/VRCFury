@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -34,7 +35,7 @@ namespace VF.Utils {
                 .Select(skin.GetBlendShapeWeight)
                 .ToArray();
 
-            var mesh = skin.GetMutableMesh("Renamed blendshapes for face tracking", forceClone: true);
+            var mesh = skin.GetMutableMesh(Tr("blendshapeUtils.renamedBlendshapesForFace"), forceClone: true);
             mesh.ClearBlendShapes();
             var frames = new BlendshapeFrameBuffer(mesh.vertexCount);
             for (var index = 0; index < blendshapeCount; index++) {

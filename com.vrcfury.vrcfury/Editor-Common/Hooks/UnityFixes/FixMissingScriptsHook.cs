@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -52,14 +53,16 @@ namespace VF.Hooks.UnityFixes {
                 if (TryMarkCleanCompilation(AssetDatabase.AssetPathToGUID(script.path))) recompile = true;
             }
             if (recompile) {
-                VFLog.Warning("Script reimport did not restore the script types. Recompiling scripts without cached compiler output.");
+                VFLog.Warning(Tr("fixMissingScriptsHook.scriptReimportDidNot"));
                 CompilationPipeline.RequestScriptCompilation(RequestScriptCompilationOptions.CleanBuildCache);
                 return;
             }
             if (repaired.Length == 0) return;
 
-            VFLog.Warning("Repaired Unity's cached script imports. Reloading scripts to restore missing script types:\n"
-                          + string.Join("\n", repaired));
+            VFLog.Warning(Tr(
+                "fixMissingScriptsHook.repairedUnitySCached",
+                string.Join("\n", repaired)
+            ));
             // Reimport repairs the script asset, but existing native fallback components need a reload too.
             EditorUtility.RequestScriptReload();
         }
@@ -123,9 +126,9 @@ namespace VF.Hooks.UnityFixes {
                     Reimport();
                     if (!IsBroken(path, type)) return true;
                 }
-                throw new Exception("The reimported script still does not resolve to " + type.FullName + ".");
+                throw new Exception(Tr("fixMissingScriptsHook.theReimportedScriptStill", type.FullName));
             } catch (Exception e) {
-                VFLog.Warning("Could not repair Unity's script import for " + path + ": " + e.Message);
+                VFLog.Warning(Tr("fixMissingScriptsHook.couldNotRepairUnity", path, e.Message));
                 return false;
             }
         }
@@ -152,7 +155,7 @@ namespace VF.Hooks.UnityFixes {
             var files = paths.Select(path => Path.GetFullPath(FileUtil.GetPhysicalPath(path))).ToArray();
             // Validate every output before deleting any of them. Never delete sources or other Library data.
             foreach (var file in files) {
-                if (!file.StartsWith(root, comparison)) throw new Exception("Unexpected script artifact location: " + file);
+                if (!file.StartsWith(root, comparison)) throw new Exception(Tr("fixMissingScriptsHook.unexpectedScriptArtifactLocation", file));
             }
             AssetDatabase.ReleaseCachedFileHandles();
             foreach (var file in files) File.Delete(file);

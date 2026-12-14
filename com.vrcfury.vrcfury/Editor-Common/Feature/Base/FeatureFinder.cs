@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -54,7 +55,7 @@ namespace VF.Feature.Base {
                     foreach (var alias in e.Value.GetCustomAttributes<FeatureAliasAttribute>()) {
                         entries.Add(new FoundMenuItem {
                             title = alias.OldTitle, modelType = e.Key, builderType = e.Value,
-                            warning = $"{alias.OldTitle} has been renamed to {titleAttribute.Title}"
+                            warning = Tr("featureFinder.hasBeenRenamedTo", alias.OldTitle, titleAttribute.Title)
                         });
                     }
 
@@ -74,19 +75,19 @@ namespace VF.Feature.Base {
             try {
                 var gameObject = prop.serializedObject.GetGameObject();
                 if (gameObject == null) {
-                    throw new RenderFeatureEditorException("Failed to find game object");
+                    throw new RenderFeatureEditorException(Tr("featureFinder.failedToFindGame"));
                 }
 
                 var modelType = VRCFuryEditorUtils.GetManagedReferenceType(prop);
                 if (modelType == null) {
-                    throw new RenderFeatureEditorException("VRCFury doesn't have code for this feature. Is your VRCFury up to date?");
+                    throw new RenderFeatureEditorException(Tr("featureFinder.vrcfuryDoesnTHave"));
                 }
 
                 title = modelType.Name;
 
                 builderType = GetBuilderType(modelType);
                 if (builderType == null) {
-                    throw new RenderFeatureEditorException("This component is not available in your project type, and will be ignored.");
+                    throw new RenderFeatureEditorException(Tr("featureFinder.thisComponentIsNot"));
                 }
 
                 var titleAttribute = builderType.GetCustomAttribute<FeatureTitleAttribute>();
@@ -101,7 +102,7 @@ namespace VF.Feature.Base {
                 if (staticEditorMethod == null) {
                     return RenderFeatureEditor(
                         title,
-                        VRCFuryEditorUtils.Error("Failed to find Editor method"),
+                        VRCFuryEditorUtils.Error(Tr("featureFinder.failedToFindEditor")),
                         builderType
                     );
                 }
@@ -119,7 +120,7 @@ namespace VF.Feature.Base {
                 Debug.LogException(e);
                 return RenderFeatureEditor(
                     title,
-                    VRCFuryEditorUtils.Error("The editor threw an exception. Check the Unity Console."),
+                    VRCFuryEditorUtils.Error(Tr("featureFinder.theEditorThrewAn")),
                     null
                 );
             }
@@ -134,13 +135,13 @@ namespace VF.Feature.Base {
         public static FeatureBuilder GetBuilder(FeatureModel model, VFGameObject gameObject, VRCFuryInjector injector) {
             if (model == null) {
                 throw new Exception(
-                    "VRCFury was requested to use a feature that it didn't have code for. Is your VRCFury up to date? If you are still receiving this after updating, you may need to re-import the prop package which caused this issue.");
+                    Tr("featureFinder.vrcfuryWasRequestedTo"));
             }
             var modelType = model.GetType();
             var title = modelType.Name;
 
             if (!modelToBuilder.Value.TryGetValue(modelType, out var builderType)) {
-                throw new Exception($"Failed to find feature implementation for {title} while building");
+                throw new Exception(Tr("featureFinder.failedToFindFeature", title));
             }
             
             var titleAttribute = builderType.GetCustomAttribute<FeatureTitleAttribute>();

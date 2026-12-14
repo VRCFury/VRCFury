@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -47,7 +48,7 @@ namespace VF.Utils {
             }
             if (suffix != null && suffix.StartsWith(ContactReceiver.PARAM_COLLISION_TAG_PREFIX, StringComparison.Ordinal)
                 && suffix.Length > ContactReceiver.PARAM_COLLISION_TAG_PREFIX.Length) return AdvancedParameter.CollisionTags;
-            throw new ArgumentException("Unknown advanced contact parameter: " + suffix, nameof(suffix));
+            throw new ArgumentException(Tr("vrcContactReceiverExtensions.unknownAdvancedContactParameter", suffix), nameof(suffix));
         }
 #endif
 

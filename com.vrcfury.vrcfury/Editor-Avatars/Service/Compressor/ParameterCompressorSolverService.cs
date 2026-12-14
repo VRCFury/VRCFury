@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using static VF.Localization.VFLocale;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using UnityEditor;
@@ -122,23 +123,33 @@ namespace VF.Service.Compressor {
             if (bestWasSuccess) {
                 if (setting == CompressorMenuItem.Value.Compress) return decisionWithInfo;
                 if (setting == CompressorMenuItem.Value.Ask) {
-                    var msg = $"Your avatar is out of space for parameters! Your avatar uses {originalCost}/{maxCost} bits.";
-                    msg += " VRCFury can compress your parameters to fit, at the expense of slightly slower toggle syncing in game. Is this okay?";
-                    var ok = EditorUtility.DisplayDialog("Out of parameter space", msg, "Ok (Accept Compression)", "Fail the Build");
+                    var msg = Tr(
+                        "parameterCompressorSolverService.yourAvatarIsOut",
+                        originalCost,
+                        maxCost
+                    );
+                    msg += Tr("parameterCompressorSolverService.vrcfuryCanCompressYour");
+                    var ok = EditorUtility.DisplayDialog(Tr("parameterCompressorSolverService.outOfParameterSpace"), msg, Tr("parameterCompressorSolverService.okAcceptCompression"), Tr("parameterCompressorSolverService.failTheBuild"));
                     if (ok) return decisionWithInfo;
                 }
             }
 
-            var errorMessage = $"Your avatar is out of space for parameters! Your avatar uses {originalCost}/{maxCost} bits.";
+            var errorMessage = Tr(
+                "parameterCompressorSolverService.yourAvatarIsOut",
+                originalCost,
+                maxCost
+            );
 
             if (!bestWasSuccess && bestCost < originalCost && setting != CompressorMenuItem.Value.Fail) {
                 errorMessage +=
-                    " VRCFury attempted to compress your parameters to fit, but even with maximum compression," +
-                    $" VRCFury could only get it down to {bestCost}/{maxCost} bits.";
+                    Tr(
+                        "parameterCompressorSolverService.vrcfuryAttemptedToCompress",
+                        bestCost,
+                        maxCost
+                    );
             }
 
-            errorMessage += " Ask your avatar creator, or the creator of the last prop you've added, " +
-                            "if there are any parameters you can remove to make space.";
+            errorMessage += Tr("parameterCompressorSolverService.askYourAvatarCreator");
 
             if (setting != CompressorMenuItem.Value.Fail) {
                 var paramWarnings = decisionWithInfo.FormatWarnings(20);

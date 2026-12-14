@@ -1,4 +1,5 @@
-﻿using UnityEditor;
+﻿using static VF.Localization.VFLocale;
+using UnityEditor;
 using VF.Utils;
 
 namespace VF.Menu {
@@ -13,13 +14,10 @@ namespace VF.Menu {
         private static void Click() {
             if (!Get()) {
                 var ok = DialogUtils.DisplayDialog(
-                    "Warning",
-                    "Enabling this option will prevent VRCFury from merging layers into an optimized DBT." +
-                    " This is mostly for debugging purposes (it's easier to tell what each layer is doing)." +
-                    " Beware that this will be VERY BAD FOR PERFORMANCE!\n\nThis option will reset when Unity restarts.\n\n" +
-                    "Are you sure you want to continue?",
-                    "Yes, disable DBT merging despite the performance cost",
-                    "Cancel"
+                    Tr("disableDbtOptimizerMenuItem.warning"),
+                    Tr("disableDbtOptimizerMenuItem.enablingThisOptionWill"),
+                    Tr("disableDbtOptimizerMenuItem.yesDisableDbtMerging"),
+                    Tr("common.cancel")
                 );
                 if (!ok) return;
             }

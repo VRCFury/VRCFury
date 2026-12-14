@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -49,7 +50,7 @@ namespace VF.Utils {
             var source = e.ToList();
             var count = source.Count();
             return source.Take(max).Join('\n')
-                   + (count > max ? ("\n... and " + (count - max) + " more") : "");
+                   + (count > max ? Tr("enumerableExtensions.andMore", (count - max)) : "");
         }
 
         public static IEnumerable<(A, B)> Zip<A, B>(this IEnumerable<A> a, IEnumerable<B> b) {

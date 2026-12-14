@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
@@ -55,24 +56,22 @@ namespace VF.Hooks {
                 var overLimitWarning = "";
                 if (overLimit.Any()) {
                     overLimitWarning =
-                        "WARNING! You have a constraint with more than 16 sources. If this is upgraded to a" +
-                        " VRC Constraint, it will fail to be able to turn on those higher sources.\n" +
-                        overLimit.Join('\n') +
-                        "\n\n";
+                        Tr("constraintUpgradeHook.warningYouHaveA", overLimit.Join('\n'));
                 }
                 
-                var ok = DialogUtils.DisplayDialog("Auto Convert Constraints",
-                    $"This object uses VRCFury.\n\n" +
-                    $"To ensure all merged animations are properly upgraded, the ENTIRE root object {roots.Select(root => root.name).Join(", ")} will have ALL of its constraints upgraded.\n\n" +
-                    $"Scanned {controllers.Count} controllers\n" +
-                    $"Will upgrade {unityConstraints.Count} constraint components\n" +
-                    $"Will upgrade {clips.Count} animation clips\n\n" +
-                    overLimitWarning +
-                    "If your animator setup is very complex, you may want to back up your project first!",
-                    "Proceed", "Cancel");
+                var ok = DialogUtils.DisplayDialog(Tr("constraintUpgradeHook.autoConvertConstraints"),
+                    Tr(
+                        "constraintUpgradeHook.thisObjectUsesVrcfury",
+                        roots.Select(root => root.name).Join(", "),
+                        controllers.Count,
+                        unityConstraints.Count,
+                        clips.Count,
+                        overLimitWarning
+                    ),
+                    Tr("constraintUpgradeHook.proceed"), Tr("common.cancel"));
                 if (!ok) return true;
 
-                Undo.SetCurrentGroupName("Convert Constraints");
+                Undo.SetCurrentGroupName(Tr("constraintUpgradeHook.convertConstraints"));
                 var undoGroup = Undo.GetCurrentGroup();
 
                 try {

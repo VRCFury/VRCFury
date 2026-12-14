@@ -1,4 +1,5 @@
-﻿using VF.Builder;
+﻿using static VF.Localization.VFLocale;
+using VF.Builder;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -24,15 +25,18 @@ namespace VF.Service {
             var existing = asset.FindParameter(parameter.name);
             if (existing != null) {
                 if (parameter.valueType != existing.valueType) {
-                    throw new Exception($"VRCF tried to create expression parameter {parameter.name} with type {parameter.valueType},"
-                        + $" but parameter already exists with type {existing.valueType}");
+                    throw new Exception(Tr(
+                        "expressionParamsService.vrcfTriedToCreate",
+                        parameter.name,
+                        parameter.valueType,
+                        existing.valueType
+                    ));
                 }
                 if (!parameter.HasSameNetworkEncoding(existing)) {
-                    throw new Exception($"VRCF tried to merge expression parameter {parameter.name}, but its network bit width or signedness"
-                        + " conflicts with the existing parameter");
+                    throw new Exception(Tr("expressionParamsService.vrcfTriedToMerge2", parameter.name));
                 }
                 if (!parameter.HasSameInterpolation(existing)) {
-                    throw new Exception($"VRCF tried to merge expression parameter {parameter.name}, but its interpolation duration conflicts with the existing parameter");
+                    throw new Exception(Tr("expressionParamsService.vrcfTriedToMerge", parameter.name));
                 }
                 return existing;
             }
@@ -81,28 +85,28 @@ namespace VF.Service {
             if (before.Length == 0 && after.Length == 0) return;
 
             var lines = new List<string> {
-                $"Before processing: {beforeCost} synced bits",
-                $"After processing: {CalcTotalCost()} synced bits",
-                $"Available budget: {GetMaxCost()} bits"
+                Tr("expressionParamsService.beforeProcessingSyncedBits", beforeCost),
+                Tr("expressionParamsService.afterProcessingSyncedBits", CalcTotalCost()),
+                Tr("expressionParamsService.availableBudgetBits", GetMaxCost())
             };
             var byName = after.ToLookup(p => p.name);
             foreach (var original in before.GroupBy(p => p.name).Select(group => group.First()).OrderBy(p => p.name)) {
                 var final = byName[original.name].FirstOrDefault();
                 if (final == null) {
-                    if (original.IsNetworkSynced()) lines.Add($"* {original.name}: Removed (was synced)");
+                    if (original.IsNetworkSynced()) lines.Add(Tr("expressionParamsService.removedWasSynced", original.name));
                     continue;
                 }
                 if (original.IsNetworkSynced() == final.IsNetworkSynced()
                     && original.HasSameNetworkEncoding(final)) continue;
                 lines.Add($"* {original.name}: {Describe(original)} → {Describe(final)}");
             }
-            workLog.AddSection("Expression Parameters", lines.Join('\n'));
+            workLog.AddSection(Tr("expressionParamsService.expressionParameters"), lines.Join('\n'));
 
             static string Describe(VRCExpressionParameters.Parameter parameter) {
                 var sync = parameter.IsNetworkSynced() ? "synced" : "local";
 #if VRCSDK_HAS_DYNAMIC_PARAMETER_BIT_WIDTH
                 if (parameter.valueType != VRCExpressionParameters.ValueType.Bool) {
-                    var representation = parameter.flippedRepresentation ? "flipped representation" : "standard representation";
+                    var representation = parameter.flippedRepresentation ? Tr("expressionParamsService.flippedRepresentation") : Tr("expressionParamsService.standardRepresentation");
                     return $"{parameter.valueType}, {sync} ({parameter.TypeCost()} bits, {representation})";
                 }
 #endif
@@ -134,7 +138,11 @@ namespace VF.Service {
                 prms = origParams;
             } else if (origParams != null) {
                 prms = origParams.Clone();
-                prms.WorkLog($"Loaded expression parameters for mutation from {origParams.GetPathAndName()} ({origParams.parameters.Length} entries)");
+                prms.WorkLog(Tr(
+                    "expressionParamsService.loadedExpressionParametersFor",
+                    origParams.GetPathAndName(),
+                    origParams.parameters.Length
+                ));
             } else {
                 prms = VrcfObjectFactory.Create<VRCExpressionParameters>();
                 prms.parameters = new VRCExpressionParameters.Parameter[] { };

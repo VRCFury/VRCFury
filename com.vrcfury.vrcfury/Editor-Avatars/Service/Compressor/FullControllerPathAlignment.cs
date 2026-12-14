@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -64,7 +65,10 @@ namespace VF.Service.Compressor {
             var proposals = new Dictionary<VFGameObject, (VFGameObject obj, string name)>();
             foreach (var (owner, controller) in mobile) {
                 if (desktop.Any(d => d.path.SequenceEqual(controller.path))) {
-                    report?.Invoke($"Matched {owner.GetPath(root, true)} by object path.");
+                    report?.Invoke(Tr(
+                        "fullControllerPathAlignment.matchedByObjectPath",
+                        owner.GetPath(root, true)
+                    ));
                     continue;
                 }
                 var matches = unmatched.Where(d =>
@@ -73,8 +77,12 @@ namespace VF.Service.Compressor {
                     && !controller.parameters.Except(d.parameters).Any()
                 ).Take(2).ToArray();
                 if (matches.Length != 1) {
-                    var reason = matches.Length == 0 ? "no matching desktop path" : "multiple matching desktop paths";
-                    report?.Invoke($"Could not align {owner.GetPath(root, true)}: {reason}.");
+                    var reason = matches.Length == 0 ? Tr("fullControllerPathAlignment.noMatchingDesktopPath") : Tr("fullControllerPathAlignment.multipleMatchingDesktopPaths");
+                    report?.Invoke(Tr(
+                        "fullControllerPathAlignment.couldNotAlign",
+                        owner.GetPath(root, true),
+                        reason
+                    ));
                     continue;
                 }
 
@@ -97,12 +105,20 @@ namespace VF.Service.Compressor {
                     .All(pair => proposals.TryGetValue(pair.Key, out var other) && other == rename)
             ).ToArray();
             foreach (var (obj, name) in proposals.Values.Distinct().Except(renames)) {
-                report?.Invoke($"Could not rename {obj.GetPath(root, true)} to '{name}' because the rename would conflict with another object or component.");
+                report?.Invoke(Tr(
+                    "fullControllerPathAlignment.couldNotRenameTo",
+                    obj.GetPath(root, true),
+                    name
+                ));
             }
             foreach (var (obj, name) in renames) {
                 var oldPath = report == null ? null : obj.GetPath(root, true);
                 obj.name = name;
-                report?.Invoke($"Renamed {oldPath} to {obj.GetPath(root, true)} to match the desktop upload.");
+                report?.Invoke(Tr(
+                    "fullControllerPathAlignment.renamedToToMatch",
+                    oldPath,
+                    obj.GetPath(root, true)
+                ));
             }
         }
     }

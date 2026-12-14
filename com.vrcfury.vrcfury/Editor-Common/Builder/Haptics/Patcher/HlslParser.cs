@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -183,7 +184,7 @@ namespace VF.Builder.Haptics.Patcher {
             var parsedParamMatches = new Dictionary<string, Match>();
             foreach (var part in parts.Where(part => !part.StartsWith("#") && part != ",")) {
                 var match = Regex.Match(part, paramPattern);
-                if (!match.Success) throw new Exception("Failed to parse vertex parameter: " + part);
+                if (!match.Success) throw new Exception(Tr("hlslParser.failedToParseVertex", part));
                 parsedParamMatches[part] = match;
             }
             return (parts, parsedParamMatches);

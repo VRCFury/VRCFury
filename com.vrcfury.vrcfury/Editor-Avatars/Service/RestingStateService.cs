@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -46,7 +47,7 @@ namespace VF.Service {
                     var owner = BuildScope.CurrentDescription;
                     bindingstateService.ApplyClip(clip, owner);
                     foreach (var (binding, value) in clip.GetLastValues()) {
-                        report.Add($"{binding.PrettyString()} = {value}\n  via {owner}");
+                        report.Add(Tr("restingStateService.via", binding.PrettyString(), value, owner));
                         StoreBinding(binding, value, owner);
                     }
                 });
@@ -55,7 +56,7 @@ namespace VF.Service {
             stored.Clear();
 
             if (report.Count > 0) {
-                workLog.AddSection($"Resting state after {finishedPhase}", report.Join('\n'));
+                workLog.AddSection(Tr("restingStateService.restingStateAfter", finishedPhase), report.Join('\n'));
             }
         }
 
@@ -69,7 +70,7 @@ namespace VF.Service {
             }
             foreach (var component in avatarObject.GetComponentsInSelfAndChildren<VRCFuryComponent>()) {
                 var path = component.owner().GetPath(avatarObject, true);
-                BuildScope.Run($"{component.GetType().Name} on {path}", () => {
+                BuildScope.Run(Tr("restingStateService.on", component.GetType().Name, path), () => {
                     UnitySerializationUtils.Iterate(component, visit => {
                         if (ShouldSkip(visit.field)) {
                             return UnitySerializationUtils.IterateResult.Skip;
@@ -109,10 +110,14 @@ namespace VF.Service {
             if (stored.TryGetValue(binding, out var otherStored)) {
                 if (value != otherStored.value) {
                     throw new Exception(
-                        "VRCFury was told to set the resting pose of a property to two different values.\n\n" +
-                        $"Property: {binding.PrettyString()}\n\n" +
-                        $"{otherStored.owner} set it to {otherStored.value}\n\n" +
-                        $"{owner} set it to {value}");
+                        Tr(
+                            "restingStateService.vrcfuryWasToldTo",
+                            binding.PrettyString(),
+                            otherStored.owner,
+                            otherStored.value,
+                            owner,
+                            value
+                        ));
                 }
             }
             stored[binding] = new StoredEntry() {

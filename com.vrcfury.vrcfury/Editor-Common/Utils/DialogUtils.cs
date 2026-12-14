@@ -1,4 +1,5 @@
-﻿using System;
+﻿using static VF.Localization.VFLocale;
+using System;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -14,7 +15,7 @@ namespace VF.Utils {
                 var exLine = "(";
                 exLine += ex.GetBaseException().GetType().Name;
                 var closestLine = VRCFExceptionUtils.GetClosestVrcfuryLine(ex);
-                if (!string.IsNullOrWhiteSpace(closestLine)) exLine += " in " + closestLine;
+                if (!string.IsNullOrWhiteSpace(closestLine)) exLine += Tr("dialogUtils.in", closestLine);
                 exLine += ")";
                 message += $"\n\n{exLine}";
             }

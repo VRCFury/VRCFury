@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -35,7 +36,7 @@ namespace VF.Service {
             foreach (var (skin, shapes) in descriptorShapes) {
                 var shared = animated[skin.owner()].Where(name => shapes.Contains(name) && skin.HasBlendshape(name)).ToArray();
                 if (shared.Length == 0) continue;
-                var mesh = skin.GetMutableMesh("Separated descriptor blendshapes from animations", forceClone: true);
+                var mesh = skin.GetMutableMesh(Tr("separateDescriptorBlendshapesService.separatedDescriptorBlendshapesFrom"), forceClone: true);
                 var reserved = skin.GetBlendshapeNames().ToHashSet();
                 var frames = new BlendshapeUtils.BlendshapeFrameBuffer(mesh.vertexCount);
                 foreach (var name in shared) {

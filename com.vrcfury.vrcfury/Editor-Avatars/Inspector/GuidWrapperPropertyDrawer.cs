@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine;
@@ -44,15 +45,15 @@ namespace VF.Inspector {
                     var parsed = VrcfObjectId.FromId(idProp.stringValue);
                     var missingId = "";
                     if (!string.IsNullOrWhiteSpace(parsed.objectName)) {
-                        missingId = $"{parsed.objectName} from {parsed.fileName}";
+                        missingId = Tr("guidWrapperPropertyDrawer.from", parsed.objectName, parsed.fileName);
                     } else if (!string.IsNullOrWhiteSpace(parsed.fileName)) {
                         missingId = parsed.fileName;
                     } else if (!string.IsNullOrWhiteSpace(parsed.guid)) {
-                        missingId = $"GUID {parsed.guid}";
+                        missingId = Tr("guidWrapperPropertyDrawer.guid", parsed.guid);
                     } else {
                         missingId = "?";
                     }
-                    lastSeenLabel.text = $"Last seen at {missingId}";
+                    lastSeenLabel.text = Tr("guidWrapperPropertyDrawer.lastSeenAt", missingId);
                     lastSeenLabel.SetVisible(true);
                 }
             }

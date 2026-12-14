@@ -1,4 +1,5 @@
-﻿using com.vrcfury.udon.Components;
+﻿using static VF.Localization.VFLocale;
+using com.vrcfury.udon.Components;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine.UIElements;
@@ -12,24 +13,23 @@ namespace VF.Inspector {
         protected override VisualElement CreateEditor(SerializedObject serializedObject, UdonDiInjectField target) {
             var c = new VisualElement();
             c.Add(VRCFuryEditorUtils.Info(
-                "The given target field on an udon behaviour on this object will be automatically set during the upload " +
-                "to matching components in the scene."));
+                Tr("udonDiInjectFieldEditor.theGivenTargetField")));
             c.Add(VRCFuryEditorUtils.Prop(
                 serializedObject.FindProperty("targetField"),
-                "Field on this object to inject into"
+                Tr("udonDiInjectFieldEditor.fieldOnThisObject")
             ));
             var matchAllProp = serializedObject.FindProperty("matchAll");
-            var sourceMode = new RadioButtonGroup("Component source") {
+            var sourceMode = new RadioButtonGroup(Tr("udonDiInjectFieldEditor.componentSource")) {
                 choices = new List<string> {
-                    "UdonDI Registered Components Only",
-                    "All Components of Type in Scene"
+                    Tr("udonDiInjectFieldEditor.udondiRegisteredComponentsOnly"),
+                    Tr("udonDiInjectFieldEditor.allComponentsOfType")
                 }
             };
             sourceMode.SetValueWithoutNotify(matchAllProp.boolValue ? 1 : 0);
 
             var registeredName = VRCFuryEditorUtils.Prop(
                 serializedObject.FindProperty("registeredName"),
-                "ID of registered component (may be empty)"
+                Tr("udonDiInjectFieldEditor.idOfRegisteredComponent")
             );
             registeredName.style.display = matchAllProp.boolValue ? DisplayStyle.None : DisplayStyle.Flex;
 

@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using JetBrains.Annotations;
 using UnityEditor;
 using UnityEngine;
@@ -85,15 +86,15 @@ namespace VF.Utils {
 
         public string Pretty() {
             if (!string.IsNullOrWhiteSpace(objectName)) {
-                return $"{objectName} from {fileName}";
+                return Tr("vrcfObjectId.from", objectName, fileName);
             }
             if (!string.IsNullOrWhiteSpace(fileName)) {
                 return fileName;
             }
             if (!string.IsNullOrWhiteSpace(guid)) {
-                return $"GUID {guid}";
+                return Tr("vrcfObjectId.guid", guid);
             }
-            return "Unset";
+            return Tr("vrcfObjectId.unset");
         }
     }
 }

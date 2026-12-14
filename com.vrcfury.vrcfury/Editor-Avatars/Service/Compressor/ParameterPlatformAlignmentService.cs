@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -51,7 +52,7 @@ namespace VF.Service.Compressor {
 
         private static void Warn(string message) {
             if (Application.isBatchMode) VFLog.Warning(message);
-            else DialogUtils.DisplayDialog("VRCFury Mobile Sync", message, "Ok");
+            else DialogUtils.DisplayDialog(Tr("parameterPlatformAlignmentService.vrcfuryMobileSync"), message, Tr("common.ok"));
         }
 
         private SavedData GetDesktopUpload() {
@@ -59,17 +60,17 @@ namespace VF.Service.Compressor {
                 var id = pipelineId.Get();
                 var path = GetSavePath(id);
                 if (path == null || !File.Exists(path)) {
-                    Warn("You have not uploaded the desktop version of this avatar yet." +
-                        " To align mobile parameters, upload the desktop version first.\n\n" + id);
+                    Warn(Tr("parameterPlatformAlignmentService.youHaveNotUploaded", id));
                     return null;
                 }
                 var data = JsonUtility.FromJson<SavedData>(File.ReadAllText(path));
                 if (data.saveVersion != SaveVersion) {
                     throw new SneakyException(
-                        "The desktop upload uses an incompatible parameter sync format. " +
-                        "Use matching VRChat SDK and VRCFury versions and upload desktop first.\n\n" +
-                        $"Desktop VRCFury Version: {data.vrcfuryVersion}\n" +
-                        $"This project's VRCFury Version: {VRCFPackageUtils.Version}"
+                        Tr(
+                            "parameterPlatformAlignmentService.theDesktopUploadUses",
+                            data.vrcfuryVersion,
+                            VRCFPackageUtils.Version
+                        )
                     );
                 }
                 return data;
@@ -96,19 +97,19 @@ namespace VF.Service.Compressor {
                     decision => decisions.Add($"* {decision}")
                 );
                 if (decisions.Count > 0) {
-                    workLog.AddSection("Desktop/Mobile Object Alignment", decisions.Join('\n'));
+                    workLog.AddSection(Tr("parameterPlatformAlignmentService.desktopMobileObjectAlignment"), decisions.Join('\n'));
                 }
             }
         }
 
         public ParameterCompressorSolverOutput AlignForMobile(List<Parameter> parameters) {
             if (!AlignMobileParamsMenuItem.Get()) {
-                workLog.AddSection("Desktop/Mobile Parameter Alignment", "Mobile alignment is disabled.");
+                workLog.AddSection(Tr("parameterPlatformAlignmentService.desktopMobileParameterAlignment"), Tr("parameterPlatformAlignmentService.mobileAlignmentIsDisabled"));
                 return null;
             }
             var desktop = GetDesktopUpload();
             if (desktop == null) {
-                workLog.AddSection("Desktop/Mobile Parameter Alignment", "No desktop upload data was available.");
+                workLog.AddSection(Tr("parameterPlatformAlignmentService.desktopMobileParameterAlignment"), Tr("parameterPlatformAlignmentService.noDesktopUploadData"));
                 return null;
             }
             var syncedNames = parameters.Where(p => p.IsNetworkSynced()).Select(p => p.name).ToHashSet();
@@ -116,9 +117,12 @@ namespace VF.Service.Compressor {
             var disabled = parameters.Where(p => !p.IsNetworkSynced() && syncedNames.Contains(p.name))
                 .Select(p => $"* {p.name}").Distinct().OrderBy(name => name).ToArray();
             workLog.AddSection(
-                "Desktop/Mobile Parameter Alignment",
-                $"Matched {desktop.parameters.Count(p => p.IsNetworkSynced() && syncedNames.Contains(p.name))} synced parameter names."
-                + (disabled.Length == 0 ? "" : "\n\nDisabled sync for mobile-only parameters:\n" + disabled.Join('\n'))
+                Tr("parameterPlatformAlignmentService.desktopMobileParameterAlignment"),
+                Tr(
+                    "parameterPlatformAlignmentService.matchedSyncedParameterNames",
+                    desktop.parameters.Count(p => p.IsNetworkSynced() && syncedNames.Contains(p.name)),
+                    (disabled.Length == 0 ? "" : "\n\nDisabled sync for mobile-only parameters:\n" + disabled.Join('\n'))
+                )
             );
             return result;
         }
@@ -160,8 +164,10 @@ namespace VF.Service.Compressor {
                 var unsynced = extras.Where(p => p.IsNetworkSynced()).ToArray();
                 if (unsynced.Length == 0) return;
                 foreach (var p in unsynced) p.Unsynced();
-                warn?.Invoke("These mobile parameters will not sync because they are missing from the desktop upload.\n\n" +
-                    string.Join("\n", unsynced.Select(p => p.name)));
+                warn?.Invoke(Tr(
+                    "parameterPlatformAlignmentService.theseMobileParametersWill",
+                    string.Join("\n", unsynced.Select(p => p.name))
+                ));
             }
 
             var decision = new OptimizationDecision {
@@ -172,8 +178,11 @@ namespace VF.Service.Compressor {
             var cost = mobile.Where(p => p.IsNetworkSynced() && !wireNames.Contains(p.name)).Sum(p => p.TypeCost());
             if (compressed.Length > 0) cost += decision.GetIndexBitCount() + decision.numberSlots * 8 + decision.boolSlots;
             if (cost > ExpressionParamsService.GetMaxCost()) {
-                throw new SneakyException($"The aligned mobile avatar needs {cost} synced bits, exceeding its {ExpressionParamsService.GetMaxCost()}-bit budget. " +
-                    "Reduce the bit widths of shared mobile parameters or compress more parameters on desktop.");
+                throw new SneakyException(Tr(
+                    "parameterPlatformAlignmentService.theAlignedMobileAvatar",
+                    cost,
+                    ExpressionParamsService.GetMaxCost()
+                ));
             }
             return new ParameterCompressorSolverOutput {
                 decision = decision

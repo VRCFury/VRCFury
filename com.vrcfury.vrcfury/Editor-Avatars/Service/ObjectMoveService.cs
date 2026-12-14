@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Linq;
 using VF.Builder;
@@ -20,14 +21,18 @@ namespace VF.Service {
         ) {
             if (armatureCache.IsNonEyeBoneParent(obj)) {
                 throw new Exception(
-                    $"VRCFury is trying to move the {obj.name} object, but bones / root avatar objects cannot be moved." +
-                    $" You are probably trying to do something weird in one of your VRCFury components. Don't do that.");
+                    Tr("objectMoveService.vrcfuryIsTryingTo", obj.name));
             }
 
             if (newParent != null) {
                 if (!newParent.IsSameOrChildOf(avatarObject)) {
                     throw new Exception(
-                        $"VRCFury cannot move {obj.GetDebugPath()} outside the avatar to {newParent.GetDebugPath()}/{obj.name}.");
+                        Tr(
+                            "objectMoveService.vrcfuryCannotMoveOutside",
+                            obj.GetDebugPath(),
+                            newParent.GetDebugPath(),
+                            obj.name
+                        ));
                 }
 
                 obj.SetParent(newParent, worldPositionStays);

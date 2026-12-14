@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -32,7 +33,7 @@ namespace VF.Service {
                     report.Append("\n  - ").Append(change);
                 }
             }
-            workLog.AddSection("Animation Binding Changes", report.ToString());
+            workLog.AddSection(Tr("animationBindingReportService.animationBindingChanges"), report.ToString());
             changesByClip.Clear();
         }
     }

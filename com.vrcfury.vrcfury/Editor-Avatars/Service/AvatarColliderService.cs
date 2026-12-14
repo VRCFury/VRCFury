@@ -1,4 +1,5 @@
-﻿using System;
+﻿using static VF.Localization.VFLocale;
+using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -107,7 +108,7 @@ namespace VF.Service {
                 return found.name;
             }
 
-            throw new Exception("Too many VRCF Global Collider components are present on this avatar, ran out of finger colliders to use.");
+            throw new Exception(Tr("avatarColliderService.tooManyVrcfGlobal"));
         }
 
         [CanBeNull]
@@ -132,10 +133,10 @@ namespace VF.Service {
 
             var found = GetColliderOrNull(colliderName);
             if (found == null) {
-                throw new Exception("Collider does not exist on avatar: " + colliderName);
+                throw new Exception(Tr("avatarColliderService.colliderDoesNotExist", colliderName));
             }
             if (found.customizedByVrcf) {
-                throw new Exception("Collider was already customized by another VRCF component: " + colliderName);
+                throw new Exception(Tr("avatarColliderService.colliderWasAlreadyCustomized", colliderName));
             }
             found.customizedByVrcf = true;
 

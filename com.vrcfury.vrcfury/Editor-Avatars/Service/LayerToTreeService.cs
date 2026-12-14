@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -30,7 +31,7 @@ namespace VF.Service {
         [VFAutowired] private readonly WorkLogService workLog;
 
         private VFAParam GetExistingParameter(string name) {
-            if (!fx.TryGetParam(name, out var parameter)) throw new DoNotOptimizeException($"Uses undeclared parameter {name}");
+            if (!fx.TryGetParam(name, out var parameter)) throw new DoNotOptimizeException(Tr("layerToTreeService.usesUndeclaredParameter", name));
             return parameter;
         }
 
@@ -60,15 +61,15 @@ namespace VF.Service {
             foreach (var layer in applyToLayers) {
                 try {
                     OptimizeLayer(layer, bindingsByLayer, layersByBinding, directTree);
-                    report.Add($"* {layer.name}: Optimized");
+                    report.Add(Tr("layerToTreeService.optimized", layer.name));
                     layer.Remove();
                 } catch (DoNotOptimizeException e) {
-                    report.Add($"* {layer.name}: Kept as a layer\n  {e.Message}");
+                    report.Add(Tr("layerToTreeService.keptAsALayer", layer.name, e.Message));
                 }
             }
             
             if (report.Count > 0) {
-                workLog.AddSection("LayerToTree Optimizer", string.Join(Environment.NewLine, report));
+                workLog.AddSection(Tr("layerToTreeService.layertotreeOptimizer"), string.Join(Environment.NewLine, report));
             }
         }
 
@@ -79,7 +80,7 @@ namespace VF.Service {
             Lazy<VFBlendTreeDirect> directTree
         ) {
             if (cleanupEmptyLayers.WouldRemove(layer)) {
-                throw new DoNotOptimizeException("Contains no valid animations (VRCF would delete this layer during a normal upload)");
+                throw new DoNotOptimizeException(Tr("layerToTreeService.containsNoValidAnimations"));
             }
 
             // We must never optimize the defaults layer.
@@ -88,43 +89,43 @@ namespace VF.Service {
             // that are no longer valid, making it "empty" at this point, and if we direct tree optimize it,
             // the layer will be missing later when the FixWriteDefaultBuilder tries to add to it.
             if (layer == fixWriteDefaults.GetDefaultLayer()) {
-                throw new DoNotOptimizeException($"This is the vrcf defaults layer");
+                throw new DoNotOptimizeException(Tr("layerToTreeService.thisIsTheVrcf"));
             }
 
             var weight = layer.weight;
             if (!Mathf.Approximately(weight, 1)) {
-                throw new DoNotOptimizeException($"Layer weight is {weight}, not 1");
+                throw new DoNotOptimizeException(Tr("layerToTreeService.layerWeightIsNot", weight));
             }
 
             if (layer.blendingMode == AnimatorLayerBlendingMode.Additive) {
-                throw new DoNotOptimizeException($"Layer is additive");
+                throw new DoNotOptimizeException(Tr("layerToTreeService.layerIsAdditive"));
             }
             
             if (layerControlService.IsLayerTargeted(layer)) {
-                throw new DoNotOptimizeException($"Layer is targeted by an Animator Layer Control");
+                throw new DoNotOptimizeException(Tr("layerToTreeService.layerIsTargetedBy"));
             }
 
             if (layer.hasSubMachines) {
-                throw new DoNotOptimizeException("Contains submachine");
+                throw new DoNotOptimizeException(Tr("layerToTreeService.containsSubmachine"));
             }
 
             var hasBehaviour = layer.HasBehaviours();
             if (hasBehaviour) {
-                throw new DoNotOptimizeException($"Contains behaviours");
+                throw new DoNotOptimizeException(Tr("layerToTreeService.containsBehaviours"));
             }
 
             var hasExitTime = layer.allTransitions
                 .OfType<VFTransition>()
                 .Any(t => t.hasExitTime);
             if (hasExitTime) {
-                throw new DoNotOptimizeException($"Contains a transition using exit time");
+                throw new DoNotOptimizeException(Tr("layerToTreeService.containsATransitionUsing"));
             }
 
             var hasNonZeroTransitonTime = layer.allTransitions
                 .OfType<VFTransition>()
                 .Any(t => t.duration != 0);
             if (hasNonZeroTransitonTime) {
-                throw new DoNotOptimizeException($"Contains a transition with a non-0 duration");
+                throw new DoNotOptimizeException(Tr("layerToTreeService.containsATransitionWith"));
             }
 
             var states = layer.allStates.ToArray();
@@ -147,11 +148,11 @@ namespace VF.Service {
             var usedBindings = bindingsByLayer[layer];
             if (usedBindings.Any(b => b.propertyName == VFBinding.NormalizedRotationProperty)
                 && states.Any(HasUnsafeRotation)) {
-                throw new DoNotOptimizeException($"Animates transform rotations, which work differently within blend trees");
+                throw new DoNotOptimizeException(Tr("layerToTreeService.animatesTransformRotationsWhich"));
             }
             
             if (!layer.TryGetLayerId(out var layerId)) {
-                throw new DoNotOptimizeException("Layer was removed");
+                throw new DoNotOptimizeException(Tr("layerToTreeService.layerWasRemoved"));
             }
             var layersWithMatchingBindings = new HashSet<VFLayer>();
             foreach (var binding in usedBindings) {
@@ -166,7 +167,7 @@ namespace VF.Service {
                 .ToArray();
             if (otherLayersAnimateTheSameThing.Length > 0) {
                 var names = otherLayersAnimateTheSameThing.Select(l => $"  - {l.name}").Join('\n');
-                throw new DoNotOptimizeException($"Shares animated properties with these layers:\n{names}");
+                throw new DoNotOptimizeException(Tr("layerToTreeService.sharesAnimatedPropertiesWith", names));
             }
 
             if (states.Length == 1) {
@@ -181,7 +182,7 @@ namespace VF.Service {
                 states = states.Where(state => !IsEntryOnlyState(layer, state)).ToArray();
             }
             if (states.Length != 2) {
-                throw new DoNotOptimizeException($"Contains {states.Length} states");
+                throw new DoNotOptimizeException(Tr("layerToTreeService.containsStates", states.Length));
             }
             
             var state0 = states[0];
@@ -192,7 +193,7 @@ namespace VF.Service {
             // Negate the smaller expression to avoid expanding an already-expanded opposite.
             var (toCheck, toNegate) = to0.Sum(t => t.Length) >= to1.Sum(t => t.Length) ? (to0, to1) : (to1, to0);
             if (toNegate.Sum(t => t.Length) > 6) {
-                throw new DoNotOptimizeException("Contains more than six conditions before negation");
+                throw new DoNotOptimizeException(Tr("layerToTreeService.containsMoreThanSix"));
             }
             var conditions = new HashSet<HashSet<AnimatorCondition>>(
                 toCheck.Select(t => t.ToHashSet()), HashSet<AnimatorCondition>.CreateSetComparer());
@@ -203,11 +204,11 @@ namespace VF.Service {
                 var state1Condition = GetSingleCondition(GetTransitionsTo(layer, state1));
                 if (state0Condition == null || state1Condition == null
                     || state0Condition.Value.parameter != state1Condition.Value.parameter) {
-                    throw new DoNotOptimizeException("State conditions are not opposites");
+                    throw new DoNotOptimizeException(Tr("layerToTreeService.stateConditionsAreNot"));
                 }
                 var param = GetExistingParameter(state0Condition.Value.parameter);
                 if (FullControllerBuilder.VRChatGlobalParams.Contains(param) && param.type == AnimatorControllerParameterType.Int) {
-                    throw new DoNotOptimizeException("Uses an int VRC built-in, which means >1 is likely");
+                    throw new DoNotOptimizeException(Tr("layerToTreeService.usesAnIntVrc"));
                 }
             }
 
@@ -215,7 +216,7 @@ namespace VF.Service {
             var motion1 = Make0LengthClipForState(layer, state1);
             var valid0 = validateBindingsService.HasValidBinding(motion0, avatarObject);
             var valid1 = validateBindingsService.HasValidBinding(motion1, avatarObject);
-            if (!valid0 && !valid1) throw new DoNotOptimizeException($"Contains no valid bindings");
+            if (!valid0 && !valid1) throw new DoNotOptimizeException(Tr("layerToTreeService.containsNoValidBindings"));
 
             var condition = BlendtreeMath.False();
             foreach (var transition in RemoveTransitionsCoveredByTree(to0, motion0, motion1)) {
@@ -229,7 +230,7 @@ namespace VF.Service {
                         AnimatorConditionMode.Less => BlendtreeMath.LessThan(input, c.threshold),
                         AnimatorConditionMode.Equals => BlendtreeMath.Equals(input, c.threshold),
                         AnimatorConditionMode.NotEqual => BlendtreeMath.Equals(input, c.threshold).Not(),
-                        _ => throw new DoNotOptimizeException("Unknown condition type")
+                        _ => throw new DoNotOptimizeException(Tr("layerToTreeService.unknownConditionType"))
                     };
                     all = all.And(test);
                 }
@@ -238,7 +239,7 @@ namespace VF.Service {
             var candidate = condition.create(motion0, motion1);
             var trees = new AnimatorIterator.Trees();
             var addedTrees = trees.From(candidate).Count - trees.From(state0.motion).Count() - trees.From(state1.motion).Count();
-            if (addedTrees > 6) throw new DoNotOptimizeException($"Optimized logic would add {addedTrees} trees, which is more expensive than a separate layer");
+            if (addedTrees > 6) throw new DoNotOptimizeException(Tr("layerToTreeService.optimizedLogicWouldAdd", addedTrees));
             directTree.Value.Add(candidate);
         }
         
@@ -306,19 +307,19 @@ namespace VF.Service {
             }
 
             if (!state.motion.IsTwoState()) {
-                throw new DoNotOptimizeException($"{state.name} contains a non-static clip whose keys are not confined to its endpoints");
+                throw new DoNotOptimizeException(Tr("layerToTreeService.containsANonStatic4", state.name));
             }
 
             var clipsInMotion = new AnimatorIterator.Clips().From(state.motion);
             if (clipsInMotion.Any(clip => clip.IsLooping())) {
-                throw new DoNotOptimizeException($"{state.name} contains non-static motion that loops");
+                throw new DoNotOptimizeException(Tr("layerToTreeService.containsNonStaticMotion", state.name));
             }
 
             var hasNegativeTimeScaleClip = new AnimatorIterator.Trees().From(state.motion)
                 .SelectMany(tree => tree.children)
                 .Any(child => child.timeScale <= 0);
             if (hasNegativeTimeScaleClip) {
-                throw new DoNotOptimizeException($"{state.name} contains a tree child with a timeScale <= 0");
+                throw new DoNotOptimizeException(Tr("layerToTreeService.containsATreeChild", state.name));
             }
 
             var startMotion = state.motion.EvaluateMotion(0);
@@ -328,7 +329,7 @@ namespace VF.Service {
                 // TODO: This could also break if the animation tangents are not linear
                 // TODO: We could detect if this is always 1 or always 0 and optimize it away
                 if (string.IsNullOrWhiteSpace(state.timeParameter)) {
-                    throw new DoNotOptimizeException($"{state.name} contains a motion time clip without a valid parameter");
+                    throw new DoNotOptimizeException(Tr("layerToTreeService.containsAMotionTime", state.name));
                 }
                 var subTree = VFBlendTree1D.Create($"Layer {layer.name} - {state.name}", state.timeParameter);
                 if (state.speed >= 0) {
@@ -341,14 +342,14 @@ namespace VF.Service {
                 return subTree;
             } else if (state.motion is VFClip) {
                 if (clipsInMotion.Any(clip => clip.GetLengthInFrames() > 5)) {
-                    throw new DoNotOptimizeException($"{state.name} contains a non-static clip that is long enough to notice the animation");
+                    throw new DoNotOptimizeException(Tr("layerToTreeService.containsANonStatic3", state.name));
                 }
                 if (state.speed >= 0.9) return endMotion;
                 if (state.speed <= -0.9) return startMotion;
                 if (Mathf.Approximately(state.speed, 0)) return startMotion;
-                throw new DoNotOptimizeException($"{state.name} contains a non-static clip with a non-standard speed");
+                throw new DoNotOptimizeException(Tr("layerToTreeService.containsANonStatic2", state.name));
             } else {
-                throw new DoNotOptimizeException($"{state.name} contains a non-static clip that is a blendtree not using motion time");
+                throw new DoNotOptimizeException(Tr("layerToTreeService.containsANonStatic", state.name));
             }
         }
 

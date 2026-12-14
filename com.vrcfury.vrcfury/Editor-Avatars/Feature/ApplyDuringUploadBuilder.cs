@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using UnityEditor;
 using UnityEngine.UIElements;
 using VF.Feature.Base;
@@ -9,7 +10,7 @@ using VF.Utils;
 using VF.Utils.Controller;
 
 namespace VF.Feature {
-    [FeatureTitle("Apply During Upload")]
+    [FeatureTitle("applyDuringUploadBuilder.title")]
     internal class ApplyDuringUploadBuilder : FeatureBuilder<ApplyDuringUpload> {
         [VFAutowired] private readonly RestingStateService restingState;
         [VFAutowired] private readonly ActionClipService actionClipService;
@@ -27,11 +28,10 @@ namespace VF.Feature {
             var content = new VisualElement();
 
             content.Add(VRCFuryEditorUtils.Info(
-                "The following actions will be applied and baked into the avatar during the upload process." +
-                " This is useful if you want to enforce a specific upload state of your prop, even if the user has messed with it in the editor."));
+                Tr("applyDuringUploadBuilder.theFollowingActionsWill")));
             
             content.Add(VRCFuryEditorUtils.Info(
-                "Note: 'Turn On' toggles automatically turn off their objects during upload, and thus do not need to be included here."));
+                Tr("applyDuringUploadBuilder.noteTurnOnToggles")));
 
             content.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("action")));
 

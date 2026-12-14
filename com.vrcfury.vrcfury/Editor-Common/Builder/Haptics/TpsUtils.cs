@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
@@ -50,7 +51,7 @@ namespace VF.Builder.Haptics {
             } else {
                 var uvs = mesh.uv;
                 if (uvs.Length != weights.Length)
-                    throw new VRCFBuilderException("Cannot recover a TPS texture mask because the plug mesh has no UVs");
+                    throw new VRCFBuilderException(Tr("tpsUtils.cannotRecoverATps"));
                 var points = uvs.Select(uv => uv * size).ToArray();
                 float Cross(Vector2 a, Vector2 b) => a.x * b.y - a.y * b.x;
                 foreach (var submesh in Enumerable.Range(0, mesh.subMeshCount)) {
@@ -113,7 +114,7 @@ namespace VF.Builder.Haptics {
                 if (baked) {
                     // TPS stores six IEEE floats per vertex, encoded as RGBA bytes in rows of 8190 texels.
                     if (texture.width < 8190 || (mesh.vertexCount * 6 - 1) / 8190 >= texture.height)
-                        throw new VRCFBuilderException("TPS baked vertex texture is too small for the plug mesh");
+                        throw new VRCFBuilderException(Tr("tpsUtils.tpsBakedVertexTexture"));
                     var pixels = readable.GetPixels32();
                     bool IsZero(int index) {
                         var pixel = pixels[(index / 8190) * texture.width + index % 8190];

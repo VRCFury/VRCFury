@@ -1,4 +1,5 @@
-﻿using UnityEditor;
+﻿using static VF.Localization.VFLocale;
+using UnityEditor;
 
 using VF.Utils;
 
@@ -6,7 +7,7 @@ namespace VF.Menu {
     internal static class TestCopyMenuItem {
         [VFInit]
         private static void InitHierarchyMenu() {
-            MenuUtils.AddAvatarHierarchyCommand("Build an Editor Test Copy", VRCFuryTestCopyMenuItem.BuildTestCopy);
+            MenuUtils.AddAvatarHierarchyCommand(Tr("testCopyMenuItem.buildAnEditorTest"), VRCFuryTestCopyMenuItem.BuildTestCopy);
         }
 
         [MenuItem(MenuItems.testCopy, priority = MenuItems.testCopyPriority)]

@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -13,7 +14,7 @@ using VF.Utils;
 using VRC.SDK3.Avatars.Components;
 
 namespace VF.Feature {
-    [FeatureTitle("Show In First Person")]
+    [FeatureTitle("showInFirstPersonBuilder.title")]
     internal class ShowInFirstPersonBuilder : FeatureBuilder<ShowInFirstPerson> {
         [VFAutowired] private readonly VFGameObject avatarObject;
         [VFAutowired] private readonly FakeHeadService fakeHead;
@@ -66,13 +67,7 @@ namespace VF.Feature {
         [FeatureEditor]
         public static VisualElement Editor() {
             return VRCFuryEditorUtils.Info(
-                "This component will automatically make this GameObject a child of the head bone, and will" +
-                " use constraint tricks to make it visible in first person.\n\n" +
-                "Warning:\n" +
-                "* Do not combine this with armature link.\n" +
-                "* First person objects cannot be attached to non-first-person" +
-                " objects, such as nose or ear bones.\n" +
-                "* World position will be maintained when reparented.");
+                Tr("showInFirstPersonBuilder.thisComponentWillAutomatically"));
         }
     }
 }

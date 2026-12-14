@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Linq;
 using UnityEditor;
@@ -19,7 +20,7 @@ namespace VF.Inspector {
             var materialEditor = (MaterialEditor)editor;
 
             using (new EditorGUILayout.VerticalScope(EditorStyles.inspectorDefaultMargins)) {
-                var expanded = EditorGUILayout.Foldout(SessionState.GetBool(FoldoutKey, false), "SPS Properties", true);
+                var expanded = EditorGUILayout.Foldout(SessionState.GetBool(FoldoutKey, false), Tr("spsMaterialEditor.spsProperties"), true);
                 SessionState.SetBool(FoldoutKey, expanded);
                 if (!expanded) return;
 

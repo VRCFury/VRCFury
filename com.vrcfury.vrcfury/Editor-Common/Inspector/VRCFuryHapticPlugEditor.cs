@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -134,12 +135,30 @@ namespace VF.Inspector {
             }
             var (selectedParam, selectedUnits) = parsed.Value;
             string ParameterLabel(string parameter) => parameter switch {
-                SpsParamInteractingWithLegacy => isSocket ? "Plug Is Legacy" : "Socket Is Legacy",
-                SpsParamInteractingWithOthers => isSocket ? "Plug is Other Player" : "Socket is Other Player",
+                SpsParamDepth => Tr("vrcFuryHapticPlugEditor.depth"),
+                SpsParamVelocity => Tr("vrcFuryHapticPlugEditor.velocity"),
+                SpsParamPlugLength => Tr("vrcFuryHapticPlugEditor.plugLength"),
+                SpsParamPlugRadius => Tr("vrcFuryHapticPlugEditor.plugRadius"),
+                SpsParamPlugEntryRadius => Tr("vrcFuryHapticPlugEditor.plugEntryRadius"),
+                SpsParamSocketIsHole => Tr("vrcFuryHapticPlugEditor.socketIsHole"),
+                SpsParamInteractingWithLegacy => isSocket ? Tr("vrcFuryHapticPlugEditor.plugIsLegacy") : Tr("vrcFuryHapticPlugEditor.socketIsLegacy"),
+                SpsParamInteractingWithOthers => isSocket ? Tr("vrcFuryHapticPlugEditor.plugIsOtherPlayer") : Tr("vrcFuryHapticPlugEditor.socketIsOtherPlayer"),
                 _ => parameter
             };
-            var paramField = new PopupField<string>("Parameter", parameters, selectedParam, ParameterLabel, ParameterLabel);
-            var unitsField = new PopupField<string>("Units", SpsUnits.ToList(), selectedUnits ?? SpsUnitsMeters);
+            string UnitLabel(string units) => units switch {
+                SpsUnitsLocal => Tr("depthActionDrawer.local"),
+                SpsUnitsMeters => Tr("depthActionDrawer.meters"),
+                SpsUnitsPlugLengths => Tr("vrcFuryHapticPlugEditor.plugLengths"),
+                _ => units
+            };
+            var paramField = new PopupField<string>(Tr("vrcFuryHapticPlugEditor.parameter"), parameters, selectedParam, ParameterLabel, ParameterLabel);
+            var unitsField = new PopupField<string>(
+                Tr("vrcFuryHapticPlugEditor.units"),
+                SpsUnits.ToList(),
+                selectedUnits ?? SpsUnitsMeters,
+                UnitLabel,
+                UnitLabel
+            );
             var metersWarning = SpsEditorUtils.MetersWarning();
             void UpdateUnitsVisibility(string units) {
                 unitsField.style.display = units == null ? DisplayStyle.None : DisplayStyle.Flex;
@@ -201,7 +220,7 @@ namespace VF.Inspector {
             var label = preview.Q<Label>();
             void Refresh() {
                 if (target == null) {
-                    label.text = "The selected SPS component is missing.";
+                    label.text = Tr("vrcFuryHapticPlugEditor.theSelectedSpsComponent");
                     return;
                 }
                 if (settings.GetObject() is not SpsChannelSettings value) return;
@@ -210,7 +229,10 @@ namespace VF.Inspector {
                 var others = configurer.GetLogicalChannels(target, false, value);
                 var channels = self.Union(others).OrderBy(c => c, StringComparer.Ordinal)
                     .Select(c => c + (self.Contains(c) && others.Contains(c) ? "" : self.Contains(c) ? " (Self)" : " (Others)"));
-                label.text = "Final channel list:\n" + string.Join("\n", channels.DefaultIfEmpty("none"));
+                label.text = Tr(
+                    "vrcFuryHapticPlugEditor.finalChannelList",
+                    string.Join("\n", channels.DefaultIfEmpty("none"))
+                );
             }
 
             preview.TrackProperty(settings, _ => Refresh());
@@ -222,30 +244,30 @@ namespace VF.Inspector {
         internal static VisualElement SpsChannelsEditor(UnityEngine.Component target, SerializedProperty settings) {
             var isPlug = target is VRCFuryHapticPlug;
             SerializedProperty Prop(string name) => settings.FindPropertyRelative(name);
-            var content = VRCFuryEditorUtils.Section("Channels", isPlug
-                ? "Filter which sockets this plug will target" : "Filter which plugs can target this socket");
+            var content = VRCFuryEditorUtils.Section(Tr("vrcFuryHapticPlugEditor.channels"), isPlug
+                ? Tr("vrcFuryHapticPlugEditor.filterWhichSocketsThis") : Tr("vrcFuryHapticPlugEditor.filterWhichPlugsCan"));
             var listProp = Prop("channels");
             content.Add(VRCFuryEditorUtils.List(
                 listProp,
                 renderItem: (item, _) => {
                     var entry = new VisualElement();
                     entry.Add(SpsChannelProp(item.FindPropertyRelative("id"), null));
-                    entry.Add(VRCFuryEditorUtils.CheckboxPair(item.FindPropertyRelative("allowSelf"), "Allow Self",
-                        item.FindPropertyRelative("allowOthers"), "Allow Others"));
+                    entry.Add(VRCFuryEditorUtils.CheckboxPair(item.FindPropertyRelative("allowSelf"), Tr("vrcFuryHapticPlugEditor.allowSelf"),
+                        item.FindPropertyRelative("allowOthers"), Tr("vrcFuryHapticPlugEditor.allowOthers")));
                     return entry;
                 },
                 max: SpsTags.MaxUserChannels
             ));
             var useSharedTag = Prop("useSharedTag");
-            content.Add(VRCFuryEditorUtils.BetterProp(useSharedTag, "Include Public SPS Channel",
-                tooltip: "Includes the public SPS channel for compatibility with most plugs and sockets."));
+            content.Add(VRCFuryEditorUtils.BetterProp(useSharedTag, Tr("vrcFuryHapticPlugEditor.includePublicSpsChannel"),
+                tooltip: Tr("vrcFuryHapticPlugEditor.includesThePublicSps")));
             content.Add(VRCFuryEditorUtils.RefreshOnChange(() => useSharedTag.boolValue ? new VisualElement()
-                : VRCFuryEditorUtils.Warn(isPlug ? "This plug does not include the public SPS channel, so it will not target most sockets!"
-                    : "This socket does not have the public SPS channel, so most plugs will not target it."), useSharedTag));
+                : VRCFuryEditorUtils.Warn(isPlug ? Tr("vrcFuryHapticPlugEditor.thisPlugDoesNot")
+                    : Tr("vrcFuryHapticPlugEditor.thisSocketDoesNot")), useSharedTag));
             if (isPlug) {
                 content.Add(VRCFuryEditorUtils.RefreshOnChange(() => useSharedTag.boolValue
-                    ? VRCFuryEditorUtils.BetterProp(Prop("useHipAvoidance"), "Exclude own hip sockets if plug is on hips",
-                        tooltip: "If this plug is on your hips, its public channel excludes sockets on your hips. Custom channels can still match them.")
+                    ? VRCFuryEditorUtils.BetterProp(Prop("useHipAvoidance"), Tr("vrcFuryHapticPlugEditor.excludeOwnHipSockets"),
+                        tooltip: Tr("vrcFuryHapticPlugEditor.ifThisPlugIs"))
                     : new VisualElement(), useSharedTag));
             }
             content.Add(FinalSpsChannels(target, settings));
@@ -272,30 +294,29 @@ namespace VF.Inspector {
             var enableSps = serializedObject.FindProperty("enableSps");
 
             if (DexProtectUtils.IsDexProtectPresent()) {
-                container.Add(VRCFuryEditorUtils.Warn("This avatar uses DexProtect. Plug may not scale properly when deforming. If affected, consider removing DexProtect."));
+                container.Add(VRCFuryEditorUtils.Warn(Tr("vrcFuryHapticPlugEditor.thisAvatarUsesDexprotect")));
             }
             if (MaterialLocker.UsesD4rk(target.owner().uploadRoots.First(), false)) {
-                container.Add(VRCFuryEditorUtils.Warn("This avatar uses D4rk Optimizer. Plug may break unexpectedly when deforming. If affected, consider removing D4rk Optimizer."));
+                container.Add(VRCFuryEditorUtils.Warn(Tr("vrcFuryHapticPlugEditor.thisAvatarUsesD4rk")));
             }
             
             container.Add(ConstraintWarning(target));
             
             var boneWarning = VRCFuryEditorUtils.Warn(
-                "WARNING: This renderer is rigged with bones, but you didn't put the SPS Plug inside a bone! When SPS is used" +
-                " with rigged meshes, you should put the SPS Plug inside the bone nearest the 'base'!");
+                Tr("vrcFuryHapticPlugEditor.warningThisRendererIs"));
             boneWarning.SetVisible(false);
             container.Add(boneWarning);
 
             var legacyMaterialWarning = VRCFuryEditorUtils.Warn(
-                "This plug's renderer uses DPS or TPS materials. There is no reason to do this with SPS. Replace the material with a normal non-deforming shader.");
+                Tr("vrcFuryHapticPlugEditor.thisPlugSRenderer"));
             legacyMaterialWarning.SetVisible(false);
             container.Add(legacyMaterialWarning);
 
-            var sizeSection = VRCFuryEditorUtils.Section("Size and Masking");
+            var sizeSection = VRCFuryEditorUtils.Section(Tr("vrcFuryHapticPlugEditor.sizeAndMasking"));
             container.Add(sizeSection);
             
             var autoMesh = serializedObject.FindProperty("autoRenderer");
-            sizeSection.Add(VRCFuryEditorUtils.BetterProp(autoMesh, "Automatically find mesh"));
+            sizeSection.Add(VRCFuryEditorUtils.BetterProp(autoMesh, Tr("vrcFuryHapticPlugEditor.automaticallyFindMesh")));
             sizeSection.Add(VRCFuryEditorUtils.RefreshOnChange(() => {
                 var c = new VisualElement();
                 if (!autoMesh.boolValue) {
@@ -305,48 +326,51 @@ namespace VF.Inspector {
             }, autoMesh));
 
             var autoLength = serializedObject.FindProperty("autoLength");
-            sizeSection.Add(VRCFuryEditorUtils.BetterProp(autoLength, "Detect length from mesh"));
+            sizeSection.Add(VRCFuryEditorUtils.BetterProp(autoLength, Tr("vrcFuryHapticPlugEditor.detectLengthFromMesh")));
             sizeSection.Add(VRCFuryEditorUtils.RefreshOnChange(() => {
                 var c = new VisualElement();
                 if (!autoLength.boolValue) {
-                    c.Add(VRCFuryEditorUtils.BetterProp(serializedObject.FindProperty("length"), "Length"));
+                    c.Add(VRCFuryEditorUtils.BetterProp(serializedObject.FindProperty("length"), Tr("vrcFuryHapticPlugEditor.length")));
                 }
                 return c;
             }, autoLength));
 
             var autoRadius = serializedObject.FindProperty("autoRadius");
-            sizeSection.Add(VRCFuryEditorUtils.BetterProp(autoRadius, "Detect radius from mesh"));
+            sizeSection.Add(VRCFuryEditorUtils.BetterProp(autoRadius, Tr("vrcFuryHapticPlugEditor.detectRadiusFromMesh")));
             sizeSection.Add(VRCFuryEditorUtils.RefreshOnChange(() => {
                 var c = new VisualElement();
                 if (!autoRadius.boolValue) {
-                    c.Add(VRCFuryEditorUtils.BetterProp(serializedObject.FindProperty("radius"), "Radius"));
+                    c.Add(VRCFuryEditorUtils.BetterProp(serializedObject.FindProperty("radius"), Tr("vrcFuryHapticPlugEditor.radius")));
                 }
                 return c;
             }, autoRadius));
             
             sizeSection.Add(VRCFuryEditorUtils.BetterProp(
                 serializedObject.FindProperty("useBoneMask"),
-                "Automatically mask using bone weights"
+                Tr("vrcFuryHapticPlugEditor.automaticallyMaskUsingBone")
             ));
 
             sizeSection.Add(VRCFuryEditorUtils.BetterProp(
                 serializedObject.FindProperty("textureMask"),
-                "Optional additional texture mask (white = 'do not deform or use in length calculations')"
+                Tr("vrcFuryHapticPlugEditor.optionalAdditionalTextureMask")
             ));
             
             sizeSection.Add(VRCFuryEditorUtils.Debug(refreshMessage: () => {
                 var size = PlugSizeDetector.GetWorldSize(target);
                 var text = new List<string>();
-                text.Add("Attached renderers: " + size.renderers.Select(r => r.owner().name).Join(", "));
-                text.Add($"Detected Length: {size.worldLength}m");
-                text.Add($"Detected Radius: {size.worldRadius}m");
+                text.Add(Tr(
+                    "vrcFuryHapticPlugEditor.attachedRenderers",
+                    size.renderers.Select(r => r.owner().name).Join(", ")
+                ));
+                text.Add(Tr("vrcFuryHapticPlugEditor.detectedLengthM", size.worldLength));
+                text.Add(Tr("vrcFuryHapticPlugEditor.detectedRadiusM", size.worldRadius));
 
-                text.Add("Patching Material Slots:");
+                text.Add(Tr("vrcFuryHapticPlugEditor.patchingMaterialSlots"));
                 foreach (var renderer in size.matSlots.GetKeys()) {
                     text.Add($"  {renderer.name}");
                     foreach (var slot in size.matSlots.Get(renderer)) {
-                        var matName = renderer.GetComponent<Renderer>()?.sharedMaterials[slot]?.name ?? "Unset";
-                        text.Add($"    #{slot} (currently {matName})");
+                        var matName = renderer.GetComponent<Renderer>()?.sharedMaterials[slot]?.name ?? Tr("vrcFuryHapticPlugEditor.unset");
+                        text.Add(Tr("vrcFuryHapticPlugEditor.currently", slot, matName));
                     }
                 }
 
@@ -363,23 +387,21 @@ namespace VF.Inspector {
                 return text.Join('\n');
             }));
             
-            container.Add(VRCFuryEditorUtils.BetterProp(enableSps, "Enable Deformation"));
+            container.Add(VRCFuryEditorUtils.BetterProp(enableSps, Tr("vrcFuryHapticPlugEditor.enableDeformation")));
             container.Add(VRCFuryEditorUtils.RefreshOnChange(() => {
                 var c = new VisualElement();
                 if (enableSps.boolValue) {
-                    var spsBox = VRCFuryEditorUtils.Section("Deformation (Super Plug Shader)", "This plug will deform toward sockets\nCheck out vrcfury.com/sps for details");
+                    var spsBox = VRCFuryEditorUtils.Section(Tr("vrcFuryHapticPlugEditor.deformationSuperPlugShader"), Tr("vrcFuryHapticPlugEditor.thisPlugWillDeform"));
                     c.Add(spsBox);
                     spsBox.Add(VRCFuryEditorUtils.BetterProp(
                         serializedObject.FindProperty("spsAutorig"),
-                        "Auto-Rig (If mesh is static, add bones and a physbone to make it sway)"
+                        Tr("vrcFuryHapticPlugEditor.autoRigIfMesh")
                     ));
                     
                     spsBox.Add(VRCFuryEditorUtils.BetterProp(
                         serializedObject.FindProperty("postBakeActions"),
-                        "Post-Bake Actions",
-                        tooltip: "SPS Plug meshes should be posed 'straight' so that length and pose calculations" +
-                                 " can be performed. If you'd like it to appear in a different way by default in game, you can add actions here" +
-                                 " which will be applied to the avatar after the calculations are finished."
+                        Tr("vrcFuryHapticPlugEditor.postBakeActions"),
+                        tooltip: Tr("vrcFuryHapticPlugEditor.spsPlugMeshesShould")
                     ));
 
                     var animatedProp = serializedObject.FindProperty("spsAnimatedEnabled");
@@ -391,17 +413,15 @@ namespace VF.Inspector {
                     });
                     spsBox.Add(VRCFuryEditorUtils.BetterProp(
                         serializedObject.FindProperty("spsAnimatedEnabled"),
-                        "Animated Toggle",
+                        Tr("vrcFuryHapticPlugEditor.animatedToggle"),
                         fieldOverride: animatedField,
-                        tooltip: "You can ANIMATE this box on and off with an animation clip, in order to" +
-                                 " turn deformation off during certain situations."
+                        tooltip: Tr("vrcFuryHapticPlugEditor.youCanAnimateThis")
                     ));
                     spsBox.Add(VRCFuryEditorUtils.BetterProp(
                         serializedObject.FindProperty("spsBlendshapes"),
-                        "Animated blendshapes to keep while deforming",
+                        Tr("vrcFuryHapticPlugEditor.animatedBlendshapesToKeep"),
                         fieldOverride: VRCFuryEditorUtils.List(serializedObject.FindProperty("spsBlendshapes")),
-                        tooltip: "Usually, SPS penetrators revert blendshapes back to exactly the way they look in the editor while deforming toward a socket." +
-                                 " You can specify up to 16 blendshapes in this list which can still be animated while deforming."
+                        tooltip: Tr("vrcFuryHapticPlugEditor.usuallySpsPenetratorsRevert")
                     ));
                 }
                 return c;
@@ -414,9 +434,9 @@ namespace VF.Inspector {
                     .OfType<SpsOptions>()
                     .FirstOrDefault();
                 if (options == null || options.legacySocketCompatibility) return null;
-                var legacySupport = VRCFuryEditorUtils.Section("Legacy Compatibility",
-                    "Compatibility with DPS/TPS/SPS1/SPS2 sockets");
-                legacySupport.Add(VRCFuryEditorUtils.Warn("Legacy socket compatibility is disabled in SPS Options. This plug will not target legacy sockets. Enable 'DPS/TPS/SPS1/SPS2 Sockets' under Legacy Compatibility to use them."));
+                var legacySupport = VRCFuryEditorUtils.Section(Tr("vrcFuryHapticPlugEditor.legacyCompatibility"),
+                    Tr("vrcFuryHapticPlugEditor.compatibilityWithDpsTps"));
+                legacySupport.Add(VRCFuryEditorUtils.Warn(Tr("vrcFuryHapticPlugEditor.legacySocketCompatibilityIs")));
                 return legacySupport;
             }));
 
@@ -424,9 +444,9 @@ namespace VF.Inspector {
             var list = serializedObject.FindProperty("depthActions2");
             container.Add(VRCFuryEditorUtils.CheckboxList(
                 list,
-                "Enable Depth Animations",
-                "Allows you to animate anything based on the proximity of a socket near this plug",
-                "Depth Animations",
+                Tr("vrcFuryHapticPlugEditor.enableDepthAnimations"),
+                Tr("vrcFuryHapticPlugEditor.allowsYouToAnimate"),
+                Tr("vrcFuryHapticPlugEditor.depthAnimations"),
                 VRCFuryEditorUtils.List(list, () => {
                     VRCFuryEditorUtils.AddToList(list, newAction => {
                         newAction.FindPropertyRelative("range").vector2Value = new Vector2(-1, 0);
@@ -439,7 +459,7 @@ namespace VF.Inspector {
             container.Add(GetOgbHapticsSection(haptics => {
                 haptics.Add(SpsEditorUtils.AutoHapticIdProp(
                     serializedObject.FindProperty("name"),
-                    "ID sent to OGB",
+                    Tr("vrcFuryHapticPlugEditor.idSentToOgb"),
                     target,
                     target.owner(),
                     avatar => avatar.GetComponentsInSelfAndChildren<VRCFuryHapticPlug>(),
@@ -450,18 +470,16 @@ namespace VF.Inspector {
             container.Add(SpsChannelsEditor(target, serializedObject.FindProperty("channelSettings")));
 
             var adv = new Foldout {
-                text = "Deprecated Options",
+                text = Tr("vrcFuryHapticPlugEditor.deprecatedOptions"),
                 value = false
             };
             container.Add(adv);
-            adv.Add(VRCFuryEditorUtils.BetterProp(serializedObject.FindProperty("position"), "Position (Deprecated, move the object instead)"));
-            adv.Add(VRCFuryEditorUtils.BetterProp(serializedObject.FindProperty("rotation"), "Rotation (Deprecated, move the object instead)"));
+            adv.Add(VRCFuryEditorUtils.BetterProp(serializedObject.FindProperty("position"), Tr("vrcFuryHapticPlugEditor.positionDeprecatedMoveThe")));
+            adv.Add(VRCFuryEditorUtils.BetterProp(serializedObject.FindProperty("rotation"), Tr("vrcFuryHapticPlugEditor.rotationDeprecatedMoveThe")));
             adv.Add(VRCFuryEditorUtils.BetterProp(serializedObject.FindProperty("unitsInMeters"),
-                "Length and radius are in world-space meters (Deprecated, specifying these in world units breaks if you resize the plug in the editor)",
-                tooltip: "When checked, manually entered length and radius ignore the plug object's scale at build time. " +
-                         "When unchecked, they use local units and are multiplied by the object's scale. " +
-                         "Automatically detected dimensions are unaffected."));
-            adv.Add(VRCFuryEditorUtils.BetterProp(serializedObject.FindProperty("useLegacyRendererFinder"), "Use legacy renderer search (Deprecated)"));
+                Tr("vrcFuryHapticPlugEditor.lengthAndRadiusAre"),
+                tooltip: Tr("vrcFuryHapticPlugEditor.whenCheckedManuallyEntered")));
+            adv.Add(VRCFuryEditorUtils.BetterProp(serializedObject.FindProperty("useLegacyRendererFinder"), Tr("vrcFuryHapticPlugEditor.useLegacyRendererSearch")));
 
             return container;
         }
@@ -477,13 +495,13 @@ namespace VF.Inspector {
             hapticsEnabledToggle.SetEnabled(false);
             container.Add(VRCFuryEditorUtils.BetterProp(
                 null,
-                "Enable OGB Haptics",
+                Tr("vrcFuryHapticPlugEditor.enableOgbHaptics"),
                 fieldOverride: hapticsEnabledToggle
             ));
 
-            var haptics = VRCFuryEditorUtils.Section("OGB Haptics");
+            var haptics = VRCFuryEditorUtils.Section(Tr("vrcFuryHapticPlugEditor.ogbHaptics"));
             if (!hapticsEnabled) {
-                haptics.Add(VRCFuryEditorUtils.Error("Haptics have been disabled in the VRCFury unity settings"));
+                haptics.Add(VRCFuryEditorUtils.Error(Tr("vrcFuryHapticPlugEditor.hapticsHaveBeenDisabled")));
             }
             buildBody(haptics);
             container.Add(haptics);
@@ -513,48 +531,47 @@ namespace VF.Inspector {
                 output.Clear();
                 if (tipLightPaths.Any()) {
                     var warning = VRCFuryEditorUtils.Warn(
-                        "Your avatar still contains legacy DPS tip lights!" +
-                        " Run Tools > VRCFury > SPS > Upgrade to SPS to finish upgrading this avatar to SPS.\n\n" +
-                        tipLightPaths.Join('\n')
+                        Tr(
+                            "vrcFuryHapticPlugEditor.yourAvatarStillContains",
+                            tipLightPaths.Join('\n')
+                        )
                     );
                     output.Add(warning);
                 }
                 if (orificeLightPaths.Any()) {
                     var warning = VRCFuryEditorUtils.Warn(
-                        "This avatar still contains legacy DPS orifice lights!" +
-                        " Run Tools > VRCFury > SPS > Upgrade to SPS to finish upgrading this avatar to SPS.\n\n" +
-                        orificeLightPaths.Join('\n')
+                        Tr(
+                            "vrcFuryHapticPlugEditor.thisAvatarStillContains",
+                            orificeLightPaths.Join('\n')
+                        )
                     );
                     output.Add(warning);
                 }
                 var inConstraints = c.owner().GetConstraints(true).Any();
                 if (inConstraints) {
                     var warning = VRCFuryEditorUtils.Warn(
-                        "This SPS component is used within a Constraint! " +
-                        "AVOID using SPS within constraints if at all possible. " +
-                        (isSocket
+                        Tr(
+                            "vrcFuryHapticPlugEditor.thisSpsComponentIs",
+                            (isSocket
                             ? "Sharing one socket in multiple locations will make your avatar LESS performant, not more! "
-                            : "") +
-                        " Check out https://vrcfury.com/sps/constraints for details.");
+                            : "")
+                        ));
                     output.Add(warning);
                 }
 
                 if (reg.TryGet("VRC_AV_INTERACT_SELF", out var val) && val != 1) {
                     output.Add(VRCFuryEditorUtils.Error(
-                        "You must enable 'Settings > Avatar > Avatar Interactions > Avatar Self Interact' in the VRChat settings" +
-                        " for SPS to work properly."
+                        Tr("vrcFuryHapticPlugEditor.youMustEnableSettings")
                     ));
                 }
                 if (reg.TryGet("VRC_AV_INTERACT_LEVEL", out var val2) && val2 != 2) {
                     output.Add(VRCFuryEditorUtils.Warn(
-                        "You do not have 'Settings > Avatar > Avatar Interactions > Avatar Allowed to Interact' set to 'Everyone' in the VRChat settings." +
-                        " This may prevent SPS from working properly with other players."
+                        Tr("vrcFuryHapticPlugEditor.youDoNotHave")
                     ));
                 }
                 if (reg.TryGet("PIXEL_LIGHT_COUNT", out var val3) && val3 != 3) {
                     output.Add(VRCFuryEditorUtils.Warn(
-                        "Your VRChat 'Pixel Light Count' setting is not set to HIGH. This may cause SPS to work improperly in some worlds." +
-                        " Please set 'Settings > Graphics > Advanced > Pixel Light Count' to 'High' in the VRChat settings."
+                        Tr("vrcFuryHapticPlugEditor.yourVrchatPixelLight")
                     ));
                 }
 
@@ -677,7 +694,10 @@ namespace VF.Inspector {
             if (isSelected) {
                 VRCFuryGizmoUtils.DrawText(
                     worldRoot + (worldEnd - worldRoot) / 2,
-                    "SPS Plug" + (error == null ? "" : $"\n({error})"),
+                    Tr(
+                        "vrcFuryHapticPlugEditor.spsPlug",
+                        (error == null ? "" : $"\n({error})")
+                    ),
                     Color.gray,
                     true
                 );

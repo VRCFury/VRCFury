@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -81,7 +82,12 @@ namespace VF.Utils.Controller {
                 var resolvedObject = VFResolvedObject.Load(rawBinding.path, context, rawBinding.type);
                 if (!resolvedObject.HasValue) {
                     output.changedFromOriginalSourceClip = true;
-                    output.RecordBindingChange($"Dropped '{rawBinding.path}' / {rawBinding.type.Name}.{rawBinding.propertyName} while rewriting its path.");
+                    output.RecordBindingChange(Tr(
+                        "vfClip.droppedWhileRewritingIts",
+                        rawBinding.path,
+                        rawBinding.type.Name,
+                        rawBinding.propertyName
+                    ));
                     continue;
                 }
                 var binding = VFBinding.From(resolvedObject.Value, rawBinding);
@@ -137,7 +143,7 @@ namespace VF.Utils.Controller {
                 if (!rawBinding.HasValue) {
                     context.ReportBindingChange?.Invoke(
                         this,
-                        $"Dropped {DescribeSourceBinding(binding)} because its target was removed or moved outside the Animator."
+                        Tr("vfClip.droppedBecauseItsTarget", DescribeSourceBinding(binding))
                     );
                     continue;
                 }
@@ -145,7 +151,11 @@ namespace VF.Utils.Controller {
                     && rawBinding.Value.path != binding.GetStoredPath()) {
                     context.ReportBindingChange(
                         this,
-                        $"Retargeted {DescribeSourceBinding(binding)} to '{rawBinding.Value.path}'."
+                        Tr(
+                            "vfClip.retargetedTo",
+                            DescribeSourceBinding(binding),
+                            rawBinding.Value.path
+                        )
                     );
                 }
                 savableCurves.Add((rawBinding.Value, curve));
@@ -264,12 +274,17 @@ namespace VF.Utils.Controller {
             foreach (var (binding, curve) in beforeCurves) {
                 var (newBinding, newCurve, curveUpdated) = rewriter.RewriteMatchedCurve(binding, curve);
                 if (newCurve == null) {
-                    if (originalSourceClip != null) RecordBindingChange($"Dropped {DescribeSourceBinding(binding)} during an animation rewrite.");
+                    if (originalSourceClip != null) RecordBindingChange(Tr("vfClip.droppedDuringAnAnimation", DescribeSourceBinding(binding)));
                     changes.Add((binding, null));
                 } else if (binding != newBinding) {
                     if (originalSourceClip != null && (binding.type != newBinding.type || binding.propertyName != newBinding.propertyName)) {
                         RecordBindingChange(
-                            $"Rewrote {DescribeSourceBinding(binding)} to {newBinding.type?.Name}.{newBinding.propertyName}."
+                            Tr(
+                                "vfClip.rewroteTo",
+                                DescribeSourceBinding(binding),
+                                newBinding.type?.Name,
+                                newBinding.propertyName
+                            )
                         );
                     }
                     changes.Add((binding, null));
@@ -331,7 +346,7 @@ namespace VF.Utils.Controller {
             if (matches == null) return;
             foreach (var binding in matches) {
                 if (originalSourceClip != null && !binding.IsAnimatorBinding()) {
-                    RecordBindingChange($"Dropped {DescribeSourceBinding(binding)} during binding cleanup.");
+                    RecordBindingChange(Tr("vfClip.droppedDuringBindingCleanup", DescribeSourceBinding(binding)));
                 }
                 curves.Remove(binding);
             }

@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using UnityEditor;
 using UnityEngine;
@@ -76,7 +77,7 @@ namespace VF.Inspector {
                     }
                     if (showPlus) {
                         var plus = new Button()
-                            .Text(singleLineEditor != null ? "+" : "Add Action +")
+                            .Text(singleLineEditor != null ? "+" : Tr("vrcFuryActionSetDrawer.addAction"))
                             .OnClick(OnPlus)
                             .FlexBasis(20)
                             .FlexGrow(showSingleLineEditor ? 0 : 1);

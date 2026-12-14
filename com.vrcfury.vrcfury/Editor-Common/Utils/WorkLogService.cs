@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -74,7 +75,7 @@ namespace VF.Utils {
                 builder.AppendLine();
             }
             if (notes.Count > 0) {
-                builder.AppendLine("Notes:");
+                builder.AppendLine(Tr("workLogService.notes"));
                 foreach (var note in notes) {
                     var indented = note?.Replace("\r\n", "\n").Replace('\r', '\n').Replace("\n", Environment.NewLine + "  ");
                     builder.AppendLine($"* {indented}");

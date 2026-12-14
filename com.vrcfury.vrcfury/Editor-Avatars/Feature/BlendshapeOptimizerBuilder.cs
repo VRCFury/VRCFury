@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -18,7 +19,7 @@ using VRC.SDK3.Avatars.Components;
 using VRC.SDKBase;
 
 namespace VF.Feature {
-    [FeatureTitle("Blendshape Optimizer")]
+    [FeatureTitle("blendshapeOptimizerBuilder.title")]
     [FeatureOnlyOneAllowed]
     [FeatureRootOnly]
     internal class BlendshapeOptimizerBuilder : FeatureBuilder<BlendshapeOptimizer> {
@@ -38,8 +39,7 @@ namespace VF.Feature {
         public static VisualElement Editor() {
             var content = new VisualElement();
             content.Add(VRCFuryEditorUtils.Info(
-                "This feature saves VRAM by baking non-animated blendshapes into the mesh" +
-                " and removing blendshapes whose position and normal changes are all tiny."
+                Tr("blendshapeOptimizerBuilder.thisFeatureSavesVram")
             ));
             return content;
         }
@@ -95,7 +95,11 @@ namespace VF.Feature {
                 var savedWeights = Enumerable.Range(0, blendshapeCount).Select(skin.GetBlendShapeWeight).ToArray();
                 var source = mesh;
                 mesh = skin.GetMutableMesh(
-                    $"Removed {blendshapeCount - animatedBlendshapeIds.Count} unanimated blendshapes and pruned {tinyShapes.Count} blendshapes with negligible deltas",
+                    Tr(
+                        "blendshapeOptimizerBuilder.removedUnanimatedBlendshapesAnd",
+                        blendshapeCount - animatedBlendshapeIds.Count,
+                        tinyShapes.Count
+                    ),
                     forceClone: true
                 );
                 mesh.ClearBlendShapes();
@@ -108,16 +112,20 @@ namespace VF.Feature {
                             // An empty frame keeps the slot valid. VRChat disables legacy lip sync if any viseme is missing.
                             emptyDeltas ??= new Vector3[mesh.vertexCount];
                             mesh.AddBlendShapeFrame(name, 100, emptyDeltas, null, null);
-                            mesh.WorkLog($"Cleared deltas for legacy viseme \"{name}\" ({deltas})");
+                            mesh.WorkLog(Tr("blendshapeOptimizerBuilder.clearedDeltasForLegacy", name, deltas));
                         } else {
-                            mesh.WorkLog($"Removed \"{name}\" ({deltas})");
+                            mesh.WorkLog(Tr("blendshapeOptimizerBuilder.removed", name, deltas));
                         }
                     } else if (animatedBlendshapeIds.Contains(id)) {
                         frames.CopyShape(source, id, mesh);
                     } else {
                         // Shapes with negative frame weights can contribute at renderer weight zero.
                         if (savedWeights[id] != 0 || source.GetBlendShapeFrameWeight(id, 0) <= 0) shapesToBake.Add(id);
-                        mesh.WorkLog($"Removed unanimated \"{name}\" at weight {savedWeights[id]}");
+                        mesh.WorkLog(Tr(
+                            "blendshapeOptimizerBuilder.removedUnanimatedAtWeight",
+                            name,
+                            savedWeights[id]
+                        ));
                     }
                 }
                 if (shapesToBake.Count > 0) BakeShapes(source, mesh, frames, shapesToBake, savedWeights);

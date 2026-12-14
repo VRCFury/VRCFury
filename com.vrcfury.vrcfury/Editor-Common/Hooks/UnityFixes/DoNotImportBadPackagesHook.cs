@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -14,7 +15,7 @@ namespace VF.Hooks.UnityFixes {
      * from unitypackages when they are already installed in the project.
      */
     internal static class DoNotImportBadPackagesHook {
-        private static readonly string WarningDialogTitle = "Asset Import Warning from VRCFury";
+        private static readonly string WarningDialogTitle = Tr("doNotImportBadPackagesHook.assetImportWarningFrom");
         
         private abstract class Reflection : ReflectionHelper {
             public static readonly Type PackageImportWindow = ReflectionUtils.GetTypeFromAnyAssembly("UnityEditor.PackageImport");
@@ -149,7 +150,7 @@ namespace VF.Hooks.UnityFixes {
             if (newItems.Length == items.Length) return;
 
             var removedCount = items.Length - newItems.Length;
-            Debug.Log($"VRCF removed {removedCount} conflicting items from the import dialog");
+            Debug.Log(Tr("doNotImportBadPackagesHook.vrcfRemovedConflictingItems", removedCount));
 
             var arr = Array.CreateInstance(Reflection.ImportPackageItem, newItems.Length);
             newItems.CopyTo(arr, 0);
@@ -164,17 +165,21 @@ namespace VF.Hooks.UnityFixes {
                 EditorApplication.delayCall += () => {
                     if (removedPoiFile) {
                         EditorUtility.DisplayDialog(WarningDialogTitle,
-                            "Poiyomi is already installed at " + poiProjectPaths.Join(',') +
-                            " and must be removed before importing a new version.", "Ok");
+                            Tr(
+                                "doNotImportBadPackagesHook.poiyomiIsAlreadyInstalled",
+                                poiProjectPaths.Join(',')
+                            ), Tr("common.ok"));
                     } else if (removedVrcsdkFile) {
                         if (vrcsdkProjectPaths.Any(p => p.StartsWith("Assets"))) {
                             EditorUtility.DisplayDialog(WarningDialogTitle,
-                                "The VRCSDK is already installed at " + vrcsdkProjectPaths.Join(',') +
-                                " and must be removed before importing a new version.", "Ok");
+                                Tr(
+                                    "doNotImportBadPackagesHook.theVrcsdkIsAlready2",
+                                    vrcsdkProjectPaths.Join(',')
+                                ), Tr("common.ok"));
                         } else {
                             EditorUtility.DisplayDialog(WarningDialogTitle,
-                                $"The VRCSDK is already installed as a package. Manage it in {AlcomUtils.GetName()}.",
-                                "Ok");
+                                Tr("doNotImportBadPackagesHook.theVrcsdkIsAlready", AlcomUtils.GetName()),
+                                Tr("common.ok"));
                         }
                     }
                 };

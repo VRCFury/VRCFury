@@ -1,10 +1,11 @@
+using static VF.Localization.VFLocale;
 using UnityEngine.UIElements;
 using VF.Feature.Base;
 using VF.Inspector;
 using VF.Model.Feature;
 
 namespace VF.Feature {
-    [FeatureTitle("Delete During Upload")]
+    [FeatureTitle("deleteDuringUploadBuilder.title")]
     internal class DeleteDuringUploadBuilder : FeatureBuilder<DeleteDuringUpload> {
 
         [FeatureEditor]
@@ -12,7 +13,7 @@ namespace VF.Feature {
             var content = new VisualElement();
 
             content.Add(VRCFuryEditorUtils.Info(
-                "This entire object, and all children, will be deleted during upload. No other VRCFury components stored within will be processed."));
+                Tr("deleteDuringUploadBuilder.thisEntireObjectAnd")));
 
             return content;
         }

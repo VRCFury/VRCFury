@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
@@ -14,7 +15,7 @@ using VRC.SDK3.Avatars.ScriptableObjects;
 
 namespace VF.Feature {
     
-    [FeatureTitle("Gestures")]
+    [FeatureTitle("gestureDriverBuilder.title")]
     internal class GestureDriverBuilder : FeatureBuilder<GestureDriver> {
         private int i = 0;
         private readonly Dictionary<string, VFAParam> lockMenuItems = new Dictionary<string, VFAParam>();
@@ -168,9 +169,9 @@ namespace VF.Feature {
             var handSigns = VRCFuryEditorUtils.RefreshOnChange(() => {
                 var w = new VisualElement().Row().AlignItems(Align.Center);
                 if ((GestureDriver.Hand)handProp.enumValueIndex == GestureDriver.Hand.COMBO) {
-                    w.Add(new Label("L").FlexBasis(10).TextAlign(TextAnchor.MiddleCenter));
+                    w.Add(new Label(Tr("gestureDriverBuilder.l")).FlexBasis(10).TextAlign(TextAnchor.MiddleCenter));
                     w.Add(VRCFuryEditorUtils.Prop(signProp).FlexGrow(1).FlexShrink(1));
-                    w.Add(new Label("R").FlexBasis(10).TextAlign(TextAnchor.MiddleCenter));
+                    w.Add(new Label(Tr("gestureDriverBuilder.r")).FlexBasis(10).TextAlign(TextAnchor.MiddleCenter));
                     w.Add(VRCFuryEditorUtils.Prop(comboSignProp).FlexGrow(1).FlexShrink(1));
                 } else {
                     w.Add(VRCFuryEditorUtils.Prop(signProp).FlexGrow(1).FlexShrink(1));
@@ -191,22 +192,22 @@ namespace VF.Feature {
             var exclusiveTagProp = gesture.FindPropertyRelative("exclusiveTag");
             var enableWeightProp = gesture.FindPropertyRelative("enableWeight");
 
-            row.Add(new Button().Text("Options").FlexBasis(70).OnClick(() => {
+            row.Add(new Button().Text(Tr("gestureDriverBuilder.options")).FlexBasis(70).OnClick(() => {
                 var advMenu = new GenericMenu();
-                advMenu.AddItem(new GUIContent("Customize transition time"), customTransitionTimeProp.boolValue, () => {
+                advMenu.AddItem(new GUIContent(Tr("gestureDriverBuilder.customizeTransitionTime")), customTransitionTimeProp.boolValue, () => {
                     customTransitionTimeProp.boolValue = !customTransitionTimeProp.boolValue;
                     gesture.serializedObject.ApplyModifiedProperties();
                 });
-                advMenu.AddItem(new GUIContent("Add 'Gesture Lock' toggle to menu"), enableLockMenuItemProp.boolValue,
+                advMenu.AddItem(new GUIContent(Tr("gestureDriverBuilder.addGestureLockToggle")), enableLockMenuItemProp.boolValue,
                     () => {
                         enableLockMenuItemProp.boolValue = !enableLockMenuItemProp.boolValue;
                         gesture.serializedObject.ApplyModifiedProperties();
                     });
-                advMenu.AddItem(new GUIContent("Enable exclusive tag"), enableExclusiveTagProp.boolValue, () => {
+                advMenu.AddItem(new GUIContent(Tr("gestureDriverBuilder.enableExclusiveTag")), enableExclusiveTagProp.boolValue, () => {
                     enableExclusiveTagProp.boolValue = !enableExclusiveTagProp.boolValue;
                     gesture.serializedObject.ApplyModifiedProperties();
                 });
-                advMenu.AddItem(new GUIContent("Use gesture weight (fist only)"), enableWeightProp.boolValue, () => {
+                advMenu.AddItem(new GUIContent(Tr("gestureDriverBuilder.useGestureWeightFist")), enableWeightProp.boolValue, () => {
                     enableWeightProp.boolValue = !enableWeightProp.boolValue;
                     gesture.serializedObject.ApplyModifiedProperties();
                 });
@@ -215,10 +216,10 @@ namespace VF.Feature {
             
             wrapper.Add(VRCFuryEditorUtils.RefreshOnChange(() => {
                 var w = new VisualElement();
-                if (customTransitionTimeProp.boolValue) w.Add(VRCFuryEditorUtils.Prop(transitionTimeProp, "Custom transition time (seconds)"));
-                if (enableLockMenuItemProp.boolValue) w.Add(VRCFuryEditorUtils.Prop(lockMenuItemProp, "Lock menu item path"));
-                if (enableExclusiveTagProp.boolValue) w.Add(VRCFuryEditorUtils.Prop(exclusiveTagProp, "Exclusive Tag"));
-                if (enableWeightProp.boolValue) w.Add(VRCFuryEditorUtils.WrappedLabel("Use gesture weight (fist only)"));
+                if (customTransitionTimeProp.boolValue) w.Add(VRCFuryEditorUtils.Prop(transitionTimeProp, Tr("gestureDriverBuilder.customTransitionTimeSeconds")));
+                if (enableLockMenuItemProp.boolValue) w.Add(VRCFuryEditorUtils.Prop(lockMenuItemProp, Tr("gestureDriverBuilder.lockMenuItemPath")));
+                if (enableExclusiveTagProp.boolValue) w.Add(VRCFuryEditorUtils.Prop(exclusiveTagProp, Tr("gestureDriverBuilder.exclusiveTag")));
+                if (enableWeightProp.boolValue) w.Add(VRCFuryEditorUtils.WrappedLabel(Tr("gestureDriverBuilder.useGestureWeightFist")));
                 return w;
             }, customTransitionTimeProp, enableLockMenuItemProp, enableExclusiveTagProp, enableWeightProp));
             

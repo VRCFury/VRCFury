@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -37,39 +38,42 @@ namespace VF.Inspector {
                     .Any(fwd => fwd.mode == FixWriteDefaults.FixWriteDefaultsMode.Disabled);
             }
 
-            yield return ('W', "Write Defaults still inconsistent", wdBroken);
-            yield return ('D', "d4rkAvatarOptimizer enabled", avatarObject != null && MaterialLocker.UsesD4rk(avatarObject, false));
-            yield return ('E', "DexProtect installed", DexProtectUtils.IsDexProtectPresent());
-            yield return ('H', "OSC haptics disabled", !HapticsToggleMenuItem.Get());
-            yield return ('N', "NDMF installed", ndmfPresent);
-            yield return ('P', "VRCFury disabled in Play Mode", !PlayModeMenuItem.Get());
-            yield return ('U', "VRCFury disabled on upload", !UseInUploadMenuItem.Get());
-            yield return ('C', "Constrained proportions disabled", !ConstrainedProportionsMenuItem.Get());
-            yield return ('A', "Automatic constraint upgrade disabled", !AutoUpgradeConstraintsMenuItem.Get());
+            yield return ('W', Tr("vrcfDebugLine.writeDefaultsStillInconsistent"), wdBroken);
+            yield return ('D', Tr("vrcfDebugLine.d4rkavataroptimizerEnabled"), avatarObject != null && MaterialLocker.UsesD4rk(avatarObject, false));
+            yield return ('E', Tr("vrcfDebugLine.dexprotectInstalled"), DexProtectUtils.IsDexProtectPresent());
+            yield return ('H', Tr("vrcfDebugLine.oscHapticsDisabled"), !HapticsToggleMenuItem.Get());
+            yield return ('N', Tr("vrcfDebugLine.ndmfInstalled"), ndmfPresent);
+            yield return ('P', Tr("vrcfDebugLine.vrcfuryDisabledInPlay"), !PlayModeMenuItem.Get());
+            yield return ('U', Tr("vrcfDebugLine.vrcfuryDisabledOnUpload"), !UseInUploadMenuItem.Get());
+            yield return ('C', Tr("vrcfDebugLine.constrainedProportionsDisabled"), !ConstrainedProportionsMenuItem.Get());
+            yield return ('A', Tr("vrcfDebugLine.automaticConstraintUpgradeDisabled"), !AutoUpgradeConstraintsMenuItem.Get());
 
             var bloodbornePresent = !string.IsNullOrEmpty(AssetDatabase.GUIDToAssetPath("0ad731f6b84696142a169af045691c7b"))
                 || !string.IsNullOrEmpty(AssetDatabase.GUIDToAssetPath("ba7e30ad00ad0c247a3f4e816f1f7d53"))
                 || !string.IsNullOrEmpty(AssetDatabase.GUIDToAssetPath("cc05f54cef1ff194fb23f8c1d552c492"))
                 || !string.IsNullOrEmpty(AssetDatabase.GUIDToAssetPath("0679cc74827adad45ace27875d62ef6e"))
                 || Directory.Exists("Packages/" + VRCFuryEditorUtils.Rev("enrobdoolb.nisaeca.moc"));
-            yield return ('B', "Bloodborne installed", bloodbornePresent);
-            yield return ('V', "VPM manifest missing", !File.Exists("Packages/vpm-manifest.json"));
+            yield return ('B', Tr("vrcfDebugLine.bloodborneInstalled"), bloodbornePresent);
+            yield return ('V', Tr("vrcfDebugLine.vpmManifestMissing"), !File.Exists("Packages/vpm-manifest.json"));
         }
 
         public static (string report, IList<string> debugParts) GetBuildInfo(VFGameObject avatarObject, bool isStillBroken) {
             var flags = GetFlags(avatarObject, isStillBroken).ToArray();
-            var buildMode = "Editor build";
-            if (Application.isPlaying) buildMode = "Play Mode";
-            else if (IsActuallyUploadingHook.IsPublishing()) buildMode = "Upload";
-            else if (IsActuallyUploadingHook.Get()) buildMode = "VRChat SDK build";
+            var buildMode = Tr("vrcfDebugLine.editorBuild");
+            if (Application.isPlaying) buildMode = Tr("vrcfDebugLine.playMode");
+            else if (IsActuallyUploadingHook.IsPublishing()) buildMode = Tr("vrcfDebugLine.upload");
+            else if (IsActuallyUploadingHook.Get()) buildMode = Tr("vrcfDebugLine.vrchatSdkBuild");
 
-            var report = $"VRCFury: {VRCFPackageUtils.Version}\n"
-                + $"Unity: {Application.unityVersion}\n"
-                + $"VRChat SDK Base: {VRCFPackageUtils.GetVersionFromId("com.vrchat.base")}\n"
-                + $"VRChat SDK Avatars: {VRCFPackageUtils.GetVersionFromId("com.vrchat.avatars")}\n"
-                + $"Target: {EditorUserBuildSettings.activeBuildTarget}\n"
-                + $"Mode: {buildMode}\n\n"
-                + flags.Select(flag => $"{flag.label}: {(flag.active ? "Yes" : "No")}").Join('\n');
+            var report = Tr(
+                "vrcfDebugLine.vrcfuryUnityVrchatSdk",
+                VRCFPackageUtils.Version,
+                Application.unityVersion,
+                VRCFPackageUtils.GetVersionFromId("com.vrchat.base"),
+                VRCFPackageUtils.GetVersionFromId("com.vrchat.avatars"),
+                EditorUserBuildSettings.activeBuildTarget,
+                buildMode,
+                flags.Select(flag => $"{flag.label}: {(flag.active ? Tr("common.yes") : Tr("common.no"))}").Join('\n')
+            );
             return (report, GetParts(flags));
         }
 
@@ -84,7 +88,7 @@ namespace VF.Inspector {
             var vrcsdkBase = VRCFPackageUtils.GetVersionFromId("com.vrchat.base");
             
             parts.Add(vrcsdkAvatar);
-            if (vrcsdkBase != vrcsdkAvatar) parts.Add("x" + vrcsdkBase);
+            if (vrcsdkBase != vrcsdkAvatar) parts.Add(Tr("vrcfDebugLine.x", vrcsdkBase));
 
             parts.Add(VRCFPackageUtils.Version);
 

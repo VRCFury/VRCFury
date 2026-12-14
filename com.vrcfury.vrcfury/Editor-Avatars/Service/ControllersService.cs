@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -38,7 +39,7 @@ namespace VF.Service {
         private VFAvatarController MakeController(VRCAvatarDescriptor.AnimLayerType type, bool skipAnimationClips = false) {
             if (!globals.useOriginalAssets && applyBaseMask && !controllerLoadingAllowed) {
                 throw new System.InvalidOperationException(
-                    "A playable-layer controller was loaded before the Load All Controllers build phase."
+                    Tr("controllersService.aPlayableLayerController")
                 );
             }
 

@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -106,11 +107,11 @@ namespace VF.Utils {
             }
             var patchMethod = patch.FindAsPatch();
             if (patchMethod == null) {
-                return new PatchObj { error = $"VRCFury Failed to find patch method: {patch.Id()}" };
+                return new PatchObj { error = Tr("harmonyUtils.vrcfuryFailedToFind2", patch.Id()) };
             }
             var originalMethod = original.FindAsOriginal(patchMethod);
             if (originalMethod == null) {
-                return new PatchObj { error = $"VRCFury Failed to find original method to patch: {original.Id()}" };
+                return new PatchObj { error = Tr("harmonyUtils.vrcfuryFailedToFind", original.Id()) };
             }
             if (IsInternal(originalMethod)) {
                 if (internalReplacementClass != null) {
@@ -121,7 +122,7 @@ namespace VF.Utils {
                         return new PatchObj { apply = () => Patch_Replace(originalMethod, replacement) };
                     }
                 }
-                return new PatchObj { error = $"VRCFury tried to patch a method, but it was internal, and a replacement wasn't available: {original.Id()}" };
+                return new PatchObj { error = Tr("harmonyUtils.vrcfuryTriedToPatch", original.Id()) };
             }
             return new PatchObj { apply = () => Patch_Simple(originalMethod, patchMethod, patchMode: patchMode) };
         }
@@ -178,7 +179,7 @@ namespace VF.Utils {
             } else if (patchMode == PatchMode.Finalizer) {
                 harmony.Patch(original, null, null, null, harmonyMethod);
             } else {
-                throw new Exception("Unknown patch mode: " + patchMode);
+                throw new Exception(Tr("harmonyUtils.unknownPatchMode", patchMode));
             }
         }
         
@@ -192,7 +193,7 @@ namespace VF.Utils {
             if (original == null || replacement == null) return;
 
             if (!IsInternal(original)) {
-                Debug.LogWarning($"VRCFury attempted to use harmony to replace a method that is not an internal: {original.Name}. This version of unity might not be supported.");
+                Debug.LogWarning(Tr("harmonyUtils.vrcfuryAttemptedToUse", original.Name));
                 return;
             }
 

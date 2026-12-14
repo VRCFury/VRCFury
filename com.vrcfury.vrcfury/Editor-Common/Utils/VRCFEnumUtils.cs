@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 
@@ -7,7 +8,7 @@ namespace VF.Utils {
             try {
                 return Enum.GetName(enumval.GetType(), enumval);
             } catch(Exception) {
-                return "Unknown Enum";
+                return Tr("vrcfEnumUtils.unknownEnum");
             }
         }
 

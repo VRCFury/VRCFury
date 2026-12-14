@@ -1,4 +1,5 @@
-﻿using UnityEditor;
+﻿using static VF.Localization.VFLocale;
+using UnityEditor;
 using VF.Utils;
 
 namespace VF.Menu {
@@ -13,12 +14,10 @@ namespace VF.Menu {
         private static void Click() {
             if (Get()) {
                 var ok = DialogUtils.DisplayDialog(
-                    "Warning",
-                    "Disabling this option can reduce in-game performance and can break assets which have been" +
-                    " 'Half-Upgraded' (meaning only the controllers or only the objects have been upgraded to VRC Constraints)." +
-                    " Are you sure you want to continue?",
-                    "Yes, disable constraint conversion",
-                    "Cancel"
+                    Tr("autoUpgradeConstraintsMenuItem.warning"),
+                    Tr("autoUpgradeConstraintsMenuItem.disablingThisOptionCan"),
+                    Tr("autoUpgradeConstraintsMenuItem.yesDisableConstraintConversion"),
+                    Tr("common.cancel")
                 );
                 if (!ok) return;
             }

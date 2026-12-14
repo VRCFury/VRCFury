@@ -1,4 +1,5 @@
-﻿using System;
+﻿using static VF.Localization.VFLocale;
+using System;
 using UnityEditor;
 using System.Collections.Generic;
 using System.Linq;
@@ -82,20 +83,20 @@ namespace VF.Inspector {
             var c = new VisualElement();
 
             if (!radius) {
-                var test = new Label(units == VRCFuryHapticSocket.DepthActionUnits.Plugs ? "Fully\n\u2193 Inserted" : units == VRCFuryHapticSocket.DepthActionUnits.Local ? "Tip inside\n\u2193 1 local-unit" : "Tip\n\u2193 inside 1m");
+                var test = new Label(units == VRCFuryHapticSocket.DepthActionUnits.Plugs ? Tr("depthActionSlider.fullyInserted") : units == VRCFuryHapticSocket.DepthActionUnits.Local ? Tr("depthActionSlider.tipInsideLocalUnit") : Tr("depthActionSlider.tipInsideM"));
                 test.style.position = Position.Absolute;
                 test.style.bottom = 15;
                 test.style.fontSize = 9;
                 c.Add(test);
 
-                var test2 = new Label("Tip at\n\u2193 Entrance");
+                var test2 = new Label(Tr("depthActionSlider.tipAtEntrance"));
                 test2.style.position = Position.Absolute;
                 test2.style.bottom = 15;
                 test2.style.left = Length.Percent(25);
                 test2.style.fontSize = 9;
                 c.Add(test2);
         
-                var test3 = new Label(units == VRCFuryHapticSocket.DepthActionUnits.Plugs ? "Tip 3 plug-lengths\naway \u2193" : units == VRCFuryHapticSocket.DepthActionUnits.Local ? "Tip 3 local-units\naway \u2193" : "Tip 3m\naway \u2193");
+                var test3 = new Label(units == VRCFuryHapticSocket.DepthActionUnits.Plugs ? Tr("depthActionSlider.tipPlugLengthsAway") : units == VRCFuryHapticSocket.DepthActionUnits.Local ? Tr("depthActionSlider.tipLocalUnitsAway") : Tr("depthActionSlider.tipMAway"));
                 test3.style.position = Position.Absolute;
                 test3.style.bottom = 15;
                 test3.style.right = 0;
@@ -267,7 +268,7 @@ namespace VF.Inspector {
             );
             changed.y = Mathf.Max(changed.x, changed.y);
             if (changed == current) return;
-            Undo.SetCurrentGroupName(radius ? "Edit SPS Plug Entry Radius Range" : "Edit SPS Depth Range");
+            Undo.SetCurrentGroupName(radius ? Tr("depthActionSlider.editSpsPlugEntry") : Tr("depthActionSlider.editSpsDepthRange"));
             WriteRange(range, changed);
             serialized.ApplyModifiedProperties();
             SetValueWithoutNotify(changed);
@@ -294,7 +295,7 @@ namespace VF.Inspector {
                 }
                 VRCFuryGizmoUtils.DrawText(
                     ring.HandlePosition(Vector3.right, radius),
-                    singleValue ? gizmoLabel : $"{(separateValues ? "D" : "R")}{actionIndex + 1} {(minimum ? "Off" : "Fully On")}",
+                    singleValue ? gizmoLabel : $"{(separateValues ? "D" : "R")}{actionIndex + 1} {(minimum ? Tr("depthActionSlider.off") : Tr("depthActionSlider.fullyOn"))}",
                     Handles.color,
                     left: true
                 );
@@ -387,7 +388,7 @@ namespace VF.Inspector {
                 );
                 VRCFuryGizmoUtils.DrawText(
                     position,
-                    $"D{actionIndex + 1} {(minimum ? "Fully On" : "Off")}",
+                    Tr("depthActionSlider.d", actionIndex + 1, (minimum ? "Fully On" : "Off")),
                     Handles.color,
                     left: true
                 );
@@ -538,8 +539,8 @@ namespace VF.Inspector {
             var reference = transformPath == null ? owner.transform
                 : serialized.FindProperty(transformPath)?.objectReferenceValue as Transform;
             var scale = reference != null ? reference.lossyScale.x : 0;
-            minMeters.text = $"{value.x * scale:G4} m";
-            maxMeters.text = $"{value.y * scale:G4} m";
+            minMeters.text = Tr("depthActionSlider.m", value.x * scale);
+            maxMeters.text = Tr("depthActionSlider.m", value.y * scale);
         }
 
         private void Changed(Vector2 newValue) {

@@ -1,14 +1,16 @@
 ﻿using System;
 
+using static VF.Localization.VFLocale;
+
 namespace VF.Feature.Base {
     [AttributeUsage(AttributeTargets.Class)]
     internal class FeatureFailWhenAddedAttribute : Attribute {
-        private string message;
+        private readonly string key;
 
-        public FeatureFailWhenAddedAttribute(string message) {
-            this.message = message;
+        public FeatureFailWhenAddedAttribute(string key) {
+            this.key = key;
         }
 
-        public string Message => message;
+        public string Message => Tr(key);
     }
 }

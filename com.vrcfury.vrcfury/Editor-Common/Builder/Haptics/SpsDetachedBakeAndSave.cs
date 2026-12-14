@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -41,7 +42,10 @@ namespace VF.Builder.Haptics {
                     }
                     VRCFuryHideGizmoUnlessSelectedExtensions.Hide(result.bakeRoot);
                 } catch (Exception e) {
-                    throw new ExceptionWithCause($"Failed to build SPS Socket: {socket.owner().GetDebugPath()}", e);
+                    throw new ExceptionWithCause(Tr(
+                        "spsDetachedBakeAndSave.failedToBuildSps2",
+                        socket.owner().GetDebugPath()
+                    ), e);
                 } finally {
                     UnityEngine.Object.DestroyImmediate(socket);
                 }
@@ -60,7 +64,7 @@ namespace VF.Builder.Haptics {
                     }
                     VRCFuryHideGizmoUnlessSelectedExtensions.Hide(result.bakeRoot);
                 } catch (Exception e) {
-                    throw new ExceptionWithCause($"Failed to build SPS Plug: {plug.owner().GetDebugPath()}", e);
+                    throw new ExceptionWithCause(Tr("spsDetachedBakeAndSave.failedToBuildSps", plug.owner().GetDebugPath()), e);
                 } finally {
                     UnityEngine.Object.DestroyImmediate(plug);
                 }

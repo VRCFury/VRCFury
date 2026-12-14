@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -92,8 +93,7 @@ namespace VF.Hooks {
                 if (builderType.IsDefined(typeof(FeatureRootOnlyAttribute), inherit: true)
                     && !AllowRootFeatures(gameObject, avatarObject)) {
                     throw new RenderFeatureEditorException(
-                        "To avoid abuse by prefab creators, this component can only be placed on the root object" +
-                        " containing the avatar descriptor, OR a child object containing ONLY vrcfury components."
+                        Tr("vrcFuryAvatarHook.toAvoidAbuseBy")
                     );
                 }
                 if (avatarObject != null) injector.Set("avatarObject", avatarObject);
@@ -103,7 +103,11 @@ namespace VF.Hooks {
                 if (!builderType.IsDefined(typeof(FeatureRootOnlyAttribute), inherit: true)) return;
                 var avatarObject = gameObject.GetAvatarRoot();
                 if (!AllowRootFeatures(gameObject, avatarObject)) {
-                    throw new Exception($"This VRCFury component ({title}) is only allowed on the root object of the avatar, but was found in {gameObject.GetPath(avatarObject)}.");
+                    throw new Exception(Tr(
+                        "vrcFuryAvatarHook.thisVrcfuryComponentIs2",
+                        title,
+                        gameObject.GetPath(avatarObject)
+                    ));
                 }
             };
 
@@ -171,20 +175,19 @@ namespace VF.Hooks {
                 if (!editingPrefab && !descriptors.Any()) {
                     if (entry.hasAnimators) {
                         warnings.Add(VRCFuryEditorUtils.Error(
-                            "Your avatar does not have a VRC Avatar Descriptor, and thus this component will not do anything! " +
-                            "Make sure that your avatar can actually be uploaded using the VRCSDK before attempting to add VRCFury things to it."));
+                            Tr("vrcFuryAvatarHook.yourAvatarDoesNot")));
                     } else {
                         warnings.Add(VRCFuryEditorUtils.Error(
-                            "This VRCFury component is not placed on an avatar, and thus will not do anything! " +
-                            "If you intended to include this in your avatar, make sure you've placed it within your avatar's " +
-                            "object, and not just alongside it in the scene."));
+                            Tr("vrcFuryAvatarHook.thisVrcfuryComponentIs")));
                     }
                 }
 
                 if (descriptors.Count > 1) {
                     warnings.Add(VRCFuryEditorUtils.Error(
-                        "There are multiple avatar descriptors in this hierarchy. Each avatar should only have one avatar descriptor on the avatar root." +
-                        " This may cause issues in this inspector or during your avatar build.\n\n" + descriptors.Select(d => d.owner().GetDebugPath()).Join('\n')));
+                        Tr(
+                            "vrcFuryAvatarHook.thereAreMultipleAvatar",
+                            descriptors.Select(d => d.owner().GetDebugPath()).Join('\n')
+                        )));
                 }
             };
 

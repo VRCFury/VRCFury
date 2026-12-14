@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Linq;
 using System.Reflection;
@@ -67,13 +68,13 @@ namespace VF.Utils {
 
         public static void Record(AnimationClip clip, VFGameObject baseObj, bool rewriteClip = true) {
             if (!ReflectionHelper.IsReady<Reflection>()) {
-                DialogUtils.DisplayDialog("VRCFury Animation Recorder",
-                    "VRCFury failed to initialize the recorder. Maybe this version of unity is not supported yet?", "Ok");
+                DialogUtils.DisplayDialog(Tr("recorderUtils.vrcfuryAnimationRecorder"),
+                    Tr("recorderUtils.vrcfuryFailedToInitialize"), Tr("common.ok"));
                 return;
             }
             if (IsRecording()) {
-                DialogUtils.DisplayDialog("VRCFury Animation Recorder", "An animation is already being recorded",
-                    "Ok");
+                DialogUtils.DisplayDialog(Tr("recorderUtils.vrcfuryAnimationRecorder"), Tr("recorderUtils.anAnimationIsAlready"),
+                    Tr("common.ok"));
                 return;
             }
 
@@ -164,7 +165,7 @@ namespace VF.Utils {
                     AnimatorObject = avatarObject,
                     ObjectPaths = VRCFObjectPathCache.GetPerFrame(avatarObject)
                 }) as VFClip;
-                if (wrapped == null) throw new Exception("Expected recording clip to load as VFClip");
+                if (wrapped == null) throw new Exception(Tr("recorderUtils.expectedRecordingClipTo"));
                 OverwriteClip(clip, wrapped.Save(avatarObject) as AnimationClip);
             }
 
@@ -175,7 +176,7 @@ namespace VF.Utils {
                         AnimatorObject = avatarObject,
                         ObjectPaths = VRCFObjectPathCache.GetPerFrame(avatarObject)
                     }) as VFClip;
-                    if (wrapped == null) throw new Exception("Expected recording clip to load as VFClip");
+                    if (wrapped == null) throw new Exception(Tr("recorderUtils.expectedRecordingClipTo"));
                     ProjectBindingsForRecorder(wrapped, baseObj, avatarObject);
                     OverwriteClip(clip, wrapped.Save(avatarObject) as AnimationClip);
                 }

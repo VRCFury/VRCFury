@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Linq;
 using UnityEditor;
@@ -18,7 +19,7 @@ namespace VF.Menu {
         
         public static void BuildTestCopy(VFGameObject originalObject) {
             if (originalObject == null || originalObject.GetComponent<VRCAvatarDescriptor>() == null) {
-                throw new ArgumentException("Test copies can only be built for avatars", nameof(originalObject));
+                throw new ArgumentException(Tr("vrcFuryTestCopyMenuItem.testCopiesCanOnly"), nameof(originalObject));
             }
 
             var cloneName = "VRCF Test Copy for " + originalObject.name;
@@ -35,7 +36,7 @@ namespace VF.Menu {
                 SceneManager.MoveGameObjectToScene(clone, originalObject.scene);
             }
             clone.name = cloneName;
-            Undo.RegisterCreatedObjectUndo(clone, "Create VRCF Test Copy");
+            Undo.RegisterCreatedObjectUndo(clone, Tr("vrcFuryTestCopyMenuItem.createVrcfTestCopy"));
             Selection.SetActiveObjectWithContext(clone, clone);
         }
 

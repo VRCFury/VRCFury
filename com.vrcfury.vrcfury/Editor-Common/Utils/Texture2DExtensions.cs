@@ -1,4 +1,5 @@
-﻿using System;
+﻿using static VF.Localization.VFLocale;
+using System;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
@@ -62,7 +63,13 @@ namespace VF.Utils {
                 output.filterMode = FilterMode.Bilinear;
                 output.wrapMode = TextureWrapMode.Clamp;
                 output.ReadPixelsFrom(resizeSource, RenderTextureReadWrite.Default);
-                output.WorkLog($"Resized from {original.width}x{original.height} to {outputWidth}x{outputHeight} to satisfy VRCSDK requirements");
+                output.WorkLog(Tr(
+                    "texture2DExtensions.resizedFromXTo",
+                    original.width,
+                    original.height,
+                    outputWidth,
+                    outputHeight
+                ));
             } else {
                 output = CloneReadable();
             }
@@ -78,7 +85,7 @@ namespace VF.Utils {
             compressedTypeTest.Compress(false);
             var autoCompressFormat = compressedTypeTest.format;
             EditorUtility.CompressTexture(output, autoCompressFormat, TextureCompressionQuality.Best);
-            output.WorkLog($"Compressed to satisfy VRCSDK requirements ({autoCompressFormat})");
+            output.WorkLog(Tr("texture2DExtensions.compressedToSatisfyVrcsdk", autoCompressFormat));
 
             return output;
         }

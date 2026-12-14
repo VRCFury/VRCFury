@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -45,20 +46,26 @@ namespace VF.Service {
                     var exists = avatarObject.Find(model.forceMergedName);
                     if (exists != null && exists != propBone) {
                         throw new Exception(
-                            $"Armature Link was asked to move an object to a destination with the forced name" +
-                            $" '{exists.GetPath(avatarObject)}', but that object already exists at the destination.");
+                            Tr(
+                                "armatureLinkService.armatureLinkWasAsked",
+                                exists.GetPath(avatarObject)
+                            ));
                     }
                     if (propBone.parent != avatarObject || propBone.name != model.forceMergedName) {
                         var source = propBone.GetPath(avatarObject, true);
                         mover.Move(propBone, avatarObject, model.forceMergedName);
-                        report.Add($"* Moved {source} to {propBone.GetPath(avatarObject, true)} using the configured merge name.");
+                        report.Add(Tr(
+                            "armatureLinkService.movedToUsingThe",
+                            source,
+                            propBone.GetPath(avatarObject, true)
+                        ));
                         appliedAny = true;
                     }
                 });
             }
             if (appliedAny) {
                 objectPaths.Capture();
-                workLog.AddSection("Armature Link Forced Names", report.Join('\n'));
+                workLog.AddSection(Tr("armatureLinkService.armatureLinkForcedNames"), report.Join('\n'));
             }
         }
 
@@ -110,7 +117,7 @@ namespace VF.Service {
                     );
                 });
             }
-            if (report.Count > 0) workLog.AddSection("Armature Link Report", report.Join('\n'));
+            if (report.Count > 0) workLog.AddSection(Tr("armatureLinkService.armatureLinkReport"), report.Join('\n'));
 
             // Clean up objects that don't need to exist anymore
             // (this should happen before toggle rewrites, so we don't have to add toggles for a ton of things that won't exist anymore)
@@ -146,7 +153,7 @@ namespace VF.Service {
                     if (usedReasons.ContainsKey(obj)) {
                         var debugInfo = obj.AddComponent<VRCFuryDebugInfo>();
                         debugInfo.debugInfo =
-                            "VRCFury Armature Link did not clean up this object because it is still used:\n";
+                            Tr("armatureLinkService.vrcfuryArmatureLinkDid");
                         debugInfo.debugInfo += usedReasons.Get(obj).OrderBy(a => a).Join('\n');
                     }
                 }
@@ -184,7 +191,11 @@ namespace VF.Service {
 
             report.Add($"* {links.propMain.GetPath(avatarObject, true)} → {links.avatarMain.GetPath(avatarObject, true)}");
             foreach (var (child, parent) in links.unmergedChildren) {
-                report.Add($"  No matching child for {child.GetPath(avatarObject, true)} under {parent.GetPath(avatarObject, true)}.");
+                report.Add(Tr(
+                    "armatureLinkService.noMatchingChildFor",
+                    child.GetPath(avatarObject, true),
+                    parent.GetPath(avatarObject, true)
+                ));
             }
 
             var (_, _, scalingFactor) = GetScalingFactor(model, links);
@@ -200,31 +211,38 @@ namespace VF.Service {
                     if (debugInfo != null) debugInfo.debugInfo += text + "\n\n";
                 }
                 if (saveDebugInfo) {
-                    AddDebugInfo("VRCFury Armature Link Debug Info\n" +
-                                 $"Armature link root: {links.propMain.GetPath(avatarObject, true)} -> {links.avatarMain.GetPath(avatarObject, true)}\n" +
-                                 $"This object: {propBone.GetPath(avatarObject, true)} -> {avatarBone.GetPath(avatarObject, true)}");
+                    AddDebugInfo(Tr(
+                        "armatureLinkService.vrcfuryArmatureLinkDebug",
+                        links.propMain.GetPath(avatarObject, true),
+                        links.avatarMain.GetPath(avatarObject, true),
+                        propBone.GetPath(avatarObject, true),
+                        avatarBone.GetPath(avatarObject, true)
+                    ));
                     var animSources = anim.GetDebugSources(propBone);
                     if (animSources.Count > 0) {
-                        AddDebugInfo("This object is animated:\n" + animSources.OrderBy(a => a).Join('\n'));
+                        AddDebugInfo(Tr(
+                            "armatureLinkService.thisObjectIsAnimated",
+                            animSources.OrderBy(a => a).Join('\n')
+                        ));
                     }
                 }
 
                 bool ShouldReparent() {
                     if (propBone == links.propMain) {
-                        AddDebugInfo("This object was forced to link because it is the root of the armature link");
+                        AddDebugInfo(Tr("armatureLinkService.thisObjectWasForced2"));
                         return true;
                     }
                     if (avatarHumanoidBones.Contains(avatarBone)) {
-                        AddDebugInfo("This object was forced to link because it is a humanoid bone on the avatar");
+                        AddDebugInfo(Tr("armatureLinkService.thisObjectWasForced"));
                         return true;
                     }
                     if (doNotReparent.Contains(propBone)) {
-                        AddDebugInfo("This object was not linked because a parent object was animated or part of a physbone (check the parent's debug info)");
+                        AddDebugInfo(Tr("armatureLinkService.thisObjectWasNot"));
                         didNotReparent.Add(propBone);
                         return false;
                     }
                     if (propBone.GetSelfAndAllParents().Any(parent => didNotReparent.Contains(parent))) {
-                        AddDebugInfo("This object was not linked because a parent object was animated or part of a physbone (check the parent's debug info)");
+                        AddDebugInfo(Tr("armatureLinkService.thisObjectWasNot"));
                         return false;
                     }
                     return true;
@@ -239,7 +257,10 @@ namespace VF.Service {
                 }
 
                 if (!ShouldReparent()) {
-                    report.Add($"  Kept {propBone.GetPath(avatarObject, true)} in its original branch to preserve animation or PhysBone behavior.");
+                    report.Add(Tr(
+                        "armatureLinkService.keptInItsOriginal",
+                        propBone.GetPath(avatarObject, true)
+                    ));
                     continue;
                 }
 
@@ -248,7 +269,7 @@ namespace VF.Service {
                     foreach (var c in constraintsByTarget.Value[propBone].Where(c => c.GetComponent() != null && c.IsParent())) {
                         c.Destroy();
                         AddDebugInfo(
-                            "An existing parent constraint component was removed, because it was probably a leftover from before Armature Link");
+                            Tr("armatureLinkService.anExistingParentConstraint"));
                     }
                 }
 
@@ -272,18 +293,18 @@ namespace VF.Service {
 
                 if (model.alignPosition) {
                     propBone.worldPosition = avatarBone.worldPosition;
-                    AddDebugInfo($"Aligned to parent position");
+                    AddDebugInfo(Tr("armatureLinkService.alignedToParentPosition"));
                 }
                 if (model.alignRotation) {
                     propBone.worldRotation = avatarBone.worldRotation;
-                    AddDebugInfo($"Aligned to parent rotation");
+                    AddDebugInfo(Tr("armatureLinkService.alignedToParentRotation"));
                 }
                 if (model.forceOneWorldScale) {
                     propBone.worldScale = Vector3.one;
-                    AddDebugInfo($"Forced to 1 world scale");
+                    AddDebugInfo(Tr("armatureLinkService.forcedToWorldScale"));
                 } else if (model.alignScale) {
                     propBone.worldScale = avatarBone.worldScale * scalingFactor;
-                    AddDebugInfo($"Aligned to parent scale (with multiplier {scalingFactor})");
+                    AddDebugInfo(Tr("armatureLinkService.alignedToParentScale", scalingFactor));
                 }
 
                 var newName = $"[VF{new Random().Next(100,999)}] {propBone.name}";
@@ -304,7 +325,7 @@ namespace VF.Service {
                     current = GameObjects.Create($"Toggle From {original.name}", current, removeFromPhysbones: false);
                     current.active = original.active;
                     toggleSources.Add(current, original);
-                    AddDebugInfo($"A toggle wrapper object was added to maintain the animated toggle of {original.name}");
+                    AddDebugInfo(Tr("armatureLinkService.aToggleWrapperObject", original.name));
                 }
 
                 // The new branch was already excluded when its outer wrapper was created.
@@ -371,7 +392,7 @@ namespace VF.Service {
                             if (bones[i] == from) bindposes[i] = transform * bindposes[i];
                         }
                         mesh.bindposes = bindposes;
-                        const string reason = "Updated bind poses to reuse bones on the base armature";
+                        var reason = Tr("armatureLinkService.updatedBindPoses");
                         if (!mesh.GetWorkLog().Contains(reason)) mesh.WorkLog(reason);
                     }
 
@@ -439,7 +460,7 @@ namespace VF.Service {
                 if (countExistanceAsUsage) {
                     var owner = component.owner();
                     usedObjects.Add(owner);
-                    reasons?.Put(owner, $"Contains {component.GetType().Name} component");
+                    reasons?.Put(owner, Tr("armatureLinkService.containsComponent", component.GetType().Name));
                 }
 
                 if (scanInternals) {
@@ -461,7 +482,11 @@ namespace VF.Service {
                         }
                         usedObjects.Add(target);
                         if (reasons != null) {
-                            location ??= " in " + component.GetType().Name + " on " + component.owner().GetPath(avatarObject, true);
+                            location ??= Tr(
+                                "armatureLinkService.inOn",
+                                component.GetType().Name,
+                                component.owner().GetPath(avatarObject, true)
+                            );
                             reasons.Put(target, path + location);
                         }
                     }
@@ -475,7 +500,7 @@ namespace VF.Service {
                     // Shared ancestors already have this reason, along with all their parents.
                     if (!visitedParents.Add(parent)) break;
                     usedObjects.Add(parent);
-                    reasons?.Put(parent, "A child object is used");
+                    reasons?.Put(parent, Tr("armatureLinkService.aChildObjectIs"));
                     if (parent == avatarObject) break;
                 }
             }
@@ -533,14 +558,12 @@ namespace VF.Service {
             foreach (var b in armatureCache.GetAllBones().Values) {
                 if (b != null && b.IsSameOrChildOf(propBone)) {
                     throw new VRCFBuilderException(
-                        "Link From is part of the avatar's armature." +
-                        " The object dragged into Armature Link should not be a bone from the avatar's armature." +
-                        " If you are linking clothes, be sure to drag in the main bone from the clothes' armature instead!");
+                        Tr("armatureLinkService.linkFromIsPart"));
                 }
             }
 
             if (!model.linkTo.Any()) {
-                throw new Exception("'Link To' field is empty");
+                throw new Exception(Tr("armatureLinkService.linkToFieldIs"));
             }
 
             IEnumerable<ObjectReference> attempts = model.linkTo;
@@ -598,19 +621,19 @@ namespace VF.Service {
                             if (childAvatarBone == null) {
                                 if (childPropBone.name == b) {
                                     childAvatarBone = checkAvatarBone;
-                                    links.hacksUsed.Add("Clothes have extra mid-bone: " + b);
+                                    links.hacksUsed.Add(Tr("armatureLinkService.clothesHaveExtraMid", b));
                                     recurseButDoNotLink = true;
                                     break;
                                 }
                                 childAvatarBone = objectPaths.Find(checkAvatarBone, b + "/" + searchName);
                                 if (childAvatarBone != null) {
-                                    links.hacksUsed.Add("Avatar has extra mid-bone: " + b);
+                                    links.hacksUsed.Add(Tr("armatureLinkService.avatarHasExtraMid", b));
                                     break;
                                 }
                                 if (checkAvatarBone.name == b) {
                                     childAvatarBone = objectPaths.Find(checkAvatarBone, "../" + searchName);
                                     if (childAvatarBone != null) {
-                                        links.hacksUsed.Add("Avatar has fake mid-bone: " + b);
+                                        links.hacksUsed.Add(Tr("armatureLinkService.avatarHasFakeMid", b));
                                         break;
                                     }
                                 }

@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -53,7 +54,7 @@ namespace VF.Inspector {
     internal static class VRCFuryHapticSocketGizmo {
         internal static void DrawEditableStops(IEnumerable<Transform> stops) {
             foreach (var stop in stops.Take(SpsTags.MaxUserPathStops).Where(stop => stop != null).Distinct()) {
-                VRCFuryGizmoUtils.DrawTransformHandle(stop, "Transform SPS Path Node");
+                VRCFuryGizmoUtils.DrawTransformHandle(stop, Tr("vrcFuryHapticSocketGizmo.transformSpsPathNode"));
             }
         }
 
@@ -84,20 +85,26 @@ namespace VF.Inspector {
         }
 
         static string GetSocketText(DeformationNode? node, string name, string system = "SPS") {
-            var text = "SPS Socket";
+            var text = Tr("vrcFuryHapticSocketGizmo.spsSocket");
             if (!string.IsNullOrWhiteSpace(name)) text += $" '{name}'";
             if (!BuildTargetUtils.IsDesktop()) {
-                text += " (Deformation Disabled)\nThis is an Android/iOS project!";
+                text += Tr("vrcFuryHapticSocketGizmo.deformationDisabledThisIs");
             } else if (!node.HasValue) {
-                text += " (Deformation disabled)";
+                text += Tr("vrcFuryHapticSocketGizmo.deformationDisabled");
             } else if (node.Value.collapse) {
-                text += $" (Hole)\n{(system == "SPS3" ? "SPS3 plug" : "Plug")} follows orange arrow";
+                text += Tr(
+                    "vrcFuryHapticSocketGizmo.holeFollowsOrangeArrow",
+                    (system == "SPS3" ? "SPS3 plug" : "Plug")
+                );
             } else if (node.Value.twoWay) {
                 text += system == "SPS3"
-                    ? " (Ring)\nSPS3 plug enters either direction"
-                    : $" (Ring)\n{system} enters either direction\nDPS/TPS only follow orange arrow";
+                    ? Tr("vrcFuryHapticSocketGizmo.ringSps3PlugEnters")
+                    : Tr("vrcFuryHapticSocketGizmo.ringEntersEitherDirection", system);
             } else {
-                text += $" (One-Way Ring)\n{(system == "SPS3" ? "SPS3 plug" : "Plug")} follows orange arrow";
+                text += Tr(
+                    "vrcFuryHapticSocketGizmo.oneWayRingFollows",
+                    (system == "SPS3" ? "SPS3 plug" : "Plug")
+                );
             }
             return text;
         }
@@ -307,7 +314,10 @@ namespace VF.Inspector {
                 if (selected) {
                     VRCFuryGizmoUtils.DrawText(
                         legacyOrigin,
-                        "\nLegacy " + GetSocketText(legacyNode, "", "SPS1/SPS2").Replace("SPS Socket", "SPS Socket Override"),
+                        Tr(
+                            "vrcFuryHapticSocketGizmo.legacy",
+                            GetSocketText(legacyNode, "", "SPS1/SPS2").Replace("SPS Socket", "SPS Socket Override")
+                        ),
                         Color.gray,
                         true,
                         true
@@ -333,7 +343,7 @@ namespace VF.Inspector {
                 : Quaternion.identity;
             var newOffsetWorld = Handles.PositionHandle(offsetWorld, handleRotation);
             if (EditorGUI.EndChangeCheck()) {
-                Undo.RecordObject(socket, "Move SPS Legacy Light Offset");
+                Undo.RecordObject(socket, Tr("vrcFuryHapticSocketGizmo.moveSpsLegacyLight"));
                 socket.legacyOffsetLocal = socketTransformWorld.InverseTransformPoint(newOffsetWorld);
                 socket.Dirty();
             }

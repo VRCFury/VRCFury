@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -27,7 +28,7 @@ namespace VF.Service {
 
         private ActionBuilder GetBuilder(Action action) {
             var type = FeatureFinder.GetBuilderType(action.GetType());
-            if (type == null) throw new Exception($"Unknown action type {action.GetType().Name}");
+            if (type == null) throw new Exception(Tr("actionClipService.unknownActionType", action.GetType().Name));
             return (ActionBuilder)injector.GetService(type);
         }
 
@@ -49,7 +50,7 @@ namespace VF.Service {
         internal static IList<Action> GetActiveActions([CanBeNull] State actionSet) {
             if (actionSet == null) return new List<Action>();
             return actionSet.actions.Where(action => {
-                if (action == null) throw new Exception("Action list contains a corrupt action");
+                if (action == null) throw new Exception(Tr("actionClipService.actionListContainsA"));
                 if (action.desktopActive || action.androidActive) {
                     var isDesktop = BuildTargetUtils.IsDesktop();
                     if (!isDesktop && !action.androidActive) return false;

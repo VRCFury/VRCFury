@@ -1,4 +1,5 @@
-﻿using UnityEditor;
+﻿using static VF.Localization.VFLocale;
+using UnityEditor;
 using VF.Utils;
 
 namespace VF.Menu {
@@ -13,11 +14,10 @@ namespace VF.Menu {
         private static void Click() {
             if (!Get()) {
                 var ok = DialogUtils.DisplayDialog(
-                    "Warning",
-                    "This will cause SPS patched shaders to keep inline includes, allowing SPS shader includes to be changed live while in play mode until unity is restarted. This is less performant.\n\n" +
-                    "Are you sure you want to enable dev mode?",
-                    "Enable Internal Dev Mode",
-                    "Cancel"
+                    Tr("spsDevModeMenuItem.warning"),
+                    Tr("spsDevModeMenuItem.thisWillCauseSps"),
+                    Tr("spsDevModeMenuItem.enableInternalDevMode"),
+                    Tr("common.cancel")
                 );
                 if (!ok) return;
             }

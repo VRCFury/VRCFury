@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Linq;
 using UnityEngine;
 using VF.Feature;
@@ -51,7 +52,7 @@ namespace VF.Service {
         }
 
         public void RegisterLegacyObject(VFGameObject obj) {
-            BuildScope.Run($"legacy contact on {obj.GetDebugPath()}", () => {
+            BuildScope.Run(Tr("spsOptionsService.legacyContactOn", obj.GetDebugPath()), () => {
                 var gate = GameObjects.Create("Legacy Mode", obj.parent);
                 obj.SetParent(gate, false);
                 gate.active = false;
@@ -76,24 +77,24 @@ namespace VF.Service {
 
             var builder = GetOptionsBuilder();
             BuildScope.Run(
-                builder != null ? globals.DescribeFeature(builder) : "Default SPS menu settings",
+                builder != null ? globals.DescribeFeature(builder) : Tr("spsOptionsService.defaultSpsMenuSettings"),
                 () => QueueMenuChanges(mainPath)
             );
         }
 
         private void QueueMenuChanges(string mainPath) {
-            BuildScope.Run("collecting legacy SPS menus", () => {
+            BuildScope.Run(Tr("spsOptionsService.collectingLegacySpsMenus"), () => {
                 menuChanges.AddExtraAction(new MoveMenuItem { fromPath = "Holes", toPath = mainPath });
                 menuChanges.AddExtraAction(new MoveMenuItem { fromPath = "Sockets", toPath = mainPath });
             });
             if (mainPath != "SPS") {
                 BuildScope.Run(
-                    "using the configured SPS menu path",
+                    Tr("spsOptionsService.usingTheConfiguredSps"),
                     () => menuChanges.AddExtraAction(new MoveMenuItem { fromPath = "SPS", toPath = mainPath })
                 );
             }
 
-            BuildScope.Run("setting the SPS menu icon", () => {
+            BuildScope.Run(Tr("spsOptionsService.settingTheSpsMenu"), () => {
                 var icon = GetOptions().menuIcon?.Get()
                            ?? VRCFuryEditorUtils.GetResource<Texture2D>("sps_icon.png");
                 menuChanges.AddExtraAction(new SetIcon { path = mainPath, icon = icon });

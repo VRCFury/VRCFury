@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using static VF.Localization.VFLocale;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using VF.Builder;
@@ -45,8 +46,11 @@ namespace VF.Service {
             var avatarPosition = avatarObject.worldPosition;
             foreach (var (renderer, before) in renderers) {
                 lines.Add($"* {renderer.owner().GetPath(avatarObject, true)}");
-                lines.Add($"  Before: {FormatBounds(before, avatarPosition)}");
-                lines.Add($"  After:  {FormatBounds(renderer.bounds, avatarPosition)}");
+                lines.Add(Tr("boundingBoxFixService.before", FormatBounds(before, avatarPosition)));
+                lines.Add(Tr(
+                    "boundingBoxFixService.after",
+                    FormatBounds(renderer.bounds, avatarPosition)
+                ));
 
                 var bounds = before;
                 bounds.Encapsulate(avatarPosition);
@@ -59,17 +63,24 @@ namespace VF.Service {
             }
 
             var summary = maxRenderer != null
-                ? $"Largest renderer before adjustment: {maxRenderer.owner().GetPath(avatarObject, true)}\n"
-                  + $"Sum of bounds extents after including the avatar root: {maxLinear} m\n\n"
+                ? Tr(
+                    "boundingBoxFixService.largestRendererBeforeAdjustment",
+                    maxRenderer.owner().GetPath(avatarObject, true),
+                    maxLinear
+                )
                 : "";
             workLog.AddSection(
-                "Bounding Box Report",
-                summary + "Bounds in world axes (meters, centers relative to avatar root):\n" + lines.Join('\n')
+                Tr("boundingBoxFixService.boundingBoxReport"),
+                Tr("boundingBoxFixService.boundsInWorldAxes", summary, lines.Join('\n'))
             );
         }
 
         private static string FormatBounds(Bounds bounds, Vector3 avatarPosition) =>
-            $"center {(bounds.center - avatarPosition).ToString("G6")}, size {bounds.size.ToString("G6")}";
+            Tr(
+                "boundingBoxFixService.centerSize",
+                (bounds.center - avatarPosition).ToString("G6"),
+                bounds.size.ToString("G6")
+            );
 
         private void AdjustBoundingBox(SkinnedMeshRenderer renderer, Renderer[] allRenderers) {
             var usesLights = renderer.sharedMaterials.Any(mat =>

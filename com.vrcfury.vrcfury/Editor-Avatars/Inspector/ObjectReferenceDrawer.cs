@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -68,9 +69,9 @@ namespace VF.Inspector {
                 var mode = ((ObjectReference)property.GetObject()).mode;
                 var content = new VisualElement();
                 var modes = new List<(ObjectReference.Mode mode, string label)> {
-                    (ObjectReference.Mode.Bone, "Avatar Bone"),
-                    (ObjectReference.Mode.ObjectReference, "Object Reference"),
-                    (ObjectReference.Mode.ObjectPath, "Object Path")
+                    (ObjectReference.Mode.Bone, Tr("objectReferenceDrawer.avatarBone")),
+                    (ObjectReference.Mode.ObjectReference, Tr("objectReferenceDrawer.objectReference")),
+                    (ObjectReference.Mode.ObjectPath, Tr("objectReferenceDrawer.objectPath"))
                 }.Where(choice => options.allowBone || mode == ObjectReference.Mode.Bone || choice.mode != ObjectReference.Mode.Bone).ToList();
                 var choices = new PopupField<string>(modes.Select(choice => choice.label).ToList(), modes.FindIndex(choice => choice.mode == mode));
                 choices.RegisterValueChangedCallback(_ => {
@@ -92,10 +93,10 @@ namespace VF.Inspector {
                 mainField.style.flexShrink = 1;
                 row.Add(mainField.FlexGrow(1).FlexBasis(0));
                 if (mode != ObjectReference.Mode.ObjectPath && (options.showOffsetPath || !string.IsNullOrEmpty(offset.stringValue)))
-                    content.Add(VRCFuryEditorUtils.Prop(offset, "Offset Path"));
+                    content.Add(VRCFuryEditorUtils.Prop(offset, Tr("objectReferenceDrawer.offsetPath")));
 
                 if (mode == ObjectReference.Mode.ObjectPath)
-                    content.Add(VRCFuryEditorUtils.Info("Object paths are uncommon. Use an avatar-relative path only when referencing an object outside the prefab you're making. Otherwise, use an object reference."));
+                    content.Add(VRCFuryEditorUtils.Info(Tr("objectReferenceDrawer.objectPathsAreUncommon")));
 
                 content.Add(VRCFuryEditorUtils.RefreshOnChange(() => {
                     var warnings = new VisualElement();
@@ -103,9 +104,12 @@ namespace VF.Inspector {
                         var avatarRoot = GetAvatarRoot(property);
                         var target = ((ObjectReference)property.GetObject()).Resolve(avatarRoot);
                         if (options.allowBone && mode != ObjectReference.Mode.Bone && IsBone(target, avatarRoot))
-                            warnings.Add(VRCFuryEditorUtils.Warn("The selected object is an avatar bone. Use Avatar Bone mode so addon prefabs can work on different avatars."));
+                            warnings.Add(VRCFuryEditorUtils.Warn(Tr("objectReferenceDrawer.theSelectedObjectIs")));
                         if (options.componentType != null && target.GetComponent(options.componentType) == null)
-                            warnings.Add(VRCFuryEditorUtils.Warn($"Selected object has no {options.componentType.Name}."));
+                            warnings.Add(VRCFuryEditorUtils.Warn(Tr(
+                                "objectReferenceDrawer.selectedObjectHasNo",
+                                options.componentType.Name
+                            )));
                     } catch (Exception e) {
                         warnings.Add(VRCFuryEditorUtils.Warn(e.Message));
                     }

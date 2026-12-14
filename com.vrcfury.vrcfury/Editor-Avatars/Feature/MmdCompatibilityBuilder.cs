@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Collections.Immutable;
 using System.Linq;
 using UnityEditor;
@@ -12,7 +13,7 @@ using VF.Utils.Controller;
 using VRC.SDK3.Avatars.Components;
 
 namespace VF.Feature {
-    [FeatureTitle("MMD Compatibility")]
+    [FeatureTitle("mmdCompatibilityBuilder.title")]
     [FeatureOnlyOneAllowed]
     [FeatureRootOnly]
     internal class MmdCompatibilityBuilder : FeatureBuilder<MmdCompatibility> {
@@ -25,16 +26,15 @@ namespace VF.Feature {
         public static VisualElement Editor(SerializedProperty prop) {
             var c = new VisualElement();
             c.Add(VRCFuryEditorUtils.Info(
-                "This component will improve MMD compatibility for your avatar, by maintaining MMD" +
-                " blendshapes and avoiding usage of layers that MMD worlds are known to interfere with."));
+                Tr("mmdCompatibilityBuilder.thisComponentWillImprove")));
 
             var adv = new Foldout() {
-                text = "Advanced Settings",
+                text = Tr("mmdCompatibilityBuilder.advancedSettings"),
                 value = false
             };
-            adv.Add(VRCFuryEditorUtils.WrappedLabel("When MMD is detected, disable layers with these names:"));
+            adv.Add(VRCFuryEditorUtils.WrappedLabel(Tr("mmdCompatibilityBuilder.whenMmdIsDetected2")));
             adv.Add(VRCFuryEditorUtils.List(prop.FindPropertyRelative("disableLayers")));
-            adv.Add(VRCFuryEditorUtils.WrappedLabel("When MMD is detected, set this global bool to true:"));
+            adv.Add(VRCFuryEditorUtils.WrappedLabel(Tr("mmdCompatibilityBuilder.whenMmdIsDetected")));
             adv.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("globalParam")));
             c.Add(adv);
 

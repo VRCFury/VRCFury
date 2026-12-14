@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -11,7 +12,7 @@ namespace VF.Utils {
         }
 
         public static string GetName() {
-            return IsInstalled() ? "ALCOM" : "the VRChat Creator Companion";
+            return IsInstalled() ? Tr("alcomUtils.alcom") : Tr("alcomUtils.theVrchatCreatorCompanion");
         }
 
         private static bool DetectInstallation() {

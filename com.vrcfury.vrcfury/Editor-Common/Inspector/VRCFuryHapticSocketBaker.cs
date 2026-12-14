@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -75,7 +76,7 @@ namespace VF.Inspector {
                 result.mainSender = rootSender;
                 var group = nextGroupId++;
                 if (group > HapticUtils.GroupCount)
-                    throw new Exception($"SPS3 supports at most {HapticUtils.GroupCount} sockets per build.");
+                    throw new Exception(Tr("vrcFuryHapticSocketBaker.sps3SupportsAtMost", HapticUtils.GroupCount));
                 for (var index = 0; index < nodes.Length; index++) {
                     var pathIndex = index;
                     var node = nodes[index];
@@ -114,7 +115,7 @@ namespace VF.Inspector {
                             if (pathIndex == 0 && set.isPublic && legacyPlugCompatibility)
                                 channelTags.AddRange(new[] { SpsTags.LegacySocket2, SpsTags.LegacySocket });
                             if (channelTags.Count == 0) continue;
-                            if (channelTags.Count > 16) throw new Exception("SPS3 sender exceeds the 16 contact tag limit.");
+                            if (channelTags.Count > 16) throw new Exception(Tr("vrcFuryHapticSocketBaker.sps3SenderExceedsThe"));
                             var owner = variants.GetOrCreate(string.Join("\n", channelTags), () => {
                                 var owner = sets.Count == 1 ? sender : GameObjects.Create(
                                     "Channel (" + string.Join(", ", set.sender) + ")", sender);
@@ -252,11 +253,10 @@ namespace VF.Inspector {
             for (var i = 0; i < socket.guidedPathStops.Count; i++) {
                 var stop = socket.guidedPathStops[i];
                 if (stop == null || stop.transform == null)
-                    throw new Exception($"SPS guided path stop {i + 1} is missing its transform.");
+                    throw new Exception(Tr("vrcFuryHapticSocketBaker.spsGuidedPathStop", i + 1));
                 var source = stop.transform.asVf();
                 if (source.GetComponentsInSelfAndChildren<VRCFuryHapticSocket>().Any())
-                    throw new Exception("SPS guided path stops should not contain their own sockets. Invalid stop: "
-                        + source.GetDebugPath());
+                    throw new Exception(Tr("vrcFuryHapticSocketBaker.spsGuidedPathStops", source.GetDebugPath()));
             }
         }
 

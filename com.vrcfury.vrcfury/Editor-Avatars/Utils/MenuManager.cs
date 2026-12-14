@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -83,8 +84,8 @@ namespace VF.Utils {
             control.icon = icon;
             var submenu = GetSubmenu(Slice(split, split.Count - 1));
             submenu.controls.Add(control);
-            var iconDetail = icon != null ? $" with icon {icon.GetPathAndName()}" : "";
-            LogChange($"Added {type} {path}{iconDetail}");
+            var iconDetail = icon != null ? Tr("menuManager.withIcon", icon.GetPathAndName()) : "";
+            LogChange(Tr("menuManager.added", type, path, iconDetail));
             return control;
         }
 
@@ -107,8 +108,8 @@ namespace VF.Utils {
             }
             if (changed) {
                 var message = icon != null
-                    ? $"Changed icon of {path} to {icon.GetPathAndName()}"
-                    : $"Cleared icon of {path}";
+                    ? Tr("menuManager.changedIconOfTo", path, icon.GetPathAndName())
+                    : Tr("menuManager.clearedIconOf", path);
                 LogChange(message);
             }
             return true;
@@ -122,13 +123,18 @@ namespace VF.Utils {
             if (from == to && !string.IsNullOrWhiteSpace(to)) {
                 if (fromControls.All(control => control.name == fromName)) return true;
                 foreach (var control in fromControls) control.name = fromName;
-                LogChange($"Set the menu item label for {from} to {fromName}");
+                LogChange(Tr("menuManager.setTheMenuItem", from, fromName));
                 return true;
             }
             fromMenu.controls.RemoveAll(c => fromControls.Contains(c));
 
             if (string.IsNullOrWhiteSpace(to)) {
-                LogChange($"Removed {from} ({fromControls.Length} {(fromControls.Length == 1 ? "control" : "controls")})");
+                LogChange(Tr(
+                    "menuManager.removed",
+                    from,
+                    fromControls.Length,
+                    (fromControls.Length == 1 ? "control" : "controls")
+                ));
                 return true;
             }
 
@@ -142,7 +148,7 @@ namespace VF.Utils {
                 fromControls,
                 preserveSubmenuLinks: true
             );
-            LogChange($"Moved {from} to {to}", mergedControls);
+            LogChange(Tr("menuManager.movedTo", from, to), mergedControls);
             return true;
         }
         
@@ -160,7 +166,13 @@ namespace VF.Utils {
 
             fromMenu.controls.InsertRange(position, controls);
             if (!originalPositions.SequenceEqual(Enumerable.Range(position, controls.Length))) {
-                LogChange($"Reordered {path} from index {string.Join(", ", originalPositions)} to {position} (requested {requestedPosition})");
+                LogChange(Tr(
+                    "menuManager.reorderedFromIndexTo",
+                    path,
+                    string.Join(", ", originalPositions),
+                    position,
+                    requestedPosition
+                ));
             }
             return true;
         }
@@ -228,7 +240,7 @@ namespace VF.Utils {
                     if (!createIfMissing) return null;
                     folder = VrcfObjectFactory.Create<VRCExpressionsMenu>();
                     folderControl.subMenu = folder;
-                    LogChange($"Created submenu {FormatPath(path.Take(i + 1))}");
+                    LogChange(Tr("menuManager.createdSubmenu", FormatPath(path.Take(i + 1))));
                 }
                 current = folder;
             }
@@ -284,7 +296,7 @@ namespace VF.Utils {
             );
             if (mergedControls?.Count > 0 && !preserveSubmenuLinks) {
                 var target = prefix.Count == 0 ? "" : $" into {FormatPath(prefix)}";
-                LogChange($"Merged menu {from.GetPathAndName()}{target}", mergedControls);
+                LogChange(Tr("menuManager.mergedMenu", from.GetPathAndName(), target), mergedControls);
             }
         }
 
@@ -396,8 +408,12 @@ namespace VF.Utils {
                     return aPos - bPos;
                 })).ToList();
                 if (!menu.controls.SequenceEqual(oldOrder)) {
-                    var menuPath = path.Count == 0 ? "the root menu" : FormatPath(path);
-                    LogChange($"Sorted {menuPath} by component build order: {string.Join(", ", menu.controls.Select(control => control.name))}");
+                    var menuPath = path.Count == 0 ? Tr("menuManager.theRootMenu") : FormatPath(path);
+                    LogChange(Tr(
+                        "menuManager.sortedByComponentBuild",
+                        menuPath,
+                        string.Join(", ", menu.controls.Select(control => control.name))
+                    ));
                 }
             });
         }

@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -30,7 +31,7 @@ using Toggle = VF.Model.Feature.Toggle;
 
 namespace VF.Feature {
 
-    [FeatureTitle("Full Controller")]
+    [FeatureTitle("fullControllerBuilder.title")]
     internal class FullControllerBuilder : FeatureBuilder<FullController> {
         private const string InhibitHandControlsParam = "_VRCF_InhibitHandControls";
         [VFAutowired] private readonly UniqueParamService uniqueParams;
@@ -82,7 +83,11 @@ namespace VF.Feature {
                     expressionParams.AddOrMerge(param);
                 }
                 expressionParams.WorkLog(
-                    $"Merged in {copy.Length} expression parameters from {prms.GetPathAndName()}"
+                    Tr(
+                        "fullControllerBuilder.mergedInExpressionParameters",
+                        copy.Length,
+                        prms.GetPathAndName()
+                    )
                 );
             }
 
@@ -145,13 +150,11 @@ namespace VF.Feature {
                 if (toSource != null && toSource == fromSource) {
                     if (AssetDatabase.GetAssetPath(toSource)?.ToLower().Contains("goloco") ?? false) {
                         throw new Exception(
-                            "You've installed GogoLoco using VRCFury, but your avatar descriptor also contains GogoLoco controllers." +
-                            " Make sure your Avatar Descriptor does not contain any GogoLoco files."
+                            Tr("fullControllerBuilder.youVeInstalledGogoloco")
                         );
                     } else {
                         throw new Exception(
-                            "This Full Controller component is set up to merge the same controller file that is already on your avatar descriptor. VRCFury Full Controller components" +
-                            " should only contain the things you want to ADD to your avatar. Do not include your avatar's base files."
+                            Tr("fullControllerBuilder.thisFullControllerComponent")
                         );
                     }
                 }
@@ -184,7 +187,7 @@ namespace VF.Feature {
                     rewriteParameter: from => {
                         var to = RewriteParamName(from);
                         if (from != to && loggedMenuRenames.Add((menu, from))) {
-                            destination.LogChange($"Rewrote parameter {from} to {to} on controls imported from {asset}");
+                            destination.LogChange(Tr("fullControllerBuilder.rewroteParameterToOn", from, to, asset));
                         }
                         return to;
                     }
@@ -206,7 +209,10 @@ namespace VF.Feature {
                         break;
 #endif
                     default:
-                        throw new Exception("No VRC parameter rename handler for " + component.GetType().FullName);
+                        throw new Exception(Tr(
+                            "fullControllerBuilder.noVrcParameterRename",
+                            component.GetType().FullName
+                        ));
                 }
             }
 
@@ -252,14 +258,15 @@ namespace VF.Feature {
                 var missingPaths = missingAssets.Select(asset => VrcfObjectId.FromId(asset.id).Pretty());
                 if (model.allowMissingAssets) {
                     workLog.AddNote(
-                        $"Skipped missing Full Controller assets on {featureBaseObject.GetDebugPath()}:\n"
-                        + missingPaths.Select(path => $"- {path}").Join('\n')
+                        Tr(
+                            "fullControllerBuilder.skippedMissingFullController",
+                            featureBaseObject.GetDebugPath(),
+                            missingPaths.Select(path => $"- {path}").Join('\n')
+                        )
                     );
                 } else {
                     throw new Exception(
-                        "You're missing some files needed for this VRCFury asset. " +
-                        "Are you sure you've imported all the packages needed? Here are the files that are missing:\n\n" +
-                        missingPaths.Join('\n'));
+                        Tr("fullControllerBuilder.youReMissingSome", missingPaths.Join('\n')));
                 }
             }
         }
@@ -272,7 +279,11 @@ namespace VF.Feature {
                         return entry.Resolve(avatar.gameObject, objectPaths, armatureCache);
                     } catch (Exception e) {
                         throw new VRCFBuilderException(
-                            $"Face Tracking mesh could not be resolved: {e.Message}\nFull Controller on {featureBaseObject.GetDebugPath()}");
+                            Tr(
+                                "fullControllerBuilder.faceTrackingMeshCould",
+                                e.Message,
+                                featureBaseObject.GetDebugPath()
+                            ));
                     }
                 }).Distinct().ToArray();
         }
@@ -299,7 +310,7 @@ namespace VF.Feature {
                 if (source == null) continue;
                 var sourceName = source.setName ?? "";
                 if (rewrites.ContainsKey(sourceName))
-                    throw new VRCFBuilderException($"Full Controller contains multiple Face Tracking blendshape sets named '{sourceName}'.");
+                    throw new VRCFBuilderException(Tr("fullControllerBuilder.fullControllerContainsMultiple", sourceName));
                 var copy = UnitySerializationUtils.CloneSerializable(source);
                 copy.setName = $"VF{globals.currentFeatureNum}_{(string.IsNullOrEmpty(sourceName) ? "FaceTracking" : sourceName)}";
                 faceTracking.RegisterImportedSet(copy, skins);
@@ -334,7 +345,7 @@ namespace VF.Feature {
             void CheckParam(string param, IList<string> path) {
                 if (string.IsNullOrEmpty(param)) return;
                 if (expressionParams.Contains(RewriteParamName(param))) return;
-                failedParams.Add($"{param} (used by {path.Join('/')})");
+                failedParams.Add(Tr("fullControllerBuilder.usedBy", param, path.Join('/')));
             }
             menu.ForEachMenu(ForEachItem: (item, path) => {
                 CheckParam(item.parameter?.name, path);
@@ -347,8 +358,7 @@ namespace VF.Feature {
             });
             if (failedParams.Count > 0) {
                 throw new Exception(
-                    "The merged menu uses parameters that aren't in the merged parameters file:\n\n" +
-                    failedParams.Join('\n'));
+                    Tr("fullControllerBuilder.theMergedMenuUses", failedParams.Join('\n')));
             }
         }
 
@@ -495,10 +505,12 @@ namespace VF.Feature {
                         continue;
                     } else {
                         throw new VRCFBuilderException(
-                            $"Your avatar contains multiple locomotion implementations ({VRCFEnumUtils.GetName(type)}).\n\n" +
-                            "You can only use one of these:\n" +
-                            $"{BuildScope.CurrentDescription}\n" +
-                            layerSourceService.GetSource(layer)
+                            Tr(
+                                "fullControllerBuilder.yourAvatarContainsMultiple",
+                                VRCFEnumUtils.GetName(type),
+                                BuildScope.CurrentDescription,
+                                layerSourceService.GetSource(layer)
+                            )
                         );
                     }
                 }
@@ -568,8 +580,8 @@ namespace VF.Feature {
         public class ControllerEntryDrawer : PropertyDrawer {
             public override VisualElement CreatePropertyGUI(SerializedProperty prop) {
                 var row = new VisualElement();
-                row.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("controller"), label: "File"));
-                row.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("type"), label: "Type"));
+                row.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("controller"), label: Tr("controllerEntryDrawer.file")));
+                row.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("type"), label: Tr("controllerEntryDrawer.type")));
                 return row;
             }
         }
@@ -578,11 +590,9 @@ namespace VF.Feature {
         public class MenuEntryDrawer : PropertyDrawer {
             public override VisualElement CreatePropertyGUI(SerializedProperty prop) {
                 var row = new VisualElement();
-                row.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("menu"), "File"));
-                row.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("prefix"), "Prefix", tooltip:
-                    "This is where the menu will be merged into the avatar's existing menu." +
-                    " If the box is empty, it will be merged into the root of the avatar's menu. If you put (for example) 'Clothes', then the menu file will be" +
-                    " placed within a submenu called 'Clothes'."
+                row.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("menu"), Tr("menuEntryDrawer.file")));
+                row.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("prefix"), Tr("menuEntryDrawer.prefix"), tooltip:
+                    Tr("menuEntryDrawer.thisIsWhereThe")
                 ));
                 return row;
             }
@@ -600,11 +610,11 @@ namespace VF.Feature {
             public override VisualElement CreatePropertyGUI(SerializedProperty rewrite) {
 
                 var row = new VisualElement();
-                row.Add(VRCFuryEditorUtils.WrappedLabel("If animated path has this prefix:"));
+                row.Add(VRCFuryEditorUtils.WrappedLabel(Tr("bindingRewriteDrawer.ifAnimatedPathHas")));
                 row.Add(VRCFuryEditorUtils.Prop(rewrite.FindPropertyRelative("from")).PaddingLeft(15));
-                row.Add(VRCFuryEditorUtils.WrappedLabel("Then:"));
+                row.Add(VRCFuryEditorUtils.WrappedLabel(Tr("bindingRewriteDrawer.then")));
                 var deleteProp = rewrite.FindPropertyRelative("delete");
-                var selector = new PopupField<string>(new List<string>{ "Rewrite the prefix to", "Delete it" }, deleteProp.boolValue ? 1 : 0);
+                var selector = new PopupField<string>(new List<string>{ Tr("bindingRewriteDrawer.rewriteThePrefixTo"), Tr("bindingRewriteDrawer.deleteIt") }, deleteProp.boolValue ? 1 : 0);
                 selector.style.paddingLeft = 15;
                 row.Add(selector);
                 var to = VRCFuryEditorUtils.Prop(rewrite.FindPropertyRelative("to")).PaddingLeft(15);
@@ -655,7 +665,7 @@ namespace VF.Feature {
                             });
                         }
                     } else {
-                        menu.AddDisabledItem(new GUIContent("No more parameters found"));
+                        menu.AddDisabledItem(new GUIContent(Tr("smoothParamDrawer.noMoreParametersFound")));
                     }
 
                     menu.ShowAsContext();
@@ -664,15 +674,15 @@ namespace VF.Feature {
                 var content = new VisualElement();
                 var row = new VisualElement().Row();
                 content.Add(row);
-                row.Add(VRCFuryEditorUtils.Prop(nameProp, "Property").FlexGrow(1));
-                row.Add(new Button(SelectButtonPress) { text = "Select" });
-                content.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("smoothingDuration"), "Duration (sec)"));
-                content.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("range"), "Supported Range", formatEnum:
+                row.Add(VRCFuryEditorUtils.Prop(nameProp, Tr("smoothParamDrawer.property")).FlexGrow(1));
+                row.Add(new Button(SelectButtonPress) { text = Tr("smoothParamDrawer.select") });
+                content.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("smoothingDuration"), Tr("smoothParamDrawer.durationSec")));
+                content.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("range"), Tr("smoothParamDrawer.supportedRange"), formatEnum:
                     s => {
                         switch (s) {
-                            case "Zero To Infinity": return "0 to Infinity (No Jitter)";
-                            case "Neg One To One": return "-1 to 1 (Insignificant Jitter)";
-                            case "Neg 10k To 10k": return "-10,000 to 10,000 (Minor Jitter)";
+                            case "Zero To Infinity": return Tr("smoothParamDrawer.toInfinityNoJitter");
+                            case "Neg One To One": return Tr("smoothParamDrawer.toInsignificantJitter");
+                            case "Neg 10k To 10k": return Tr("smoothParamDrawer.toMinorJitter");
                         }
                         return s;
                     }));
@@ -703,7 +713,7 @@ namespace VF.Feature {
                     SelectDefaultIfInvalid();
                     prop.serializedObject.ApplyModifiedProperties();
                 });
-                content.Add(VRCFuryEditorUtils.Prop(null, "Source Object", fieldOverride: sourceField));
+                content.Add(VRCFuryEditorUtils.Prop(null, Tr("injectParamDrawer.sourceObject"), fieldOverride: sourceField));
                 sourceField.TrackProperty(sourceObjectProp,
                     p => sourceField.SetValueWithoutNotify(p.objectReferenceValue));
                 var showingSpsEditor = false;
@@ -716,7 +726,7 @@ namespace VF.Feature {
                     var wrapper = new VisualElement();
                     if (sourceObject != null && sourceObject.GetComponent<VRCFuryHapticPlug>() == null
                         && sourceObject.GetComponent<VRCFuryHapticSocket>() == null) {
-                        wrapper.Add(VRCFuryEditorUtils.Warn("This object doesn't contain any injectable parameters"));
+                        wrapper.Add(VRCFuryEditorUtils.Warn(Tr("injectParamDrawer.thisObjectDoesnT")));
                     }
                     var field = new TextField { name = "SourceParam" };
                     field.SetValueWithoutNotify(sourceParamProp.stringValue);
@@ -725,7 +735,7 @@ namespace VF.Feature {
                         if (string.IsNullOrEmpty(evt.newValue)) SelectDefaultIfInvalid();
                         prop.serializedObject.ApplyModifiedProperties();
                     });
-                    wrapper.Add(VRCFuryEditorUtils.Prop(null, "Source Param", fieldOverride: field));
+                    wrapper.Add(VRCFuryEditorUtils.Prop(null, Tr("injectParamDrawer.sourceParam"), fieldOverride: field));
                     field.TrackProperty(sourceParamProp, p => field.SetValueWithoutNotify(p.stringValue));
                     return wrapper;
                 }, prop.serializedObject, out var refresh));
@@ -734,7 +744,7 @@ namespace VF.Feature {
                     var handled = VRCFuryHapticPlugEditor.CanHandle(prop);
                     if (handled != showingSpsEditor) refresh();
                 });
-                content.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("targetParam"), "Target Param"));
+                content.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("targetParam"), Tr("injectParamDrawer.targetParam")));
                 return content;
             }
         }
@@ -744,16 +754,15 @@ namespace VF.Feature {
             var content = new VisualElement();
             
             content.Add(VRCFuryEditorUtils.Info(
-                "This feature will merge the given controller / menu / parameters into the avatar" +
-                " during the upload process."));
+                Tr("fullControllerBuilder.thisFeatureWillMerge")));
             
-            var controllerSection = VRCFuryEditorUtils.Section("Controller").AddTo(content);
+            var controllerSection = VRCFuryEditorUtils.Section(Tr("fullControllerBuilder.controller")).AddTo(content);
             controllerSection.Add(VRCFuryEditorUtils.List(prop.FindPropertyRelative("controllers")));
             
-            var menuSection = VRCFuryEditorUtils.Section("Menu").AddTo(content);
+            var menuSection = VRCFuryEditorUtils.Section(Tr("fullControllerBuilder.menu")).AddTo(content);
             menuSection.Add(VRCFuryEditorUtils.List(prop.FindPropertyRelative("menus")));
             
-            var parametersSection = VRCFuryEditorUtils.Section("Parameters").AddTo(content);
+            var parametersSection = VRCFuryEditorUtils.Section(Tr("fullControllerBuilder.parameters")).AddTo(content);
             parametersSection.Add(VRCFuryEditorUtils.List(prop.FindPropertyRelative("prms")));
 
 #if VRCSDK_HAS_FACE_TRACKING
@@ -768,42 +777,29 @@ namespace VF.Feature {
 #endif
 
             var adv = new Foldout {
-                text = "Advanced Options",
+                text = Tr("fullControllerBuilder.advancedOptions"),
                 value = false
             };
             
             {
                 var (a, b) = VRCFuryEditorUtils.CreateTooltip(
-                    "Global Parameters",
-                    "VRCFury normally renames all merged parameters so that they will never conflict with parameters already existing on the" +
-                    " avatar / other copies of this prefab.\n" +
-                    "\n" +
-                    "Parameters in this list will have their name kept as is, allowing you to interact with " +
-                    "parameters in the avatar itself or other instances of the prop. Note that VRChat global " +
-                    "parameters (such as gestures) are included by default.\n" +
-                    "\n" +
-                    "If you want to make all parameters global, you can enter a *\n" +
-                    "\n" +
-                    "You can also make a specific prefix global by adding a * to the end: MyGlobalParams/*\n" +
-                    "\n" +
-                    "If you want to make all parameters global except for a few, you can mark specific parameters " +
-                    "as not global by prefixing them with a !"
+                    Tr("fullControllerBuilder.globalParameters"),
+                    Tr("fullControllerBuilder.vrcfuryNormallyRenamesAll")
                 );
                 adv.Add(a);
                 adv.Add(b);
                 adv.Add(VRCFuryEditorUtils.List(prop.FindPropertyRelative("globalParams")));
                 adv.Add(VRCFuryEditorUtils.Prop(
                     prop.FindPropertyRelative("allNonsyncedAreGlobal"),
-                    "(Deprecated) Mark all params as global",
-                    tooltip: "Use * in the Global Parameters list instead."
+                    Tr("fullControllerBuilder.deprecatedMarkAllParams"),
+                    tooltip: Tr("fullControllerBuilder.useInTheGlobal")
                 ));
             }
 
             {
                 var (a, b) = VRCFuryEditorUtils.CreateTooltip(
-                    "Smooth Parameters",
-                    "All parameters listed here that are found in FX controllers listed above will have their " +
-                    "values smoothed. The duration represents how many seconds it should take to reach 90% of the target value.");
+                    Tr("fullControllerBuilder.smoothParameters"),
+                    Tr("fullControllerBuilder.allParametersListedHere"));
                 adv.Add(a);
                 adv.Add(b);
                 adv.Add(VRCFuryEditorUtils.List(prop.FindPropertyRelative("smoothedPrms")));
@@ -811,10 +807,8 @@ namespace VF.Feature {
             
             {
                 var (a, b) = VRCFuryEditorUtils.CreateTooltip(
-                    "Path Rewrite Rules",
-                    "This allows you to rewrite the path to objects used in the animation clips of this controller. Useful if the animations" +
-                    " in the controller were originally written to be based from a specific avatar root," +
-                    " but you are now trying to use as a re-usable VRCFury prop."
+                    Tr("fullControllerBuilder.pathRewriteRules"),
+                    Tr("fullControllerBuilder.thisAllowsYouTo")
                 );
                 adv.Add(a);
                 adv.Add(b);
@@ -823,26 +817,24 @@ namespace VF.Feature {
 
             {
                 var (a, b) = VRCFuryEditorUtils.CreateTooltip(
-                    "Inject Parameters",
-                    "Inject values from other VRCFury components into this controller (or global if it's also marked as a global param)"
+                    Tr("fullControllerBuilder.injectParameters"),
+                    Tr("fullControllerBuilder.injectValuesFromOther")
                 );
                 adv.Add(a);
                 adv.Add(b);
                 adv.Add(VRCFuryEditorUtils.List(prop.FindPropertyRelative("injectParams")));
             }
 
-            adv.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("ignoreSaved"), "Force all synced parameters to be un-saved"));
+            adv.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("ignoreSaved"), Tr("fullControllerBuilder.forceAllSyncedParameters")));
             adv.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("overwriteLocomotion"),
-                "Overwrite Locomotion", tooltip:
-                "For Base, TPose, IKPose, and Sitting controllers, replace the avatar descriptor's existing controller " +
-                "of the same type instead of appending to it. Its layers will be placed above layers added by other " +
-                "Full Controllers in append mode. Uncheck to keep the existing controllers and append this controller's layers."));
-            adv.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("rootBindingsApplyToAvatar"), "Root bindings always apply to avatar (Basically only for gogoloco)"));
-            adv.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("toggleParam"), "(Deprecated) Toggle using param"));
-            adv.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("rootObjOverride"), "(Deprecated) Root object override"));
-            adv.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("allowMissingAssets"), "(Deprecated) Don't fail if assets are missing"));
-            adv.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("injectSpsDepthParam"), "(Deprecated) Inject nearest SPS depth (use Inject Parameters instead)"));
-            adv.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("injectSpsVelocityParam"), "(Deprecated) Inject nearest SPS velocity (use Inject Parameters instead)"));
+                Tr("fullControllerBuilder.overwriteLocomotion"), tooltip:
+                Tr("fullControllerBuilder.forBaseTposeIkpose")));
+            adv.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("rootBindingsApplyToAvatar"), Tr("fullControllerBuilder.rootBindingsAlwaysApply")));
+            adv.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("toggleParam"), Tr("fullControllerBuilder.deprecatedToggleUsingParam")));
+            adv.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("rootObjOverride"), Tr("fullControllerBuilder.deprecatedRootObjectOverride")));
+            adv.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("allowMissingAssets"), Tr("fullControllerBuilder.deprecatedDonTFail")));
+            adv.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("injectSpsDepthParam"), Tr("fullControllerBuilder.deprecatedInjectNearestSps2")));
+            adv.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("injectSpsVelocityParam"), Tr("fullControllerBuilder.deprecatedInjectNearestSps")));
 
             content.Add(adv);
 

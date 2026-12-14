@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
@@ -25,7 +26,7 @@ namespace VF.Service {
             foreach (var ctrl in controllers.GetAllUsedControllers()) {
                 ctrl.Rewrite(AnimationRewriter.RewriteObject(obj => {
                     if (obj is Material m && !IsMobileMat(m)) {
-                        removedMats.Add($"{m.name} in controller {ctrl.name}");
+                        removedMats.Add(Tr("removeNonQuestMaterialsService.inController", m.name, ctrl.name));
                         return null;
                     }
                     return obj;
@@ -35,7 +36,11 @@ namespace VF.Service {
             foreach (var renderer in avatarObject.GetComponentsInSelfAndChildren<Renderer>()) {
                 renderer.sharedMaterials = renderer.sharedMaterials.Select(m => {
                     if (!IsMobileMat(m)) {
-                        removedMats.Add($"{m.name} in {renderer.owner().GetPath(avatarObject, true)}");
+                        removedMats.Add(Tr(
+                            "removeNonQuestMaterialsService.in",
+                            m.name,
+                            renderer.owner().GetPath(avatarObject, true)
+                        ));
                         if (renderer.owner().active && renderer.owner().parent == avatarObject) {
                             removedFromActiveRootRenderer = true;
                         }
@@ -52,14 +57,14 @@ namespace VF.Service {
             if (removedFromActiveRootRenderer) {
                 var sorted = removedMats.OrderBy(a => a.Length).Take(10).ToArray();
                 var more = removedMats.Count - sorted.Length;
-                var moreText = more > 0 ? $"\n... and {more} more" : "";
-                EditorUtility.DisplayDialog("Invalid Mobile Materials", 
-                                            "You are currently building an avatar for Android/Quest/iOS and are using shaders that are not mobile compatible. " + 
-                                            "You have likely switched build target by mistake and simply need to switch back to Windows mode using the VRChat SDK Control Panel. " + 
-                                            "If you have not switched by mistake and want to build for mobile, you will need to change your materials to use shaders found in VRChat/Mobile.\n" +
-                                            "\n" +
-                                            sorted.Join('\n') + moreText, 
-                                            "OK");
+                var moreText = more > 0 ? Tr("removeNonQuestMaterialsService.andMore", more) : "";
+                EditorUtility.DisplayDialog(Tr("removeNonQuestMaterialsService.invalidMobileMaterials"), 
+                                            Tr(
+                                                "removeNonQuestMaterialsService.youAreCurrentlyBuilding",
+                                                sorted.Join('\n'),
+                                                moreText
+                                            ), 
+                                            Tr("common.uppercaseOk"));
             }
         }
 

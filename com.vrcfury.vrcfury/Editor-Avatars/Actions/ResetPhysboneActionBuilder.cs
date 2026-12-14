@@ -1,4 +1,5 @@
-﻿using JetBrains.Annotations;
+﻿using static VF.Localization.VFLocale;
+using JetBrains.Annotations;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -12,7 +13,7 @@ using VF.Utils;
 using VF.Utils.Controller;
 
 namespace VF.Actions {
-    [FeatureTitle("Reset Physbone")]
+    [FeatureTitle("resetPhysboneActionBuilder.title")]
     [FeatureHideTitleInEditor]
     internal class ResetPhysboneActionBuilder : ActionBuilder<ResetPhysboneAction> {
         [VFAutowired] [CanBeNull] private readonly PhysboneResetService physboneResetService;
@@ -29,7 +30,7 @@ namespace VF.Actions {
         [FeatureEditor]
         public static VisualElement Editor(SerializedProperty prop) {
             var row = new VisualElement().Row();
-            row.Add(VRCFuryActionDrawer.Title("Reset Physbone").FlexBasis(100));
+            row.Add(VRCFuryActionDrawer.Title(Tr("resetPhysboneActionBuilder.resetPhysbone")).FlexBasis(100));
             row.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("physBone")).FlexGrow(1));
             return row;
         }

@@ -1,4 +1,5 @@
-﻿using System.Linq;
+﻿using static VF.Localization.VFLocale;
+using System.Linq;
 using VF.Feature.Base;
 using VF.Injector;
 using VF.Inspector;
@@ -15,7 +16,7 @@ namespace VF.Service {
         [FeatureBuilderAction(FeatureOrder.AddDebugVrcParameter)]
         public void Apply() {
             var (report, parts) = VrcfDebugLine.GetBuildInfo(avatarObject, fixWriteDefaultsService.IsStillBroken());
-            workLog.AddSection("Build Info", report);
+            workLog.AddSection(Tr("addDebugParamService.buildInfo"), report);
 
             if (!VRCExpressionParameterExtensions.SupportsUnsynced()) {
                 return;

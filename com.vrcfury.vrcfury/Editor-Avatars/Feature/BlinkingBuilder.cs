@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using UnityEditor;
 using System.Linq;
 using UnityEngine.UIElements;
@@ -15,7 +16,7 @@ using VRC.SDK3.Avatars.ScriptableObjects;
 
 namespace VF.Feature {
 
-    [FeatureTitle("Blink Controller")]
+    [FeatureTitle("blinkingBuilder.title")]
     internal class BlinkingBuilder : FeatureBuilder<Blinking> {
         [VFAutowired] private readonly UniqueParamService uniqueParams;
         [VFAutowired] private readonly ActionClipService actionClipService;
@@ -130,21 +131,21 @@ namespace VF.Feature {
         public static VisualElement Editor(SerializedProperty prop) {
             var c = new VisualElement();
             c.Add(VRCFuryEditorUtils.Info(
-                "This feature will add Blinking to your avatar. You can use this in place of blinking in the VRC Avatar Descriptor, or on a prop to add blinking to an additional object."));
+                Tr("blinkingBuilder.thisFeatureWillAdd")));
             c.Add(VRCFuryEditorUtils.Prop(
                 prop.FindPropertyRelative("state"),
-                "Blinking State"
+                Tr("blinkingBuilder.blinkingState")
             ));
             var adv = new Foldout {
-                text = "Advanced",
+                text = Tr("blinkingBuilder.advanced"),
                 value = false
             };
             adv.Add(VRCFuryEditorUtils.Prop(
                 prop.FindPropertyRelative("transitionTime"),
-                "Transition Time (in seconds, -1 will use VRCFury recommended value)"));
+                Tr("blinkingBuilder.transitionTimeInSeconds")));
             adv.Add(VRCFuryEditorUtils.Prop(
                 prop.FindPropertyRelative("holdTime"),
-                "Hold Time - Time eyelids will remain closed (in seconds, -1 will use VRCFury recommended value)"));
+                Tr("blinkingBuilder.holdTimeTimeEyelids")));
             c.Add(adv);
             return c;
         }

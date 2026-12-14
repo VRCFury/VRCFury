@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using UnityEditor;
@@ -43,7 +44,7 @@ namespace VF.Utils {
                     workLog.Put(to, item);
                 }
             } else {
-                workLog.Put(to, $"Imported from {from.GetPathAndName()}");
+                workLog.Put(to, Tr("objectExtensions.importedFrom", from.GetPathAndName()));
             }
         }
 
@@ -51,8 +52,7 @@ namespace VF.Utils {
             if (obj == null || string.IsNullOrEmpty(item)) return;
             if (!VrcfObjectFactory.DidCreate(obj)) {
                 throw new Exception(
-                    "Attempted to add a work log item to an object that was not created by VRCFury: " +
-                    obj.name
+                    Tr("objectExtensions.attemptedToAddA", obj.name)
                 );
             }
             workLog.Put(obj, item);

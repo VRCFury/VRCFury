@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Collections.Generic;
 using UnityEngine.UIElements;
 using VF.Feature.Base;
@@ -9,7 +10,7 @@ using VF.Utils;
 using VF.Utils.Controller;
 
 namespace VF.Feature {
-    [FeatureTitle("Remove Built-in Hand Gestures")]
+    [FeatureTitle("removeHandGesturesBuilder.title")]
     [FeatureOnlyOneAllowed]
     [FeatureRootOnly]
     internal class RemoveHandGesturesBuilder : FeatureBuilder<RemoveHandGestures2> {
@@ -39,9 +40,7 @@ namespace VF.Feature {
         [FeatureEditor]
         public static VisualElement Editor() {
             return VRCFuryEditorUtils.Info(
-                "This feature will remove all usages of hand gestures within the avatar's default animator controllers." +
-                " This is useful if you are using VRCFury to modify a base avatar, and want to disable their default gestures without messing" +
-                " with the stock controllers.");
+                Tr("removeHandGesturesBuilder.thisFeatureWillRemove"));
         }
     }
 }

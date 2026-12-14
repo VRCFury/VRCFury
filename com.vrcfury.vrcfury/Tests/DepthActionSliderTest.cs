@@ -11,6 +11,7 @@ namespace VF.Tests {
     using VF.Inspector;
     using VF.Component;
     using Object = UnityEngine.Object;
+    using DepthUnits = VF.Component.VRCFuryHapticSocket.DepthActionUnits;
 
     internal class DepthActionSliderTest : InspectorTestBase {
         [Test]
@@ -161,17 +162,17 @@ namespace VF.Tests {
                     panel.root.Add(editor);
                     panel.root.Bind(serialized);
                     panel.Pump();
-                    var units = editor.Query<PopupField<string>>().ToList().Single(field => field.choices.Contains("Meters"));
-                    units.value = "Meters";
+                    var units = editor.Q<PopupField<DepthUnits>>();
+                    units.value = DepthUnits.Meters;
                     panel.Pump();
                     Assert.That(action.FindPropertyRelative("range").vector2Value, Is.EqualTo(original * (scale * 3)));
                     parent.transform.localScale = Vector3.one * 6;
-                    units.value = "Local";
+                    units.value = DepthUnits.Local;
                     panel.Pump();
                     Assert.That(action.FindPropertyRelative("range").vector2Value, Is.EqualTo(original / 2),
                         "Meters to Local must use the current scale, including ancestors");
                     if (kind != "radius") {
-                        units.value = "Plugs";
+                        units.value = DepthUnits.Plugs;
                         panel.Pump();
                         Assert.That(action.FindPropertyRelative("range").vector2Value, Is.EqualTo(original / 2));
                     }

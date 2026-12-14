@@ -1,4 +1,5 @@
-﻿using JetBrains.Annotations;
+﻿using static VF.Localization.VFLocale;
+using JetBrains.Annotations;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -11,7 +12,7 @@ using VF.Utils;
 using VF.Utils.Controller;
 
 namespace VF.Actions {
-    [FeatureTitle("World Drop")]
+    [FeatureTitle("worldDropActionBuilder.title")]
     [FeatureHideTitleInEditor]
     internal class WorldDropActionBuilder : ActionBuilder<WorldDropAction> {
         [VFAutowired] [CanBeNull] private readonly WorldDropService worldDropService;
@@ -30,7 +31,7 @@ namespace VF.Actions {
         [FeatureEditor]
         public static VisualElement Editor(SerializedProperty prop) {
             var row = new VisualElement().Row();
-            row.Add(VRCFuryActionDrawer.Title("World Drop").FlexBasis(100));
+            row.Add(VRCFuryActionDrawer.Title(Tr("worldDropActionBuilder.worldDrop")).FlexBasis(100));
             row.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("obj")).FlexGrow(1));
             return row;
         }

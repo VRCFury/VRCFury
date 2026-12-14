@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -35,7 +36,7 @@ namespace VF.Builder.Haptics {
             internal bool finalized;
 
             public void Register(VFGameObject obj) {
-                if (finalized) throw new InvalidOperationException("SPS channels have already been finalized.");
+                if (finalized) throw new InvalidOperationException(Tr("channelSet.spsChannelsHaveAlready"));
                 if (obj == null) throw new ArgumentNullException(nameof(obj));
                 objects.Add(obj);
             }
@@ -58,8 +59,10 @@ namespace VF.Builder.Haptics {
                 var others = configurer.GetChannels(component, Party.Others, settings);
                 var set = new ChannelSet(settings.useSharedTag, self.Union(others), self, others);
                 if (set.sender.Length == 0) throw new Exception(
-                    "SPS requires at least one channel that allows Self or Others. Enable the public channel or add a custom channel."
-                    + "\nComponent: " + component.owner().GetDebugPath());
+                    Tr(
+                        "spsChannelsService.spsRequiresAtLeast",
+                        component.owner().GetDebugPath()
+                    ));
                 return set;
             }));
 

@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -295,7 +296,12 @@ namespace VF.Hooks.UdonCleaner {
             foreach (var output in existingOutputs) {
                 var source = reverseLookup(output);
                 if (source == null || !sourcesSet.Contains(source) || outputs.ContainsKey(source)) {
-                    Debug.Log($"Removing {output.GetType().Name} {output.GetPathAndName()} (previously linked to {source.GetPathAndName()})");
+                    Debug.Log(Tr(
+                        "udonCleanerAssetManager.removingPreviouslyLinkedTo",
+                        output.GetType().Name,
+                        output.GetPathAndName(),
+                        source.GetPathAndName()
+                    ));
                     Destroy(output);
                     continue;
                 }
@@ -307,7 +313,11 @@ namespace VF.Hooks.UdonCleaner {
 
             foreach (var source in sourcesSet) {
                 if (outputs.ContainsKey(source)) continue;
-                Debug.Log($"Creating missing {typeof(OutputType).Name} for source {source.name}");
+                Debug.Log(Tr(
+                    "udonCleanerAssetManager.creatingMissingForSource",
+                    typeof(OutputType).Name,
+                    source.name
+                ));
                 var output = ScriptableObject.CreateInstance<OutputType>();
                 var dest = onFound?.Invoke(source, output, true);
                 Move(output, dest);

@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -35,7 +36,7 @@ namespace VF.Utils {
                     copy.mode = AnimatorConditionMode.Equals;
                     break;
                 default:
-                    throw new Exception("Unknown condition mode: " + copy.mode);
+                    throw new Exception(Tr("animatorConditionLogic.unknownConditionMode", copy.mode));
             }
             return copy;
         }

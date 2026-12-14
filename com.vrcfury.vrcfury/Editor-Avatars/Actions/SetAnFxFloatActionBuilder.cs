@@ -1,4 +1,5 @@
-﻿using System;
+﻿using static VF.Localization.VFLocale;
+using System;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -10,7 +11,7 @@ using VF.Utils;
 using VF.Utils.Controller;
 
 namespace VF.Actions {
-    [FeatureTitle("Set an FX Float")]
+    [FeatureTitle("setAnFxFloatActionBuilder.title")]
     internal class SetAnFxFloatActionBuilder : ActionBuilder<FxFloatAction> {
         public VFClip Build(FxFloatAction model) {
             var onClip = NewClip();
@@ -19,7 +20,7 @@ namespace VF.Actions {
             }
 
             if (FullControllerBuilder.VRChatGlobalParams.Contains(model.name)) {
-                throw new Exception("Set an FX Float cannot set built-in VRChat parameters");
+                throw new Exception(Tr("setAnFxFloatActionBuilder.setAnFxFloat"));
             }
 
             onClip.SetAap(model.name, model.value);
@@ -36,8 +37,7 @@ namespace VF.Actions {
             col.Add(row);
                 
             col.Add(VRCFuryEditorUtils.Warn(
-                "Warning: This will cause the FX parameter to be 'animated', which means it cannot be used" +
-                " in a menu or otherwise controlled by VRChat."));
+                Tr("setAnFxFloatActionBuilder.warningThisWillCause")));
 
             return col;
         }

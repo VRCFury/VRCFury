@@ -1,4 +1,5 @@
-﻿using System.Linq;
+﻿using static VF.Localization.VFLocale;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine;
@@ -88,7 +89,7 @@ namespace VF.Inspector {
             var triangleLeft = new Triangle(true, normalLabelColor).FlexShrink(0);
             row.Add(triangleLeft);
             
-            var label = new Label("VRCFury") {
+            var label = new Label(Tr("common.vrcfury")) {
                 style = {
                     color = new Color(0.8f, 0.4f, 0f),
                     borderTopRightRadius = 0,

@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using UnityEditor;
 using JetBrains.Annotations;
 using UnityEngine.UIElements;
@@ -11,7 +12,7 @@ using VF.Utils;
 using VF.Utils.Controller;
 
 namespace VF.Actions {
-    [FeatureTitle("Change SPS Channels")]
+    [FeatureTitle("changeSpsChannelsActionBuilder.title")]
     internal class ChangeSpsChannelsActionBuilder : ActionBuilder<ChangeSpsChannelsAction> {
         [VFAutowired] [CanBeNull] private readonly ChangeSpsChannelsService channels;
 
@@ -23,8 +24,8 @@ namespace VF.Actions {
         public static VisualElement Editor(SerializedProperty prop) {
             var content = new VisualElement();
             var target = prop.FindPropertyRelative("target");
-            content.Add(VRCFuryEditorUtils.Prop(target, "Socket / Plug"));
-            content.Add(VRCFuryEditorUtils.Warn("Warning: This action adds SEVERAL additional contacts per channel change. Use sparingly."));
+            content.Add(VRCFuryEditorUtils.Prop(target, Tr("changeSpsChannelsActionBuilder.socketPlug")));
+            content.Add(VRCFuryEditorUtils.Warn(Tr("changeSpsChannelsActionBuilder.warningThisActionAdds")));
             UnityEngine.Component ResolveTarget() {
                 var obj = target.objectReferenceValue as UnityEngine.GameObject;
                 if (obj == null) return null;
@@ -38,7 +39,7 @@ namespace VF.Actions {
             content.Add(VRCFuryEditorUtils.RefreshOnTrigger(() => {
                 displayedTarget = ResolveTarget();
                 if (displayedTarget == null)
-                    return VRCFuryEditorUtils.Info("Select an object with exactly one SPS socket or plug.");
+                    return VRCFuryEditorUtils.Info(Tr("changeSpsChannelsActionBuilder.selectAnObjectWith"));
                 return VRCFuryHapticPlugEditor.SpsChannelsEditor(
                     displayedTarget,
                     prop.FindPropertyRelative("channelSettings")

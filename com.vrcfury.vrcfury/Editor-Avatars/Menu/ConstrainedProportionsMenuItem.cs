@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -81,12 +82,10 @@ namespace VF.Menu {
         private static void Click() {
             if (Get()) {
                 var ok = DialogUtils.DisplayDialog(
-                    "Warning",
-                    "Without Constrained Proportions, it's easy to accidentally scale objects non-uniformly," +
-                    " introducing what is called 'Shear' in unity. This can make bones stretch different amounts depending on which" +
-                    " direction they are rotated. Are you sure you want to continue?",
-                    "Yes, stop enabling Constrained Proportions",
-                    "Cancel"
+                    Tr("constrainedProportionsMenuItem.warning"),
+                    Tr("constrainedProportionsMenuItem.withoutConstrainedProportionsIt"),
+                    Tr("constrainedProportionsMenuItem.yesStopEnablingConstrained"),
+                    Tr("common.cancel")
                 );
                 if (!ok) return;
             }

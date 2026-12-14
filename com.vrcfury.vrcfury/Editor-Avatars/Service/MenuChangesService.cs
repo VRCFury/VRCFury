@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System.Collections.Generic;
 using System.Linq;
 using VF.Feature;
@@ -51,8 +52,8 @@ namespace VF.Service {
                 var rule = string.IsNullOrWhiteSpace(move.toPath)
                     ? $"the removal rule for {move.fromPath}"
                     : $"the move rule from {move.fromPath} to {move.toPath}";
-                if (scope != null) rule += $" configured by {scope.Description}";
-                ApplyIcons($"applied on retry after processing {rule}");
+                if (scope != null) rule += Tr("menuChangesService.configuredBy", scope.Description);
+                ApplyIcons(Tr("menuChangesService.appliedOnRetryAfter", rule));
             }
         }
     }

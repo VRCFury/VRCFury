@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using UnityEditor;
 using UnityEngine.UIElements;
 using VF.Feature.Base;
@@ -9,7 +10,7 @@ using VF.Service;
 
 namespace VF.Feature {
 
-    [FeatureTitle("Bone Constraint")]
+    [FeatureTitle("boneConstraintBuilder.title")]
     [FeatureHideInMenu]
     internal class BoneConstraintBuilder : FeatureBuilder<BoneConstraint> {
         [VFAutowired] private readonly GlobalsService globals;
@@ -31,15 +32,13 @@ namespace VF.Feature {
             var container = new VisualElement();
             
             container.Add(VRCFuryEditorUtils.Error(
-                "This feature is deprecated. Please use Armature Link instead. It can do everything" +
-                " this feature can do and more."));
+                Tr("boneConstraintBuilder.thisFeatureIsDeprecated")));
             
             container.Add(VRCFuryEditorUtils.Info(
-                "Adds a parent constraint from the specified object to the specified bone. Useful for props" +
-                " which are packaged as VRCFury prefabs."));
+                Tr("boneConstraintBuilder.addsAParentConstraint")));
             
-            container.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("obj"), "Object in prop"));
-            container.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("bone"), "Avatar Bone"));
+            container.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("obj"), Tr("boneConstraintBuilder.objectInProp")));
+            container.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("bone"), Tr("boneConstraintBuilder.avatarBone")));
             return container;
         }
 

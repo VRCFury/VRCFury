@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -26,7 +27,7 @@ namespace VF.Service {
 
             var matching = allBuildersInRun.Where(b => b.GetType() == type && b.featureBaseObject == owner).ToArray();
             var suffix = matching.Length > 1 ? $" #{Array.IndexOf(matching, builder) + 1}" : "";
-            return $"{title}{suffix} on {owner.GetDebugPath()}";
+            return Tr("globalsService.on", title, suffix, owner.GetDebugPath());
         }
 
         public bool IsFirst(FeatureBuilder builder) {

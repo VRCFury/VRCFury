@@ -1,4 +1,5 @@
-﻿using System;
+﻿using static VF.Localization.VFLocale;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using VF.Injector;
@@ -60,7 +61,7 @@ namespace VF.Service.Compressor {
                 Action<VFState> sendIdDriver = s => { };
 
                 var syncId = batchNum + 1;
-                if (syncId >= (1 << indexBitCount)) throw new Exception("Unexpected syncId outside of index bit range");
+                if (syncId >= (1 << indexBitCount)) throw new Exception(Tr("parameterCompressorLayerService.unexpectedSyncidOutsideOf"));
                 var syncIds = Enumerable.Range(0, indexBitCount).Select(i => (syncId & 1<<(indexBitCount-1-i)) > 0).ToArray();
                 var titleId = syncIds.Select(b => b ? "1" : "0").Join("");
                 var receiveConditions = new List<VFCondition>();

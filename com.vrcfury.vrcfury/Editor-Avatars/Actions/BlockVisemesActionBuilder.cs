@@ -9,7 +9,7 @@ using VF.Utils;
 using VF.Utils.Controller;
 
 namespace VF.Actions {
-    [FeatureTitle("Disable Visemes")]
+    [FeatureTitle("blockVisemesActionBuilder.title")]
     internal class BlockVisemesActionBuilder : ActionBuilder<BlockVisemesAction> {
         [VFAutowired] [CanBeNull] private readonly TrackingConflictResolverService trackingConflictResolverService;
 

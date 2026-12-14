@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -47,7 +48,7 @@ namespace VF.Builder.Haptics {
             bounds.Encapsulate(ToRendererLocal(Vector3.up * worldLength));
             bounds.Encapsulate(ToRendererLocal(Vector3.down * worldLength));
             bounds.Encapsulate(ToRendererLocal(Vector3.back * worldLength * 0.5f));
-            renderer.SetLocalBounds(bounds, "SPS bounds expansion");
+            renderer.SetLocalBounds(bounds, Tr("spsConfigurer.spsBoundsExpansion"));
         }
 
         public void ConfigureSpsMaterial(

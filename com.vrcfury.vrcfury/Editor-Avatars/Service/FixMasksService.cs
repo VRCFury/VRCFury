@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Immutable;
 using System.Linq;
@@ -50,14 +51,14 @@ namespace VF.Service {
                     // We're keeping both layers
                     // Remove behaviours from the fx copy
                     fx.WorkLog(
-                        $"Copied gesture layer {layerForGesture.name} into FX because it contains FX/AAP bindings that must remain in FX, while its muscle/AAP behavior must also stay in Gesture"
+                        Tr("fixMasksService.copiedGestureLayerInto", layerForGesture.name)
                     );
                     layerForFx.RewriteBehaviours(b => null);
                 } else {
                     // We're only keeping it in FX
                     // Delete it from Gesture
                     fx.WorkLog(
-                        $"Moved gesture layer {layerForGesture.name} into FX because it only contains FX bindings and does not need to remain in Gesture"
+                        Tr("fixMasksService.movedGestureLayerInto", layerForGesture.name)
                     );
                     layerForGesture.Remove();
                 }
@@ -148,7 +149,7 @@ namespace VF.Service {
         private VFMask GetGestureMask(VFAvatarController gesture) {
             VFMask mask = VFMask.Empty();
             foreach (var layer in gesture.GetLayers()) {
-                if (layer.mask == null) throw new Exception("Gesture layer unexpectedly contains no mask");
+                if (layer.mask == null) throw new Exception(Tr("fixMasksService.gestureLayerUnexpectedlyContains"));
                 mask.UnionWith(layer.mask);
             }
             return mask;

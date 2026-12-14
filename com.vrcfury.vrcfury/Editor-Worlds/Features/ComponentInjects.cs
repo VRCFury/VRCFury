@@ -1,4 +1,5 @@
-﻿using System;
+﻿using static VF.Localization.VFLocale;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using com.vrcfury.udon.Components;
@@ -52,7 +53,10 @@ namespace VF.Features {
                 }
 
                 if (!foundOneField) {
-                    throw new Exception("SenkyAutowire failed to find target field on " + inject.owner().GetDebugPath());
+                    throw new Exception(Tr(
+                        "componentInjects.senkyautowireFailedToFind2",
+                        inject.owner().GetDebugPath()
+                    ));
                 }
             }
 
@@ -127,12 +131,19 @@ namespace VF.Features {
                 .Where(serviceType.IsInstanceOfType)
                 .ToList();
             if (matches.Count == 0) {
-                throw new Exception("SenkyAutowire failed to find " + serviceType.Name + " service to autowire for " + inject.owner().GetDebugPath());
+                throw new Exception(Tr(
+                    "componentInjects.senkyautowireFailedToFind",
+                    serviceType.Name,
+                    inject.owner().GetDebugPath()
+                ));
             }
             if (!isArray && matches.Count > 1) {
-                throw new Exception("SenkyAutowire found multiple ambiguous " + serviceType.Name +
-                                    " services to autowire for " + inject.owner().GetDebugPath() +
-                                    " (" + string.Join(", ", matches.Select(i => i.owner().GetDebugPath())));
+                throw new Exception(Tr(
+                    "componentInjects.senkyautowireFoundMultipleAmbiguous",
+                    serviceType.Name,
+                    inject.owner().GetDebugPath(),
+                    string.Join(", ", matches.Select(i => i.owner().GetDebugPath()))
+                ));
             }
 
             if (isArray) {

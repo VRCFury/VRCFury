@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -105,6 +106,9 @@ namespace VF.Builder.Haptics {
             || ((param.StartsWith("TPS/Pen/") || param.StartsWith("TPS/Plug/")) && param.Contains("/VF"));
 
         public string DescribeAdditions() => added.Count == 0 ? null
-            : "Plug component will be added to:\n" + added.Select(context.GetPath).Join('\n');
+            : Tr(
+                "spsPlugUpgrader.plugComponentWillBe",
+                added.Select(context.GetPath).Join('\n')
+            );
     }
 }

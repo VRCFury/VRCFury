@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -93,7 +94,7 @@ namespace VF.Builder.Haptics.Patcher {
                     yield return (token.Value, token.Index, next, closing, closing + endMarker.Length, depth);
                     next = closing + endMarker.Length;
                 } else if (source[token.Index] == '}') {
-                    if (openings.Count == 0) throw new Exception("Unexpected closing bracket");
+                    if (openings.Count == 0) throw new Exception(Tr("shaderLabParser.unexpectedClosingBracket"));
                     var opening = openings.Pop();
                     if (opening.kind == "Shader" || opening.kind == "Category") continue;
                     depth--;
@@ -127,7 +128,7 @@ namespace VF.Builder.Haptics.Patcher {
                     if (kind != "Shader" && kind != "Category") depth++;
                 }
             }
-            if (openings.Count > 0) throw new Exception("Failed to find matching closing bracket");
+            if (openings.Count > 0) throw new Exception(Tr("shaderLabParser.failedToFindMatching"));
         }
 
         /** Reads a quoted argument after optional ShaderLab whitespace and comments. */
@@ -241,7 +242,7 @@ namespace VF.Builder.Haptics.Patcher {
                 else if (--depth == 0) return start;
                 start++;
             }
-            throw new Exception("Failed to find matching closing bracket");
+            throw new Exception(Tr("shaderLabParser.failedToFindMatching"));
         }
 
         /** Reads through HLSL without allocating a regex match for every comment or string. */
@@ -251,7 +252,7 @@ namespace VF.Builder.Haptics.Patcher {
                     && endPattern.IsMatch(source, start)) return start;
                 start++;
             }
-            throw new Exception($"Failed to find {marker} end marker");
+            throw new Exception(Tr("shaderLabParser.failedToFindEnd", marker));
         }
 
         /** Finds the next candidate character outside comments and strings. */

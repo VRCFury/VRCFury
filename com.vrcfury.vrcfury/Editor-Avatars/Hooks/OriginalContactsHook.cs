@@ -1,3 +1,4 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -56,13 +57,13 @@ namespace VF.Hooks {
          */
         private static void FixInvalidDescriptorColliderInfo(VRCAvatarDescriptor avatar) {
             if (!ReflectionHelper.IsReady<Reflection>()) {
-                throw new Exception("Collider fix methods could not be found, maybe VRCF doesn't support this VRCSDK version?");
+                throw new Exception(Tr("originalContactsHook.colliderFixMethodsCould"));
             }
 
             var editor = Editor.CreateEditor(avatar);
             try {
                 if (!Reflection.AvatarDescriptorEditor3.IsInstanceOfType(editor)) {
-                    throw new Exception("Avatar descriptor editor was not an AvatarDescriptorEditor3");
+                    throw new Exception(Tr("originalContactsHook.avatarDescriptorEditorWas"));
                 }
 
                 Reflection.avatarDescriptor.SetValue(editor, avatar);
