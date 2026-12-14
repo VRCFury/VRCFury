@@ -243,7 +243,7 @@ namespace VF.Inspector {
             var pathList = VRCFuryEditorUtils.List(
                 stopsProp,
                 onPlus: AddGuidedPathStop,
-                onEmpty: () => new Button(AddGuidedPathStop) { text = Tr("vrcFuryHapticSocketEditor.addGuidedPathNode") },
+                emptyAddLabel: Tr("vrcFuryHapticSocketEditor.addGuidedPathNode"),
                 renderItem: (_, index) => RenderNode(serializedObject, index + 1),
                 max: SpsTags.MaxUserPathStops,
                 onRemove: RemoveGuidedPathStop,

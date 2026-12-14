@@ -262,6 +262,7 @@ namespace VF.Inspector {
             var listProp = Prop("channels");
             content.Add(VRCFuryEditorUtils.List(
                 listProp,
+                emptyAddLabel: Tr("vrcFuryHapticPlugEditor.addCustomChannel"),
                 renderItem: (item, _) => {
                     var entry = new VisualElement();
                     entry.Add(SpsChannelProp(item.FindPropertyRelative("id"), null));
@@ -406,16 +407,6 @@ namespace VF.Inspector {
                 if (enableSps.boolValue) {
                     var spsBox = VRCFuryEditorUtils.Section(Tr("vrcFuryHapticPlugEditor.deformationSuperPlugShader"), Tr("vrcFuryHapticPlugEditor.thisPlugWillDeform"));
                     c.Add(spsBox);
-                    spsBox.Add(VRCFuryEditorUtils.BetterProp(
-                        serializedObject.FindProperty("spsAutorig"),
-                        Tr("vrcFuryHapticPlugEditor.autoRigIfMesh")
-                    ));
-                    
-                    spsBox.Add(VRCFuryEditorUtils.BetterProp(
-                        serializedObject.FindProperty("postBakeActions"),
-                        Tr("vrcFuryHapticPlugEditor.postBakeActions"),
-                        tooltip: Tr("vrcFuryHapticPlugEditor.spsPlugMeshesShould")
-                    ));
 
                     var animatedProp = serializedObject.FindProperty("spsAnimatedEnabled");
                     var animatedField = new Toggle();
@@ -429,6 +420,15 @@ namespace VF.Inspector {
                         Tr("vrcFuryHapticPlugEditor.animatedToggle"),
                         fieldOverride: animatedField,
                         tooltip: Tr("vrcFuryHapticPlugEditor.youCanAnimateThis")
+                    ));
+                    spsBox.Add(VRCFuryEditorUtils.BetterProp(
+                        serializedObject.FindProperty("spsAutorig"),
+                        Tr("vrcFuryHapticPlugEditor.autoRigIfMesh")
+                    ));
+                    spsBox.Add(VRCFuryEditorUtils.BetterProp(
+                        serializedObject.FindProperty("postBakeActions"),
+                        Tr("vrcFuryHapticPlugEditor.postBakeActions"),
+                        tooltip: Tr("vrcFuryHapticPlugEditor.spsPlugMeshesShould")
                     ));
                     spsBox.Add(VRCFuryEditorUtils.BetterProp(
                         serializedObject.FindProperty("spsBlendshapes"),

@@ -41,7 +41,7 @@ namespace VF.Inspector {
         public static VisualElement List(
             SerializedProperty list,
             Action onPlus = null,
-            Func<VisualElement> onEmpty = null,
+            string emptyAddLabel = null,
             Func<SerializedProperty, int, VisualElement> renderItem = null,
             int max = int.MaxValue,
             Action<int> onRemove = null,
@@ -154,17 +154,9 @@ namespace VF.Inspector {
                 text = "+"
             });
 
-            var empty = onEmpty?.Invoke();
-            var showFooterWhenEmpty = empty == null;
-            if (empty == null) {
-                empty = new VisualElement();
-                empty.AddToClassList(BaseVerticalCollectionView.borderUssClassName);
-                var label = WrappedLabel(Tr("vrcFuryEditorUtils.thisListIsEmpty"));
-                label.AddToClassList(BaseListView.emptyLabelUssClassName);
-                empty.Add(label);
-            }
+            var emptyAddButton = new Button(OnClickPlus) { text = emptyAddLabel ?? Tr("vrcFuryEditorUtils.addEntry") };
             output.Add(listView);
-            output.Add(empty);
+            output.Add(emptyAddButton);
             output.Add(footer);
 
             void UpdateSize() {
@@ -173,8 +165,8 @@ namespace VF.Inspector {
                     listView.itemsSource = Enumerable.Range(0, count).ToList();
                 }
                 listView.SetVisible(count > 0);
-                empty.SetVisible(count == 0);
-                footer.SetVisible(count > 0 || showFooterWhenEmpty);
+                emptyAddButton.SetVisible(count == 0);
+                footer.SetVisible(count > 0);
             }
             UpdateSize();
             output.RegisterCallback<AttachToPanelEvent>(_ => UpdateSize());

@@ -14,65 +14,67 @@ namespace VF.Tests {
     using Object = UnityEngine.Object;
 
     internal class VRCFuryEditorUtilsTest : InspectorTestBase {
-        [Test]
-        public void ListLocalizesEmptyStateAndRowsAfterSizeChanges() {
+        [TestCase("en", "Add Entry", "Element 0")]
+        [TestCase("ja", "項目を追加", "要素 0")]
+        public void ListShowsFullWidthLocalizedAddButtonOnlyWhenEmpty(string language, string addLabel, string rowLabel) {
             var owner = ScriptableObject.CreateInstance<Fields>();
             var previousLanguage = VFLocale.LanguageOverride;
             try {
-                VFLocale.SetLanguage("ja");
+                VFLocale.SetLanguage(language);
                 using var serialized = new SerializedObject(owner);
                 using var panel = new Panel(owner);
                 typeof(Editor).Assembly.GetType("UnityEditor.UIElements.UIElementsEditorUtility")
                     .GetMethod("AddDefaultEditorStyleSheets", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
                     .Invoke(null, new object[] { panel.root });
-                panel.root.style.width = 600;
+                panel.root.style.width = 250;
                 panel.root.style.height = 400;
                 using var property = serialized.FindProperty("numbers");
                 property.ClearArray();
                 serialized.ApplyModifiedPropertiesWithoutUndo();
 
                 var gui = VRCFuryEditorUtils.List(property);
+                var referenceButton = new Button { text = addLabel };
                 panel.root.Add(gui);
-                var nativeList = new ListView {
-                    showBorder = true,
-                    makeItem = () => new Label(),
-                    bindItem = (_, _) => { },
-                    itemsSource = Array.Empty<int>()
-                };
-                panel.root.Add(nativeList);
+                panel.root.Add(referenceButton);
                 panel.root.Bind(serialized);
                 panel.Pump();
                 panel.panel.GetType().GetMethod("ValidateLayout", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
                     .Invoke(panel.panel, null);
-                var empty = gui.Children().Single(child => child.ClassListContains(BaseVerticalCollectionView.borderUssClassName));
-                var label = empty.Q<Label>(className: BaseListView.emptyLabelUssClassName);
-                var nativeLabel = nativeList.Q<Label>(className: BaseListView.emptyLabelUssClassName);
-                var nativeBorder = nativeList.Q<VisualElement>(className: BaseVerticalCollectionView.borderUssClassName);
-                Assert.That(label.text, Is.EqualTo("リストは空です。「+」で項目を追加できます。"));
-                Assert.That(label.resolvedStyle.unityTextAlign, Is.EqualTo(nativeLabel.resolvedStyle.unityTextAlign));
-                Assert.That(empty.resolvedStyle.borderTopWidth, Is.GreaterThan(0).And.EqualTo(nativeBorder.resolvedStyle.borderTopWidth));
-                Assert.That(empty.resolvedStyle.borderTopColor, Is.EqualTo(nativeBorder.resolvedStyle.borderTopColor));
-                Assert.That(empty.layout.height, Is.GreaterThan(label.resolvedStyle.fontSize));
                 var list = gui.Q<ListView>();
-                Assert.That(empty.style.display.value, Is.EqualTo(DisplayStyle.Flex));
+                var addButton = gui.Children().OfType<Button>().Single();
+                var footerAdd = gui.Q<Button>(BaseListView.footerAddButtonName);
+                var removeButton = gui.Q<Button>(BaseListView.footerRemoveButtonName);
+                Assert.That(addButton.text, Is.EqualTo(addLabel));
+                Assert.That(addButton.layout.height, Is.GreaterThan(0));
+                Assert.That(referenceButton.layout.width, Is.GreaterThan(200));
+                Assert.That(addButton.layout.width, Is.EqualTo(referenceButton.layout.width).Within(1f));
                 Assert.That(list.style.display.value, Is.EqualTo(DisplayStyle.None));
-                Assert.That(gui.Q<Button>(BaseListView.footerAddButtonName).parent.style.display.value, Is.EqualTo(DisplayStyle.Flex));
+                Assert.That(footerAdd.parent.style.display.value, Is.EqualTo(DisplayStyle.None));
 
-                property.arraySize = 1;
-                serialized.ApplyModifiedProperties();
+                using (var evt = NavigationSubmitEvent.GetPooled()) {
+                    evt.target = addButton;
+                    addButton.SendEvent(evt);
+                }
                 panel.Pump();
-                Assert.That(empty.style.display.value, Is.EqualTo(DisplayStyle.None));
+                Assert.That(property.arraySize, Is.EqualTo(1));
                 Assert.That(list.style.display.value, Is.EqualTo(DisplayStyle.Flex));
+                Assert.That(addButton.style.display.value, Is.EqualTo(DisplayStyle.None));
+                Assert.That(footerAdd.parent.style.display.value, Is.EqualTo(DisplayStyle.Flex));
+                Assert.That(footerAdd.text, Is.EqualTo("+"));
                 var row = (PropertyField)list.makeItem();
                 list.bindItem(row, 0);
-                Assert.That(row.label, Is.EqualTo("要素 0"));
+                Assert.That(row.label, Is.EqualTo(rowLabel));
                 list.unbindItem(row, 0);
 
-                property.ClearArray();
-                serialized.ApplyModifiedProperties();
+                using (var evt = NavigationSubmitEvent.GetPooled()) {
+                    evt.target = removeButton;
+                    removeButton.SendEvent(evt);
+                }
                 panel.Pump();
-                Assert.That(empty.style.display.value, Is.EqualTo(DisplayStyle.Flex));
+                Assert.That(property.arraySize, Is.Zero);
                 Assert.That(list.style.display.value, Is.EqualTo(DisplayStyle.None));
+                Assert.That(addButton.style.display.value, Is.EqualTo(DisplayStyle.Flex));
+                Assert.That(footerAdd.parent.style.display.value, Is.EqualTo(DisplayStyle.None));
             } finally {
                 VFLocale.SetLanguage(previousLanguage);
                 Object.DestroyImmediate(owner);

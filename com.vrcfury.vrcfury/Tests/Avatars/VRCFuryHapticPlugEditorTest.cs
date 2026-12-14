@@ -88,6 +88,9 @@ namespace VF.Tests {
                         .FindPropertyRelative("actions").GetArrayElementAtIndex(0);
                     preview = VF.Actions.ChangeSpsChannelsActionBuilder.Editor(prop);
                 } else preview = VRCFuryHapticPlugEditor.SpsChannelsEditor(target, serialized.FindProperty("channelSettings"));
+                var addButton = preview.Q(className: "vfList").Children().OfType<Button>().Single();
+                Assert.That(addButton.text, Is.EqualTo("Add Custom Channel"));
+                Assert.That(addButton.style.display.value, Is.EqualTo(socket && !action ? DisplayStyle.Flex : DisplayStyle.None));
                 var text = preview.Query<Label>().ToList().Single(l => l.text.StartsWith("Final channel list:")).text;
                 Assert.That(text, Is.EqualTo(action
                     ? "Final channel list:\noverride (Self)"
