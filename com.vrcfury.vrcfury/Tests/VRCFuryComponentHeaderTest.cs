@@ -99,7 +99,7 @@ namespace VF.Tests {
                 Assert.That(dropdown.text, Is.EqualTo("jp"));
                 Assert.That(VFLocale.LanguageOverride, Is.EqualTo("ja"));
                 Assert.That(VFLocale.Tr("cleanupRedundantObjectReferences.result", 2),
-                    Is.EqualTo("Reverted 2 redundant object reference overrides."));
+                    Is.EqualTo("不要なオブジェクト参照のオーバーライドを 2 件元に戻しました。"));
 
                 ((DropdownMenuAction)items[0]).Execute();
                 Assert.That(dropdown.text, Is.EqualTo(systemLabel));

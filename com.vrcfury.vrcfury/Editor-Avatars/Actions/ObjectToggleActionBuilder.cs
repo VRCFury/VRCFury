@@ -47,9 +47,11 @@ namespace VF.Actions {
 
             row.Add(VRCFuryEditorUtils.Prop(
                 prop.FindPropertyRelative("mode"),
-                formatEnum: str => {
-                    if (str == "Toggle") return Tr("objectToggleActionBuilder.flipStateDeprecated");
-                    return str;
+                formatEnum: name => name switch {
+                    nameof(ObjectToggleAction.Mode.TurnOn) => Tr("objectToggleActionBuilder.turnOn"),
+                    nameof(ObjectToggleAction.Mode.TurnOff) => Tr("objectToggleActionBuilder.turnOff"),
+                    nameof(ObjectToggleAction.Mode.Toggle) => Tr("objectToggleActionBuilder.flipStateDeprecated"),
+                    _ => null
                 }
             ).FlexBasis(100));
 

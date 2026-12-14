@@ -212,6 +212,14 @@ namespace VF.Inspector {
                 title = target.GetType().Name;
                 title = Regex.Replace(title, @"(a-z)([A-Z])", "$1 $2");
             }
+            title = target switch {
+                VRCFuryGlobalCollider => Tr("vrcfGlobalColliderEditor.globalCollider"),
+                VRCFuryHapticPlug => Tr("vrcFuryHapticPlugEditor.spsPlug", ""),
+                VRCFuryHapticSocket => Tr("vrcFuryHapticSocketGizmo.spsSocket"),
+                VRCFuryHapticTouchReceiver => Tr("vrcFuryHapticTouchReceiverEditor.spsTouchZone"),
+                VRCFuryHapticTouchSender => Tr("vrcFuryHapticTouchSenderEditor.touchSender"),
+                _ => title
+            };
             output.Add(VRCFuryComponentHeader.CreateHeaderOverlay(title));
             output.Add(CreateEditor(serializedObject, target));
             return output;

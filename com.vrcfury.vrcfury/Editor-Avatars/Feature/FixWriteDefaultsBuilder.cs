@@ -14,13 +14,24 @@ namespace VF.Feature {
     [FeatureOnlyOneAllowed]
     [FeatureRootOnly]
     internal class FixWriteDefaultsBuilder : FeatureBuilder<FixWriteDefaults> {
+        internal static string GetModeLabel(string name) => name switch {
+            nameof(FixWriteDefaults.FixWriteDefaultsMode.Auto) => Tr("fixWriteDefaultsBuilder.modeAuto"),
+            nameof(FixWriteDefaults.FixWriteDefaultsMode.ForceOn) => Tr("fixWriteDefaultsBuilder.modeForceOn"),
+            nameof(FixWriteDefaults.FixWriteDefaultsMode.ForceOff) => Tr("fixWriteDefaultsBuilder.modeForceOff"),
+            nameof(FixWriteDefaults.FixWriteDefaultsMode.Disabled) => Tr("fixWriteDefaultsBuilder.modeDisabled"),
+            _ => null
+        };
 
         [FeatureEditor]
         public static VisualElement Editor(SerializedProperty prop, VFGameObject avatarObject) {
             var container = new VisualElement();
             container.Add(VRCFuryEditorUtils.Info(
                 Tr("fixWriteDefaultsBuilder.thisFeatureAttemptsTo")));
-            container.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("mode"), Tr("fixWriteDefaultsBuilder.fixMode")));
+            container.Add(VRCFuryEditorUtils.Prop(
+                prop.FindPropertyRelative("mode"),
+                Tr("fixWriteDefaultsBuilder.fixMode"),
+                formatEnum: GetModeLabel
+            ));
             container.Add(VRCFuryEditorUtils.Info(
                 Tr("fixWriteDefaultsBuilder.autoWillForceAll")));
             

@@ -105,36 +105,6 @@ Vector4Field.VrcFuryEditorProp > .unity-vector4-field__input {
     padding-top: 9px;
 }
 
-/* 2019 lists */
-
-.vfList2019__buttons {
-    flex-grow: 0;
-    border-left-color: black;
-    border-right-color: black;
-    border-bottom-color: black;
-    border-left-width: 1px;
-    border-right-width: 1px;
-    border-bottom-width: 1px;
-    border-bottom-left-radius: 5px;
-    border-bottom-right-radius: 5px;
-    flex-direction: row;
-}
-.vfList2019__button {
-    margin: 2px;
-    padding: 3px 6px;
-    padding-top: 0px;
-    font-size: 16px;
-    border-radius: 3px;
-    width: 25px;
-    -unity-text-align: middle-center;
-}
-.vfList2019__button:hover {
-    background-color: rgba(255, 255, 255, 0.1);
-}
-.vfList2019__notLastItem {
-    border-bottom-width: 1px;
-    border-bottom-color: black;
-}
 .vfVersionLabel {
     -unity-text-align: middle-right;
     color: rgba(255,255,255,0.3);

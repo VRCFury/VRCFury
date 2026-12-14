@@ -35,6 +35,7 @@ namespace VF.Localization {
         public static string SystemLanguage => FindSupportedLanguage(CultureInfo.CurrentUICulture);
         public static string SelectedLanguage => LanguageCode(selection.Value.locale.culture);
         public static string LanguageOverride => selection.Value.languageOverride;
+        public static event Action LanguageChanged;
 
         public static string Tr(string key, params object[] arguments) {
             return selection.Value.locale.Format(key, arguments);
@@ -51,6 +52,7 @@ namespace VF.Localization {
             if (languageOverride == null) EditorPrefs.DeleteKey(LanguagePreference);
             else EditorPrefs.SetString(LanguagePreference, languageOverride);
             selection = new(() => (locale, languageOverride));
+            LanguageChanged?.Invoke();
             return true;
         }
 

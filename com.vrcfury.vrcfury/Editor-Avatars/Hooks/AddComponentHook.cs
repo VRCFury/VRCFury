@@ -28,20 +28,25 @@ namespace VF.Hooks {
             public static readonly GetMenuItems_ GetMenuItems = typeof(UnityEditor.Menu).GetMatchingDelegate<GetMenuItems_>("GetMenuItems");
         }
 
+        private static readonly HashSet<string> featureMenuPaths = new(StringComparer.Ordinal);
         private static bool addedThisFrame = false;
         
         [VFInit]
         private static void Init() {
-            EditorApplication.delayCall += AddToMenu;
+            ScheduleMenuRefresh();
+            LanguageChanged += ScheduleMenuRefresh;
             if (Reflection.MenuChangedAddHandler != null) {
                 Action onMenuChange = () => {
-                    if (addedThisFrame) return;
-                    EditorApplication.delayCall -= AddToMenu;
-                    EditorApplication.delayCall += AddToMenu;
+                    if (!addedThisFrame) ScheduleMenuRefresh();
                 };
                 Reflection.MenuChangedAddHandler.Invoke(null, new object[] { onMenuChange });
             }
-        } 
+        }
+
+        private static void ScheduleMenuRefresh() {
+            EditorApplication.delayCall -= AddToMenu;
+            EditorApplication.delayCall += AddToMenu;
+        }
 
         private static void Add(string path, string shortcut, bool @checked, int priority, Action execute, Func<bool> validate) =>
             Reflection.AddMenuItem?.Invoke(path, shortcut, @checked, priority, execute, validate);
@@ -98,9 +103,17 @@ namespace VF.Hooks {
                 );
             }
 
-            foreach (var menuItem in FeatureFinder.GetAllFeaturesForMenu<FeatureBuilder>()) {
+            var features = FeatureFinder.GetAllFeaturesForMenu<FeatureBuilder>()
+                .Select(item => (path: $"Component/VRCFury/{item.title} (VRCFury)", item))
+                .ToArray();
+            foreach (var path in featureMenuPaths.Except(features.Select(feature => feature.path)).ToArray()) {
+                Remove(path);
+                featureMenuPaths.Remove(path);
+            }
+
+            foreach (var (path, menuItem) in features) {
                 Add(
-                    $"Component/VRCFury/{menuItem.title} (VRCFury)",
+                    path,
                     "",
                     false,
                     0,
@@ -129,6 +142,7 @@ namespace VF.Hooks {
                     },
                     null
                 );
+                featureMenuPaths.Add(path);
             }
         }
     }

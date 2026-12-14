@@ -60,7 +60,7 @@ namespace VF.Inspector {
             var colorIndex = actionIndex;
             if (radius && !separateValues) colorIndex++;
             gizmoColor = AnimationColors[colorIndex % AnimationColors.Length];
-            gizmoLabel = prop.displayName;
+            gizmoLabel = prop.name == "maxRadiusOffset" ? Tr("vrcFuryHapticSocketEditor.limitRadiusOffset") : prop.displayName;
             if (!separateValues) bindingPath = prop.propertyPath;
             Clear();
             style.flexDirection = FlexDirection.Column;
@@ -388,7 +388,11 @@ namespace VF.Inspector {
                 );
                 VRCFuryGizmoUtils.DrawText(
                     position,
-                    Tr("depthActionSlider.d", actionIndex + 1, (minimum ? "Fully On" : "Off")),
+                    Tr(
+                        "depthActionSlider.d",
+                        actionIndex + 1,
+                        minimum ? Tr("depthActionSlider.fullyOn") : Tr("depthActionSlider.off")
+                    ),
                     Handles.color,
                     left: true
                 );

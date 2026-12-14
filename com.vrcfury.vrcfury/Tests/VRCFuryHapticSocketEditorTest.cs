@@ -272,7 +272,9 @@ namespace VF.Tests {
                     var menu = new DropdownMenu();
                     using var evt = ContextualMenuPopulateEvent.GetPooled(null, menu, row, null);
                     row.SendEvent(evt);
-                    menu.MenuItems().OfType<DropdownMenuAction>().Single(action => action.name.EndsWith("Remove Item")).Execute();
+                    var remove = menu.MenuItems().OfType<DropdownMenuAction>().Single();
+                    Assert.That(remove.name, Is.EqualTo(VF.Localization.VFLocale.Tr("vrcFuryEditorUtils.removeItem")));
+                    remove.Execute();
                 }
                 Pump(panel);
 
@@ -293,7 +295,7 @@ namespace VF.Tests {
         }
 
         [Test]
-        public void ReorderingKeepsCollapseWithItsNode([Values] bool drag, [Values] bool towardEnd) {
+        public void ReorderingKeepsCollapseWithItsNode([Values] bool towardEnd) {
             socket.addLight = Mode.Hole;
             socket.useRadiusOffset = true;
             socket.maxRadiusOffset = .1f;
@@ -338,16 +340,7 @@ namespace VF.Tests {
                 Undo.IncrementCurrentGroup();
                 var from = towardEnd ? 0 : 2;
                 var to = towardEnd ? 2 : 0;
-                if (drag) {
-                    list.viewController.Move(from, to);
-                } else {
-                    var row = StopRow(gui, from).parent;
-                    var menu = new DropdownMenu();
-                    using var evt = ContextualMenuPopulateEvent.GetPooled(null, menu, row, null);
-                    row.SendEvent(evt);
-                    var move = towardEnd ? "Move to bottom" : "Move to top";
-                    menu.MenuItems().OfType<DropdownMenuAction>().Single(action => action.name.EndsWith(move)).Execute();
-                }
+                list.viewController.Move(from, to);
                 Pump(panel);
                 var expectedOrder = towardEnd
                     ? new[] { originalOrder[1], originalOrder[2], originalOrder[0] }

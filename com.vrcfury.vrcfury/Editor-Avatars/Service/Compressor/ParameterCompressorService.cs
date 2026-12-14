@@ -99,7 +99,7 @@ namespace VF.Service.Compressor {
                     "parameterCompressorService.vrcfuryCompressedTheParameters",
                     FormatBitsPlural(originalCost),
                     FormatBitsPlural(newCost),
-                    (!string.IsNullOrEmpty(types) ? $"\nCompressed types: {types}" : ""),
+                    string.IsNullOrEmpty(types) ? "" : "\n" + Tr("parameterCompressorService.compressedControlTypes", types),
                     minSyncTime.ToString("N1"),
                     maxSyncTime.ToString("N1"),
                     decision.boolSlots,
@@ -123,7 +123,7 @@ namespace VF.Service.Compressor {
                     "parameterCompressorService.parametersSentThroughThe",
                     IncludeWarnings(),
                     decision.compress.Where(p => !p.name.StartsWith(ParameterPlatformAlignmentService.MissingDesktopParameterPrefix, System.StringComparison.Ordinal))
-                    .Select(p => $"* {p.name} ({p.valueType}, {p.TypeCost()} bits)").Join('\n')
+                    .Select(p => $"* {p.name} ({p.valueType}, {FormatBitsPlural(p.TypeCost())})").Join('\n')
                 )
             );
         }

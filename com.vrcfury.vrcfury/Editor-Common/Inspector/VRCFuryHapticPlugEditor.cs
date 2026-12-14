@@ -529,11 +529,13 @@ namespace VF.Inspector {
                         orificeLightPaths.Add(path);
                 }
                 output.Clear();
+                var upgradeMenuPath = MenuItems.upgradeLegacyHaptics.Replace("/", " > ");
                 if (tipLightPaths.Any()) {
                     var warning = VRCFuryEditorUtils.Warn(
                         Tr(
                             "vrcFuryHapticPlugEditor.yourAvatarStillContains",
-                            tipLightPaths.Join('\n')
+                            tipLightPaths.Join('\n'),
+                            upgradeMenuPath
                         )
                     );
                     output.Add(warning);
@@ -542,7 +544,8 @@ namespace VF.Inspector {
                     var warning = VRCFuryEditorUtils.Warn(
                         Tr(
                             "vrcFuryHapticPlugEditor.thisAvatarStillContains",
-                            orificeLightPaths.Join('\n')
+                            orificeLightPaths.Join('\n'),
+                            upgradeMenuPath
                         )
                     );
                     output.Add(warning);
@@ -552,9 +555,7 @@ namespace VF.Inspector {
                     var warning = VRCFuryEditorUtils.Warn(
                         Tr(
                             "vrcFuryHapticPlugEditor.thisSpsComponentIs",
-                            (isSocket
-                            ? "Sharing one socket in multiple locations will make your avatar LESS performant, not more! "
-                            : "")
+                            isSocket ? "\n" + Tr("vrcFuryHapticPlugEditor.sharingOneSocket") : ""
                         ));
                     output.Add(warning);
                 }

@@ -102,7 +102,7 @@ namespace VF.Inspector {
                 Tr("vrcFuryHapticSocketEditor.radiusOffset"),
                 tooltip: Tr(
                     "vrcFuryHapticSocketEditor.offsetsSpsTargetingIn",
-                    (index == 0 ? " Legacy lights are also moved upward slightly for TPS/DPS compatibility." : "")
+                    index == 0 ? " " + Tr("vrcFuryHapticSocketEditor.radiusOffsetLegacyLights") : ""
                 )
             ));
             row.Add(VRCFuryEditorUtils.RefreshOnChange(() => {

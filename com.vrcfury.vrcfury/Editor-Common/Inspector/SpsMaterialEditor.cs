@@ -30,11 +30,29 @@ namespace VF.Inspector {
                     EditorGUI.BeginChangeCheck();
                     foreach (var property in properties
                                  .Where(property => property.name.StartsWith("_SPS_", StringComparison.Ordinal))) {
-                        materialEditor.ShaderProperty(property, property.displayName);
+                        materialEditor.ShaderProperty(property, PropertyLabel(property));
                     }
                     if (EditorGUI.EndChangeCheck()) materialEditor.PropertiesChanged();
                 }
             }
         }
+
+        private static string PropertyLabel(MaterialProperty property) => property.name switch {
+            "_SPS_BlendshapeVertCount" => Tr("spsMaterialEditor.vertexCount"),
+            "_SPS_BlendshapeCount" => Tr("spsMaterialEditor.blendshapeCount"),
+            "_SPS_Enabled" => Tr("spsMaterialEditor.enabled"),
+            "_SPS_ObjectEnabled" => Tr("spsMaterialEditor.objectEnabled"),
+            "_SPS_BakedLength" => Tr("spsMaterialEditor.bakedLength"),
+            "_SPS_BakedRadius" => Tr("spsMaterialEditor.bakedRadius"),
+            "_SPS_RadiusProfileSamples" => Tr("spsMaterialEditor.radiusProfileSamples"),
+            "_SPS_BaseActivationRadiusOverride" => Tr("spsMaterialEditor.baseActivationRadiusOverride"),
+            "_SPS_OthersChannelTagCount" => Tr("spsMaterialEditor.othersChannelTagCount"),
+            "_SPS_OthersLegacyTags" => Tr("spsMaterialEditor.othersLegacyTags"),
+            "_SPS_UseLegacyLights" => Tr("spsMaterialEditor.useLegacyLights"),
+            "_SPS_Bake" => Tr("spsMaterialEditor.bakedData"),
+            "_SPS_DisableShadows" => Tr("spsMaterialEditor.disableShadows"),
+            "_SPS_DisableDepth" => Tr("spsMaterialEditor.disableDepth"),
+            _ => property.displayName
+        };
     }
 }

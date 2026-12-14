@@ -164,17 +164,41 @@ namespace VF.Feature {
             var signProp = gesture.FindPropertyRelative("sign");
             var comboSignProp = gesture.FindPropertyRelative("comboSign");
 
+            VisualElement SignField(SerializedProperty sign) => VRCFuryEditorUtils.Prop(
+                sign,
+                formatEnum: name => name switch {
+                    nameof(GestureDriver.HandSign.NEUTRAL) => Tr("gestureDriverBuilder.signNeutral"),
+                    nameof(GestureDriver.HandSign.FIST) => Tr("gestureDriverBuilder.signFist"),
+                    nameof(GestureDriver.HandSign.HANDOPEN) => Tr("gestureDriverBuilder.signHandOpen"),
+                    nameof(GestureDriver.HandSign.FINGERPOINT) => Tr("gestureDriverBuilder.signFingerPoint"),
+                    nameof(GestureDriver.HandSign.VICTORY) => Tr("gestureDriverBuilder.signVictory"),
+                    nameof(GestureDriver.HandSign.ROCKNROLL) => Tr("gestureDriverBuilder.signRockNRoll"),
+                    nameof(GestureDriver.HandSign.HANDGUN) => Tr("gestureDriverBuilder.signHandGun"),
+                    nameof(GestureDriver.HandSign.THUMBSUP) => Tr("gestureDriverBuilder.signThumbsUp"),
+                    _ => null
+                }
+            ).FlexGrow(1).FlexShrink(1);
+
             var row = new VisualElement().Row();
-            row.Add(VRCFuryEditorUtils.Prop(handProp).FlexBasis(70));
+            row.Add(VRCFuryEditorUtils.Prop(
+                handProp,
+                formatEnum: name => name switch {
+                    nameof(GestureDriver.Hand.EITHER) => Tr("gestureDriverBuilder.handEither"),
+                    nameof(GestureDriver.Hand.LEFT) => Tr("gestureDriverBuilder.handLeft"),
+                    nameof(GestureDriver.Hand.RIGHT) => Tr("gestureDriverBuilder.handRight"),
+                    nameof(GestureDriver.Hand.COMBO) => Tr("gestureDriverBuilder.handCombo"),
+                    _ => null
+                }
+            ).FlexBasis(70));
             var handSigns = VRCFuryEditorUtils.RefreshOnChange(() => {
                 var w = new VisualElement().Row().AlignItems(Align.Center);
                 if ((GestureDriver.Hand)handProp.enumValueIndex == GestureDriver.Hand.COMBO) {
                     w.Add(new Label(Tr("gestureDriverBuilder.l")).FlexBasis(10).TextAlign(TextAnchor.MiddleCenter));
-                    w.Add(VRCFuryEditorUtils.Prop(signProp).FlexGrow(1).FlexShrink(1));
+                    w.Add(SignField(signProp));
                     w.Add(new Label(Tr("gestureDriverBuilder.r")).FlexBasis(10).TextAlign(TextAnchor.MiddleCenter));
-                    w.Add(VRCFuryEditorUtils.Prop(comboSignProp).FlexGrow(1).FlexShrink(1));
+                    w.Add(SignField(comboSignProp));
                 } else {
-                    w.Add(VRCFuryEditorUtils.Prop(signProp).FlexGrow(1).FlexShrink(1));
+                    w.Add(SignField(signProp));
                 }
                 return w;
             }, handProp);

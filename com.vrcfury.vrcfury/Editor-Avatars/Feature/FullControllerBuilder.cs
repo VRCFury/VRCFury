@@ -680,11 +680,11 @@ namespace VF.Feature {
                 content.Add(VRCFuryEditorUtils.Prop(prop.FindPropertyRelative("range"), Tr("smoothParamDrawer.supportedRange"), formatEnum:
                     s => {
                         switch (s) {
-                            case "Zero To Infinity": return Tr("smoothParamDrawer.toInfinityNoJitter");
-                            case "Neg One To One": return Tr("smoothParamDrawer.toInsignificantJitter");
-                            case "Neg 10k To 10k": return Tr("smoothParamDrawer.toMinorJitter");
+                            case nameof(FullController.SmoothingRange.ZeroToInfinity): return Tr("smoothParamDrawer.toInfinityNoJitter");
+                            case nameof(FullController.SmoothingRange.NegOneToOne): return Tr("smoothParamDrawer.toInsignificantJitter");
+                            case nameof(FullController.SmoothingRange.Neg10kTo10k): return Tr("smoothParamDrawer.toMinorJitter");
                         }
-                        return s;
+                        return null;
                     }));
 
                 return content;

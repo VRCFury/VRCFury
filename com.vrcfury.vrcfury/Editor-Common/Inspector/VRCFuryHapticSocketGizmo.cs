@@ -84,27 +84,28 @@ namespace VF.Inspector {
             VRCFuryGizmoUtils.DrawArrow(worldPos, worldPos + worldUp * 0.02f, color);
         }
 
-        static string GetSocketText(DeformationNode? node, string name, string system = "SPS") {
-            var text = Tr("vrcFuryHapticSocketGizmo.spsSocket");
+        static string GetSocketText(
+            DeformationNode? node,
+            string name,
+            string system,
+            string title = null
+        ) {
+            var text = title ?? Tr("vrcFuryHapticSocketGizmo.spsSocket");
+            var isSps3 = system == "SPS3";
             if (!string.IsNullOrWhiteSpace(name)) text += $" '{name}'";
             if (!BuildTargetUtils.IsDesktop()) {
                 text += Tr("vrcFuryHapticSocketGizmo.deformationDisabledThisIs");
             } else if (!node.HasValue) {
                 text += Tr("vrcFuryHapticSocketGizmo.deformationDisabled");
-            } else if (node.Value.collapse) {
-                text += Tr(
-                    "vrcFuryHapticSocketGizmo.holeFollowsOrangeArrow",
-                    (system == "SPS3" ? "SPS3 plug" : "Plug")
-                );
-            } else if (node.Value.twoWay) {
-                text += system == "SPS3"
+            } else if (node.Value.collapse || !node.Value.twoWay) {
+                var plugLabel = isSps3 ? Tr("vrcFuryHapticSocketGizmo.sps3Plug") : Tr("vrcFuryHapticSocketGizmo.plug");
+                text += node.Value.collapse
+                    ? Tr("vrcFuryHapticSocketGizmo.holeFollowsOrangeArrow", plugLabel)
+                    : Tr("vrcFuryHapticSocketGizmo.oneWayRingFollows", plugLabel);
+            } else {
+                text += isSps3
                     ? Tr("vrcFuryHapticSocketGizmo.ringSps3PlugEnters")
                     : Tr("vrcFuryHapticSocketGizmo.ringEntersEitherDirection", system);
-            } else {
-                text += Tr(
-                    "vrcFuryHapticSocketGizmo.oneWayRingFollows",
-                    (system == "SPS3" ? "SPS3 plug" : "Plug")
-                );
             }
             return text;
         }
@@ -314,9 +315,11 @@ namespace VF.Inspector {
                 if (selected) {
                     VRCFuryGizmoUtils.DrawText(
                         legacyOrigin,
-                        Tr(
-                            "vrcFuryHapticSocketGizmo.legacy",
-                            GetSocketText(legacyNode, "", "SPS1/SPS2").Replace("SPS Socket", "SPS Socket Override")
+                        "\n" + GetSocketText(
+                            legacyNode,
+                            "",
+                            "SPS1/SPS2",
+                            Tr("vrcFuryHapticSocketGizmo.legacySocketOverride")
                         ),
                         Color.gray,
                         true,

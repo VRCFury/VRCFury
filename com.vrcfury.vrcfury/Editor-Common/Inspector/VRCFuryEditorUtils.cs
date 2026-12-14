@@ -84,20 +84,6 @@ namespace VF.Inspector {
                 }
             }
 
-            void MoveSerializedItem(int from, int to) {
-                if (from < 0 || from >= list.arraySize || to < 0 || to >= list.arraySize || from == to) return;
-                if (onMove != null) {
-                    onMove(from, to);
-                } else if (list.MoveArrayElement(from, to)) {
-                    list.serializedObject.ApplyModifiedProperties();
-                }
-            }
-
-            Action<int, int> move = (from, to) => {
-                MoveSerializedItem(from, to);
-                output.Bind(list.serializedObject);
-            };
-
             void CreateRightClickMenu(VisualElement el) {
                 el.AddManipulator(new ContextualMenuManipulator(e => {
                     var offset = (int)el.userData;
@@ -107,27 +93,10 @@ namespace VF.Inspector {
                     e.menu.AppendAction(Tr("vrcFuryEditorUtils.removeItem"), a => {
                         Remove(offset);
                     });
-                    e.menu.AppendSeparator();
-                    var disabledIfTop = offset == 0 ? DropdownMenuAction.Status.Disabled : DropdownMenuAction.Status.Normal;
-                    var disabledIfBottom = offset == list.arraySize - 1 ? DropdownMenuAction.Status.Disabled : DropdownMenuAction.Status.Normal;
-                    e.menu.AppendAction(Tr("vrcFuryEditorUtils.moveUp"), a => {
-                        move(offset, offset - 1);
-                    }, disabledIfTop);
-                    e.menu.AppendAction(Tr("vrcFuryEditorUtils.moveDown"), a => {
-                        move(offset, offset + 1);
-                    }, disabledIfBottom);
-                    e.menu.AppendSeparator();
-                    e.menu.AppendAction(Tr("vrcFuryEditorUtils.moveToTop"), a => {
-                        move(offset, 0);
-                    }, disabledIfTop);
-                    e.menu.AppendAction(Tr("vrcFuryEditorUtils.moveToBottom"), a => {
-                        move(offset, list.arraySize - 1);
-                    }, disabledIfBottom);
                     e.StopPropagation();
                 }));
             }
 
-#if UNITY_2021_2_OR_NEWER
             var listView = new ListView();
             listView.AddToClassList("vfList__listView");
             listView.reorderable = true;
@@ -144,8 +113,10 @@ namespace VF.Inspector {
             } else {
                 // Leave the list unbound so the custom move owns the serialized edit.
                 listView.name = list.propertyPath;
-                listView.itemIndexChanged += MoveSerializedItem;
-                move = (from, to) => listView.viewController.Move(from, to);
+                listView.itemIndexChanged += (from, to) => {
+                    if (from < 0 || from >= list.arraySize || to < 0 || to >= list.arraySize || from == to) return;
+                    onMove(from, to);
+                };
             }
 
             listView.makeItem = () => {
@@ -155,8 +126,11 @@ namespace VF.Inspector {
             };
             listView.bindItem = (element, i) => {
                 var item = list.GetArrayElementAtIndex(i);
-                if (renderItem == null) ((PropertyField)element).bindingPath = item.propertyPath;
-                else {
+                if (renderItem == null) {
+                    var field = (PropertyField)element;
+                    field.label = Tr("vrcFuryEditorUtils.listElement", i);
+                    field.bindingPath = item.propertyPath;
+                } else {
                     element.Clear();
                     element.Add(renderItem(item, i));
                 }
@@ -180,97 +154,31 @@ namespace VF.Inspector {
                 text = "+"
             });
 
-            output.Add(listView);
-            output.Add(footer);
             var empty = onEmpty?.Invoke();
-            if (empty != null) output.Add(empty);
-            if (onMove != null || empty != null) {
-                void UpdateSize() {
-                    var count = list.arraySize;
-                    if (onMove != null && listView.itemsSource?.Count != count) {
-                        listView.itemsSource = Enumerable.Range(0, count).ToList();
-                    }
-                    if (empty != null) {
-                        listView.SetVisible(count > 0);
-                        footer.SetVisible(count > 0);
-                        empty.SetVisible(count == 0);
-                    }
-                }
-                UpdateSize();
-                output.TrackProperty(list, _ => UpdateSize());
+            var showFooterWhenEmpty = empty == null;
+            if (empty == null) {
+                empty = new VisualElement();
+                empty.AddToClassList(BaseVerticalCollectionView.borderUssClassName);
+                var label = WrappedLabel(Tr("vrcFuryEditorUtils.thisListIsEmpty"));
+                label.AddToClassList(BaseListView.emptyLabelUssClassName);
+                empty.Add(label);
             }
-#else
-            var entriesContainer = new VisualElement()
-                .Border(1)
-                .BorderColor(Color.black)
-                .BorderRadius(5);
-            output.Add(entriesContainer);
-            entriesContainer.style.backgroundColor = new Color(0,0,0,0.1f);
-            entriesContainer.style.minHeight = 20;
+            output.Add(listView);
+            output.Add(empty);
+            output.Add(footer);
 
-            entriesContainer.Add(RefreshOnChange(() => {
-                var entries = new VisualElement();
-                var size = list.arraySize;
-                for (var i = 0; i < size; i++) {
-                    var offset = i;
-                    var el = list.GetArrayElementAtIndex(i);
-                    var row = new VisualElement {
-                        style = {
-                            flexDirection = FlexDirection.Row
-                        }
-                    };
-                    row.AddToClassList("vfListRow");
-                    if (offset != size - 1) {
-                        row.AddToClassList("vfList2019__notLastItem");
-                    }
-                    row.style.alignItems = Align.FlexStart;
-                    entries.Add(row);
-
-                    VisualElement data = (renderItem == null ? Prop(el) : renderItem(el, i)).Padding(5);
-                    data.AddToClassList("vfListRowData");
-                    data.style.flexGrow = 1;
-                    row.Add(data);
-
-                    row.userData = i;
-                    CreateRightClickMenu(row);
-
-                    data.AddToClassList("vfListRowButtons");
+            void UpdateSize() {
+                var count = list.arraySize;
+                if (onMove != null && listView.itemsSource?.Count != count) {
+                    listView.itemsSource = Enumerable.Range(0, count).ToList();
                 }
-                if (size == 0) {
-                    if (onEmpty != null) {
-                        entries.Add(onEmpty());
-                    } else {
-                        var label = WrappedLabel(Tr("vrcFuryEditorUtils.thisListIsEmpty")).Padding(5);
-                        label.style.unityTextAlign = TextAnchor.MiddleCenter;
-                        entries.Add(label);
-                    }
-                }
-                return entries;
-            }, list));
-
-            var buttonRow = new VisualElement();
-            buttonRow.style.flexDirection = FlexDirection.Row;
-            output.Add(buttonRow);
-
-            var buttonSpacer = new VisualElement();
-            buttonRow.Add(buttonSpacer);
-            buttonSpacer.style.flexGrow = 1;
-
-            entriesContainer.style.borderBottomRightRadius = 0;
-            var buttons = new VisualElement();
-            buttons.AddToClassList("vfList2019__buttons");
-            buttonRow.Add(buttons);
-
-            var add = new Label("+");
-            add.AddToClassList("vfList2019__button");
-            add.AddManipulator(new Clickable(OnClickPlus));
-            buttons.Add(add);
-            
-            var subtract = new Label("-");
-            subtract.AddToClassList("vfList2019__button");
-            subtract.AddManipulator(new Clickable(OnClickMinus));
-            buttons.Add(subtract);
-#endif
+                listView.SetVisible(count > 0);
+                empty.SetVisible(count == 0);
+                footer.SetVisible(count > 0 || showFooterWhenEmpty);
+            }
+            UpdateSize();
+            output.RegisterCallback<AttachToPanelEvent>(_ => UpdateSize());
+            output.Add(OnChange(list, UpdateSize));
             return output;
         }
 
@@ -421,11 +329,17 @@ namespace VF.Inspector {
                         break;
                     }
                     case SerializedPropertyType.Enum: {
+                        var displayNames = prop.enumDisplayNames.ToList();
+                        var names = formatEnum != null ? prop.enumNames : null;
+                        string Format(string displayName) {
+                            var index = displayNames.IndexOf(displayName);
+                            return index >= 0 ? formatEnum(names[index]) ?? displayName : displayName;
+                        }
                         field = new PopupField<string>(
-                            prop.enumDisplayNames.ToList(),
+                            displayNames,
                             prop.enumValueIndex,
-                            formatSelectedValueCallback: formatEnum,
-                            formatListItemCallback: formatEnum
+                            formatSelectedValueCallback: formatEnum != null ? Format : null,
+                            formatListItemCallback: formatEnum != null ? Format : null
                         ) { bindingPath = prop.propertyPath };
                         break;
                     }

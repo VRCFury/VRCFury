@@ -80,14 +80,20 @@ namespace VF.Service {
                         finishRendererSwaps: finishRendererSwaps
                     );
                     bakeResults[plug] = baked;
+                    var deformation = plug.enableSps
+                        ? Tr("bakeHapticPlugsService.deformationRendererCount", baked.renderers.Count)
+                        : Tr("bakeHapticPlugsService.deformationDisabled");
+                    var compatibility = legacy
+                        ? Tr("bakeHapticPlugsService.legacySocketCompatibilityEnabled")
+                        : Tr("bakeHapticPlugsService.legacySocketCompatibilityDisabled");
                     report.Add(
                         Tr(
                             "bakeHapticPlugsService.bakedLengthMBaked",
                             path,
                             baked.worldLength,
                             baked.worldRadius,
-                            (plug.enableSps ? $"  Renderers selected for deformation: {baked.renderers.Count}\n" : "  Deformation disabled on this plug.\n"),
-                            (legacy ? "Enabled" : "Disabled in SPS Options")
+                            deformation,
+                            compatibility
                         )
                     );
                     baked.bakeRoot.active = plug.spsAnimatedEnabled > 0;

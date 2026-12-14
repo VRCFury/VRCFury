@@ -39,8 +39,17 @@ namespace VF.Inspector {
                     if (!CanConfigureVisemeDampening(meshes)) return new VisualElement();
                     var options = new VisualElement();
                     var section = VRCFuryEditorUtils.Section(Tr("faceTrackingEditor.visemeDampening"));
-                    section.Add(VRCFuryEditorUtils.BetterProp(dampenMode, Tr("faceTrackingEditor.visemeDampen"),
-                        tooltip: Tr("faceTrackingEditor.noneNoDampeningDampen")));
+                    section.Add(VRCFuryEditorUtils.Prop(
+                        dampenMode,
+                        Tr("faceTrackingEditor.visemeDampen"),
+                        tooltip: Tr("faceTrackingEditor.noneNoDampeningDampen"),
+                        formatEnum: name => name switch {
+                            nameof(VRCAvatarDescriptor.VisemeDampenMode.None) => Tr("faceTrackingEditor.dampenModeNone"),
+                            nameof(VRCAvatarDescriptor.VisemeDampenMode.DampenTracking) => Tr("faceTrackingEditor.dampenModeTracking"),
+                            nameof(VRCAvatarDescriptor.VisemeDampenMode.DampenVisemes) => Tr("faceTrackingEditor.dampenModeVisemes"),
+                            _ => null
+                        }
+                    ).PaddingBottom(5));
                     section.Add(VRCFuryEditorUtils.RefreshOnChange(() => {
                         if (dampenMode.intValue == (int)VRCAvatarDescriptor.VisemeDampenMode.None) return new VisualElement();
                         return VRCFuryEditorUtils.BetterProp(dampenAmount, Tr("faceTrackingEditor.dampenAmount"),

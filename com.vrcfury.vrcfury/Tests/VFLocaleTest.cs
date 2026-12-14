@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.IO;
 using NUnit.Framework;
+using UnityEditor.PackageManager;
 using VF.Localization;
 
 namespace VF.Tests {
@@ -11,7 +12,8 @@ namespace VF.Tests {
         [TestCase(2, "Reverted 2 redundant object reference overrides.")]
         [TestCase(-1, "Reverted -1 redundant object reference override.")]
         public void FormatsPluralFromPackagedEnglishCatalog(int count, string expected) {
-            Assert.That(VFLocale.Tr("cleanupRedundantObjectReferences.result", count), Is.EqualTo(expected));
+            var locale = VFLocale.Load(CatalogDirectory(), CultureInfo.GetCultureInfo("en"));
+            Assert.That(locale.Format("cleanupRedundantObjectReferences.result", count), Is.EqualTo(expected));
         }
 
         [Test]
@@ -100,6 +102,11 @@ namespace VF.Tests {
         private static VFLocale WithMessage(string language, string template) {
             return new VFLocale(CultureInfo.GetCultureInfo(language), "{\"message\":\"" + template + "\"}");
         }
+
+        private static string CatalogDirectory() => Path.Combine(
+            PackageInfo.FindForAssembly(typeof(VFLocale).Assembly).resolvedPath,
+            "Localization~"
+        );
 
         private static void WriteCatalog(string directory, string language, string messages) {
             File.WriteAllText(Path.Combine(directory, language + ".json"), "{" + messages + "}");

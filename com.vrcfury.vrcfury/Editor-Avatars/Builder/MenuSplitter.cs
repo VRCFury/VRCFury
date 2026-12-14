@@ -21,7 +21,7 @@ namespace VF.Builder {
                 nextIcon = menuSettings.nextIcon?.Get();
             }
             var maxControlsPerPage = GetMaxControlsPerPage();
-            var icon = nextIcon != null ? $" with icon {nextIcon.GetPathAndName()}" : "";
+            var icon = nextIcon != null ? Tr("menuManager.withIcon", nextIcon.GetPathAndName()) : "";
             manager.GetRaw().ForEachMenu((menu, path) => {
                 var page = menu;
                 var pageNum = 1;

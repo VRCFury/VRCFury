@@ -116,12 +116,15 @@ namespace VF.Service.Compressor {
             var result = AlignForMobile(parameters, desktop, Warn);
             var disabled = parameters.Where(p => !p.IsNetworkSynced() && syncedNames.Contains(p.name))
                 .Select(p => $"* {p.name}").Distinct().OrderBy(name => name).ToArray();
+            var disabledSummary = disabled.Length == 0
+                ? ""
+                : "\n\n" + Tr("parameterPlatformAlignmentService.disabledMobileOnlySync", disabled.Join('\n'));
             workLog.AddSection(
                 Tr("parameterPlatformAlignmentService.desktopMobileParameterAlignment"),
                 Tr(
                     "parameterPlatformAlignmentService.matchedSyncedParameterNames",
                     desktop.parameters.Count(p => p.IsNetworkSynced() && syncedNames.Contains(p.name)),
-                    (disabled.Length == 0 ? "" : "\n\nDisabled sync for mobile-only parameters:\n" + disabled.Join('\n'))
+                    disabledSummary
                 )
             );
             return result;

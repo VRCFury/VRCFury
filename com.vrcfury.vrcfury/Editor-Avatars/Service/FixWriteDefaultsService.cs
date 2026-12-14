@@ -195,23 +195,34 @@ namespace VF.Service {
                 useWriteDefaults = analysis.shouldBeOnIfWeAreNotInControl;
             }
             
-            workLog.AddSection(
-                Tr("fixWriteDefaultsService.writeDefaultsReport"),
+            var modeName = mode.ToString();
+            var writeDefaultsLabel = useWriteDefaults
+                ? Tr("fixWriteDefaultsService.writeDefaultsOn")
+                : Tr("fixWriteDefaultsService.writeDefaultsOff");
+            var layersLabel = applyToUnmanagedLayers
+                ? Tr("fixWriteDefaultsService.allLayers")
+                : Tr("fixWriteDefaultsService.managedLayers");
+            var report = new List<string> {
                 Tr(
                     "fixWriteDefaultsService.modeSetWriteDefaults",
-                    mode,
-                    (useWriteDefaults ? "ON" : "OFF"),
-                    (applyToUnmanagedLayers ? "all layers." : "VRCFury-managed layers."),
-                    (analysis.controllerCounts.Count > 0
-                    ? "\n\nOriginal state counts by playable layer:\n"
-                      + analysis.controllerCounts.Select(count => $"* {count}").Join('\n')
-                    : ""),
-                    (analysis.weirdStates.Count > 0
-                    ? "\n\nStates with inconsistent Write Defaults:\n"
-                      + analysis.weirdStates.Select(state => $"* {state}").Join('\n')
-                    : "")
+                    FixWriteDefaultsBuilder.GetModeLabel(modeName) ?? modeName,
+                    writeDefaultsLabel,
+                    layersLabel
                 )
-            );
+            };
+            if (analysis.controllerCounts.Count > 0) {
+                report.Add(Tr(
+                    "fixWriteDefaultsService.originalStateCounts",
+                    analysis.controllerCounts.Select(count => $"* {count}").Join('\n')
+                ));
+            }
+            if (analysis.weirdStates.Count > 0) {
+                report.Add(Tr(
+                    "fixWriteDefaultsService.inconsistentStates",
+                    analysis.weirdStates.Select(state => $"* {state}").Join('\n')
+                ));
+            }
+            workLog.AddSection(Tr("fixWriteDefaultsService.writeDefaultsReport"), report.Join("\n\n"));
 
             _buildSettings = new BuildSettings {
                 applyToUnmanagedLayers = applyToUnmanagedLayers,
