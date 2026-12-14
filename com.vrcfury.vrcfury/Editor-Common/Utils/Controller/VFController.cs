@@ -224,7 +224,7 @@ namespace VF.Utils.Controller {
                     "vfController.mergedInLayersAnd",
                     other.GetLayers().Count,
                     other.parameters.Length,
-                    (other.GetSourceAsset()?.GetPathAndName() ?? "(generated)")
+                    other.GetSourceAsset()?.GetPathAndName() ?? Tr("objectExtensions.generated")
                 )
             );
             var movedLayers = other._layers.ToList();

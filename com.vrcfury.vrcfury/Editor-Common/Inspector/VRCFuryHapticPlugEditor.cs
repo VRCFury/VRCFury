@@ -12,6 +12,7 @@ using VF.Builder;
 using VF.Builder.Haptics;
 using VF.Component;
 using VF.Exceptions;
+using VF.Hooks;
 using VF.Injector;
 using VF.Menu;
 using VF.Model;
@@ -21,6 +22,11 @@ using SpsOptions = VF.Model.Feature.SpsOptions;
 namespace VF.Inspector {
     [CustomEditor(typeof(VRCFuryHapticPlug), true)]
     internal class VRCFuryHapticPlugEditor : VRCFuryComponentEditor<VRCFuryHapticPlug> {
+        [VFInit]
+        private static void Init() {
+            AddComponentHook.RegisterComponent<VRCFuryHapticPlug>("vrcFuryHapticPlugEditor.spsPlug");
+        }
+
         public const string SpsParamDepth = "Depth";
         public const string SpsParamVelocity = "Velocity";
         public const string SpsParamPlugLength = "Plug Length";
@@ -228,10 +234,17 @@ namespace VF.Inspector {
                 var self = configurer.GetLogicalChannels(target, true, value);
                 var others = configurer.GetLogicalChannels(target, false, value);
                 var channels = self.Union(others).OrderBy(c => c, StringComparer.Ordinal)
-                    .Select(c => c + (self.Contains(c) && others.Contains(c) ? "" : self.Contains(c) ? " (Self)" : " (Others)"));
+                    .Select(channel => {
+                        var allowsSelf = self.Contains(channel);
+                        if (allowsSelf && others.Contains(channel)) return channel;
+                        return Tr(
+                            allowsSelf ? "vrcFuryHapticPlugEditor.channelForSelf" : "vrcFuryHapticPlugEditor.channelForOthers",
+                            channel
+                        );
+                    });
                 label.text = Tr(
                     "vrcFuryHapticPlugEditor.finalChannelList",
-                    string.Join("\n", channels.DefaultIfEmpty("none"))
+                    string.Join("\n", channels.DefaultIfEmpty(Tr("vrcFuryHapticPlugEditor.noChannels")))
                 );
             }
 
@@ -529,7 +542,7 @@ namespace VF.Inspector {
                         orificeLightPaths.Add(path);
                 }
                 output.Clear();
-                var upgradeMenuPath = MenuItems.upgradeLegacyHaptics.Replace("/", " > ");
+                var upgradeMenuPath = MenuItems.GetToolsPath(MenuItems.upgradeLegacyHaptics).Replace("/", " > ");
                 if (tipLightPaths.Any()) {
                     var warning = VRCFuryEditorUtils.Warn(
                         Tr(
@@ -693,12 +706,12 @@ namespace VF.Inspector {
             }
 
             if (isSelected) {
+                var label = error == null
+                    ? Tr("vrcFuryHapticPlugEditor.spsPlug")
+                    : Tr("vrcFuryHapticPlugEditor.spsPlugWithError", error);
                 VRCFuryGizmoUtils.DrawText(
                     worldRoot + (worldEnd - worldRoot) / 2,
-                    Tr(
-                        "vrcFuryHapticPlugEditor.spsPlug",
-                        (error == null ? "" : $"\n({error})")
-                    ),
+                    label,
                     Color.gray,
                     true
                 );

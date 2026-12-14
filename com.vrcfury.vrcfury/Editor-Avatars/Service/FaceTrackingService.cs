@@ -64,7 +64,7 @@ namespace VF.Service {
         private readonly List<(FtBehavior settings, FtBlendshapeMapping targets)> behaviors = new List<(FtBehavior, FtBlendshapeMapping)>();
         private readonly List<(FtBlendshapeRef source, FtBlendshapeRef target)> links = new List<(FtBlendshapeRef, FtBlendshapeRef)>();
         private readonly List<SkinnedMeshRenderer> meshes = new List<SkinnedMeshRenderer>();
-        private readonly Dictionary<SkinnedMeshRenderer, string> meshOwners = new();
+        private readonly Dictionary<SkinnedMeshRenderer, string> meshOwnerKeys = new();
         private bool captured;
         private (VRCAvatarDescriptor.VisemeDampenMode mode, float amount)? visemeDampening;
         private bool disableEyeBoneRotation;
@@ -111,7 +111,7 @@ namespace VF.Service {
             captured = true;
             var nativeMeshes = (avatar.faceTrackingMeshes ?? Enumerable.Empty<SkinnedMeshRenderer>())
                 .Where(skin => skin != null).Distinct().ToArray();
-            foreach (var skin in nativeMeshes) meshOwners[skin] = "on the avatar descriptor";
+            foreach (var skin in nativeMeshes) meshOwnerKeys[skin] = "faceTrackingService.meshOwnerAvatarDescriptor";
             NormalizeDescriptor();
             if (!avatar.enableFaceTracking) return;
             meshes.AddRange(nativeMeshes);
@@ -259,14 +259,14 @@ namespace VF.Service {
             CaptureInitialState();
             foreach (var skin in skins) {
                 if (skin == null) throw new VRCFBuilderException(Tr("faceTrackingService.fullControllerFaceTracking"));
-                if (meshOwners.TryGetValue(skin, out var owner))
+                if (meshOwnerKeys.TryGetValue(skin, out var ownerKey))
                     throw new VRCFBuilderException(Tr(
                         "faceTrackingService.faceTrackingMeshIs",
                         skin.owner().GetDebugPath(),
-                        owner
+                        Tr(ownerKey)
                     ));
             }
-            foreach (var skin in skins) meshOwners[skin] = "in another Full Controller";
+            foreach (var skin in skins) meshOwnerKeys[skin] = "faceTrackingService.meshOwnerFullController";
         }
 
         public PendingFtBlendshapeSet RegisterImportedSet(FtSet settings, SkinnedMeshRenderer[] skins) {

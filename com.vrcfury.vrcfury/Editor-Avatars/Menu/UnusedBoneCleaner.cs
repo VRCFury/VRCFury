@@ -11,7 +11,10 @@ namespace VF.Menu {
     internal static class UnusedBoneCleaner {
         [VFInit]
         private static void InitHierarchyMenu() {
-            MenuUtils.AddAvatarHierarchyCommand(Tr("unusedBoneCleaner.nukeUnusedBones"), obj => VRCFuryBuildContext.Run(() => Run(obj)));
+            MenuUtils.AddAvatarHierarchyCommand(
+                "unusedBoneCleaner.nukeUnusedBones",
+                obj => VRCFuryBuildContext.Run(() => Run(obj))
+            );
         }
 
         private static void Run(VFGameObject avatarObj) {

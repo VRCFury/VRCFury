@@ -9,6 +9,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 using VF.Builder.Haptics;
 using VF.Component;
+using VF.Hooks;
 using VF.Injector;
 using VF.Model;
 using VF.Utils;
@@ -20,6 +21,11 @@ namespace VF.Inspector {
     internal class VRCFuryHapticSocketEditor : VRCFuryComponentEditor<VRCFuryHapticSocket> {
         internal const float GizmoRadiusOffset = 0.04f;
         internal const float LegacyRadiusOffset = 0.03f;
+
+        [VFInit]
+        private static void Init() {
+            AddComponentHook.RegisterComponent<VRCFuryHapticSocket>("vrcFuryHapticSocketGizmo.spsSocket");
+        }
 
         private void OnSceneGUI() {
             if (!(target is VRCFuryHapticSocket socket)) return;

@@ -26,7 +26,7 @@ namespace VF.Menu {
 
         [MenuItem(MenuItems.dpsAutoUpgrade, true)]
         private static bool Validate() {
-            UnityEditor.Menu.SetChecked(MenuItems.dpsAutoUpgrade, Get());
+            MenuItems.SetChecked(MenuItems.dpsAutoUpgrade, Get());
             return true;
         }
     }

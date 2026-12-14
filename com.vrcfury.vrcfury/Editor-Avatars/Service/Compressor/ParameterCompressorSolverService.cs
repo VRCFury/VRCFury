@@ -166,7 +166,7 @@ namespace VF.Service.Compressor {
             public IList<VRCExpressionsMenu.Control.ControlType> allowedMenuTypes = new List<VRCExpressionsMenu.Control.ControlType>();
 
             public string FormatTypes() {
-                return MenuTypePriority.Where(t => allowedMenuTypes.Contains(t)).Select(t => t.ToString()).Join(", ");
+                return MenuTypePriority.Where(t => allowedMenuTypes.Contains(t)).Select(t => t.GetControlTypeLabel()).Join(", ");
             }
         }
 

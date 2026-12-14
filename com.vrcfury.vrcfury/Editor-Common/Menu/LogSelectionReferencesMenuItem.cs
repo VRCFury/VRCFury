@@ -29,7 +29,11 @@ namespace VF.Menu {
 
         [VFInit]
         private static void InitHierarchyMenu() {
-            MenuItems.AddHierarchyCommand(Tr("logSelectionReferencesMenuItem.title"), obj => !EditorUtility.IsPersistent(obj), RunHierarchy);
+            MenuItems.AddHierarchyCommand(
+                "logSelectionReferencesMenuItem.title",
+                obj => !EditorUtility.IsPersistent(obj),
+                RunHierarchy
+            );
         }
 
         private static Object[] GetProjectSelection() {

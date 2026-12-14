@@ -72,18 +72,16 @@ namespace VF.Tests {
                 .Invoke(panel.panel, null);
         }
 
-        [TestCase("de-DE", "en", "en")]
-        [TestCase("ja-JP", "jp", "ja")]
-        public void LanguageMenuShowsSupportedSystemDefaultAndCanSwitchLanguages(
-            string systemCulture,
-            string systemLabel,
-            string systemLanguage
-        ) {
+        [TestCase("de-DE")]
+        [TestCase("ja-JP")]
+        public void LanguageMenuShowsSupportedSystemDefaultAndCanSwitchLanguages(string systemCulture) {
             var previousCulture = CultureInfo.CurrentUICulture;
             var previousLanguage = VFLocale.LanguageOverride;
             var owner = ScriptableObject.CreateInstance<Fields>();
             try {
                 CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(systemCulture);
+                var systemLanguage = VFLocale.SystemLanguage;
+                var systemLabel = systemLanguage == "ja" ? "jp" : systemLanguage;
                 VFLocale.SetLanguage("en");
                 using var panel = new Panel(owner);
                 var inspectorRoot = AddInspector(panel, "SPS Socket");

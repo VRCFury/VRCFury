@@ -26,7 +26,7 @@ namespace VF.Menu {
 
         [MenuItem(MenuItems.spsDevMode, true)]
         private static bool Validate() {
-            UnityEditor.Menu.SetChecked(MenuItems.spsDevMode, Get());
+            MenuItems.SetChecked(MenuItems.spsDevMode, Get());
             return true;
         }
     }

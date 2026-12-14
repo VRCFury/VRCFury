@@ -22,7 +22,7 @@ namespace VF.Feature {
                 true,
                 prop.FindPropertyRelative("menuPath"),
                 append: () => Tr("spsOptionsBuilder.sps"),
-                label: "Path Override",
+                label: Tr("spsOptionsBuilder.pathOverride"),
                 selectLabel: Tr("spsOptionsBuilder.select"),
                 placeholder: Tr("spsOptionsBuilder.sps")
             ));

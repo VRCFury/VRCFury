@@ -15,7 +15,7 @@ namespace VF.Hooks.UnityFixes {
      * from unitypackages when they are already installed in the project.
      */
     internal static class DoNotImportBadPackagesHook {
-        private static readonly string WarningDialogTitle = Tr("doNotImportBadPackagesHook.assetImportWarningFrom");
+        private static string WarningDialogTitle => Tr("doNotImportBadPackagesHook.assetImportWarningFrom");
         
         private abstract class Reflection : ReflectionHelper {
             public static readonly Type PackageImportWindow = ReflectionUtils.GetTypeFromAnyAssembly("UnityEditor.PackageImport");

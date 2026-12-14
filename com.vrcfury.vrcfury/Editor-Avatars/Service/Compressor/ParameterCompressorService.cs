@@ -100,8 +100,8 @@ namespace VF.Service.Compressor {
                     FormatBitsPlural(originalCost),
                     FormatBitsPlural(newCost),
                     string.IsNullOrEmpty(types) ? "" : "\n" + Tr("parameterCompressorService.compressedControlTypes", types),
-                    minSyncTime.ToString("N1"),
-                    maxSyncTime.ToString("N1"),
+                    minSyncTime,
+                    maxSyncTime,
                     decision.boolSlots,
                     decision.numberSlots,
                     batchCount

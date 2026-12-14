@@ -26,7 +26,7 @@ namespace VF.Menu {
 
         [MenuItem(MenuItems.blockScriptImports, true)]
         private static bool Validate() {
-            UnityEditor.Menu.SetChecked(MenuItems.blockScriptImports, Get());
+            MenuItems.SetChecked(MenuItems.blockScriptImports, Get());
             return true;
         }
     }

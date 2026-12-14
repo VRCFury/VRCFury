@@ -1,9 +1,12 @@
 using static VF.Localization.VFLocale;
 using System;
+using System.Collections.Generic;
+using System.Reflection;
 using UnityEditor;
 using UnityEditor.Compilation;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using VF.Hooks;
 
 namespace VF.Menu {
     internal static class MenuItems {
@@ -85,6 +88,93 @@ namespace VF.Menu {
         public const int compressAskPriority = settingsPriority + 202;
         public const string compressFail = settings + "Fail the build (Vanilla Behaviour)";
         public const int compressFailPriority = settingsPriority + 203;
+
+        private static readonly Dictionary<string, string> toolsLabelKeys = new(StringComparer.Ordinal) {
+            [update] = "menuItems.update",
+            [testCopy] = "menuItems.testCopy",
+            [createSocket] = "menuItems.createSocket",
+            [createPlug] = "menuItems.createPlug",
+            [upgradeLegacyHaptics] = "menuItems.upgradeLegacyHaptics",
+            [detectDuplicatePhysbones] = "menuItems.detectDuplicatePhysbones",
+            [reserialize] = "menuItems.reserialize",
+            [debugCopy] = "menuItems.debugCopy",
+            [recompileAll] = "menuItems.recompileAll",
+            [blockScriptImports] = "menuItems.blockScriptImports",
+            [disableDbtMerging] = "menuItems.disableDbtMerging",
+            [spsDevMode] = "menuItems.spsDevMode",
+            [udonCleanerUninstallAgain] = "menuItems.udonCleanerUninstallAgain",
+            [applySuperSampledUiMaterialOverrides] = "menuItems.applySuperSampledUiMaterialOverrides",
+            [sceneDirtyLogger] = "menuItems.sceneDirtyLogger",
+            [logVfInitTimings] = "menuItems.logVfInitTimings",
+            [logAvatarPreprocessors] = "menuItems.logAvatarPreprocessors",
+            [playMode] = "menuItems.playMode",
+            [uploadMode] = "menuItems.uploadMode",
+            [constrainedProportions] = "menuItems.constrainedProportions",
+            [hapticToggle] = "menuItems.hapticToggle",
+            [dpsAutoUpgrade] = "menuItems.dpsAutoUpgrade",
+            [boundingBoxFix] = "menuItems.boundingBoxFix",
+            [autoUpgradeConstraints] = "menuItems.autoUpgradeConstraints",
+            [unpackWarning] = "menuItems.unpackWarning",
+            [alignMobile] = "menuItems.alignMobile",
+            [udonCleaner] = "menuItems.udonCleaner",
+            [compressHeader] = "menuItems.compressHeader",
+            [compressCompress] = "menuItems.compressCompress",
+            [compressAsk] = "menuItems.compressAsk",
+            [compressFail] = "menuItems.compressFail",
+        };
+        private static readonly Lazy<Dictionary<string, (int priority, Action execute, Func<bool> validate)>> toolsCommands =
+            new(FindToolsCommands);
+        private static readonly Dictionary<string, string> activeToolsPaths = new(StringComparer.Ordinal);
+
+        private static Dictionary<string, (int priority, Action execute, Func<bool> validate)> FindToolsCommands() {
+            var commands = new Dictionary<string, (int priority, Action execute, Func<bool> validate)>(StringComparer.Ordinal);
+            foreach (var method in TypeCache.GetMethodsWithAttribute<MenuItem>()) {
+                foreach (var item in method.GetCustomAttributes<MenuItem>(false)) {
+                    if (!toolsLabelKeys.ContainsKey(item.menuItem)) continue;
+                    commands.TryGetValue(item.menuItem, out var command);
+                    if (item.validate) {
+                        command.validate = (Func<bool>)method.CreateDelegate(typeof(Func<bool>));
+                    } else {
+                        command.priority = item.priority;
+                        command.execute = (Action)method.CreateDelegate(typeof(Action));
+                    }
+                    commands[item.menuItem] = command;
+                }
+            }
+            return commands;
+        }
+
+        internal static void RegisterToolsCommand(string path, int priority, Action execute) =>
+            toolsCommands.Value.Add(path, (priority, execute, null));
+
+        internal static void RefreshToolsMenu() {
+            if (!AddComponentHook.CanEditMenus) return;
+            var menuPaths = new HashSet<string>(AddComponentHook.List("Tools/VRCFury"), StringComparer.Ordinal);
+            foreach (var (path, command) in toolsCommands.Value) {
+                var previousPath = GetToolsPath(path);
+                var localizedPath = LocalizeToolsPath(path);
+                activeToolsPaths[path] = localizedPath;
+                if (!menuPaths.Contains(localizedPath)) {
+                    AddComponentHook.Add(localizedPath, command.priority, command.execute, command.validate);
+                }
+                if (localizedPath != path && menuPaths.Remove(path)) AddComponentHook.Remove(path);
+                if (localizedPath != previousPath && menuPaths.Remove(previousPath)) AddComponentHook.Remove(previousPath);
+            }
+        }
+
+        private static string LocalizeToolsPath(string path) {
+            if (Current == English) return path;
+            var group = path.StartsWith(sps, StringComparison.Ordinal) ? Tr("menuItems.sps") + "/"
+                : path.StartsWith(utilities, StringComparison.Ordinal) ? Tr("menuItems.utilities") + "/"
+                : path.StartsWith(settings, StringComparison.Ordinal) ? Tr("menuItems.settings") + "/"
+                : "";
+            return prefix + group + Tr(toolsLabelKeys[path]);
+        }
+
+        internal static string GetToolsPath(string path) =>
+            activeToolsPaths.TryGetValue(path, out var activePath) ? activePath : path;
+
+        internal static void SetChecked(string path, bool value) => UnityEditor.Menu.SetChecked(GetToolsPath(path), value);
         
 #if UNITY_2021_1_OR_NEWER
         [MenuItem(recompileAll, priority = recompileAllPriority)]
@@ -93,9 +183,14 @@ namespace VF.Menu {
         }
 #endif
 
-        public static void AddHierarchyCommand(string label, Func<GameObject, bool> show, Action<GameObject> run) {
+        public static void AddHierarchyCommand(
+            string labelKey,
+            Func<GameObject, bool> show,
+            Action<GameObject> run
+        ) {
             SceneHierarchyHooks.addItemsToGameObjectContextMenu += (menu, obj) => {
                 if (obj == null || !show(obj)) return;
+                var label = Tr(labelKey);
                 menu.AddItem(new GUIContent(Tr("menuItems.vrcfury", label)), false, () => {
                     if (obj != null) run(obj);
                 });

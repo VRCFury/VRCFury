@@ -32,7 +32,7 @@ namespace VF.Hooks {
 
         [MenuItem(MenuItems.logAvatarPreprocessors, true)]
         private static bool Validate() {
-            UnityEditor.Menu.SetChecked(MenuItems.logAvatarPreprocessors, Get());
+            MenuItems.SetChecked(MenuItems.logAvatarPreprocessors, Get());
             return true;
         }
 

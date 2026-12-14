@@ -26,7 +26,7 @@ namespace VF.Menu {
 
         [MenuItem(MenuItems.uploadMode, true)]
         private static bool Validate() {
-            UnityEditor.Menu.SetChecked(MenuItems.uploadMode, Get());
+            MenuItems.SetChecked(MenuItems.uploadMode, Get());
             return true;
         }
     }

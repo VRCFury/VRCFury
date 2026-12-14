@@ -32,7 +32,7 @@ namespace VF.Menu {
 
         [MenuItem(MenuItems.sceneDirtyLogger, true)]
         private static bool Validate() {
-            UnityEditor.Menu.SetChecked(MenuItems.sceneDirtyLogger, Get());
+            MenuItems.SetChecked(MenuItems.sceneDirtyLogger, Get());
             return true;
         }
 

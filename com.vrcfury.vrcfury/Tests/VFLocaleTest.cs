@@ -7,6 +7,24 @@ using VF.Localization;
 
 namespace VF.Tests {
     internal class VFLocaleTest {
+        [TestCase("ja-JP", "en-US", "ja")]
+        [TestCase("ja", "de-DE", "ja")]
+        [TestCase("en-GB", "ja-JP", "ja")]
+        [TestCase("fr-FR", "ja-JP", "ja")]
+        [TestCase("fr-FR", "de-DE", "en")]
+        [TestCase(null, "ja-JP", "ja")]
+        public void DefaultLanguagePrefersSupportedNonEnglishEditorLanguage(
+            string editorCulture,
+            string systemCulture,
+            string expected
+        ) {
+            var result = VFLocale.FindDefaultLanguage(
+                editorCulture == null ? null : CultureInfo.GetCultureInfo(editorCulture),
+                CultureInfo.GetCultureInfo(systemCulture)
+            );
+            Assert.That(result, Is.EqualTo(expected));
+        }
+
         [TestCase(0, "Reverted 0 redundant object reference overrides.")]
         [TestCase(1, "Reverted 1 redundant object reference override.")]
         [TestCase(2, "Reverted 2 redundant object reference overrides.")]

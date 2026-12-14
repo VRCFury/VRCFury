@@ -16,11 +16,9 @@ namespace VF.Menu {
             if (i == 2) return Value.Fail;
             return Value.Compress;
         }
-        private static void SetChecks() {
-            var value = Get();
-            UnityEditor.Menu.SetChecked(MenuItems.compressCompress, value == Value.Compress);
-            UnityEditor.Menu.SetChecked(MenuItems.compressAsk, value == Value.Ask);
-            UnityEditor.Menu.SetChecked(MenuItems.compressFail, value == Value.Fail);
+        private static bool ValidateChoice(string path, Value value) {
+            MenuItems.SetChecked(path, Get() == value);
+            return true;
         }
 
         [MenuItem(MenuItems.compressHeader, priority = MenuItems.compressHeaderPriority)]
@@ -43,21 +41,12 @@ namespace VF.Menu {
         }
 
         [MenuItem(MenuItems.compressCompress, true)]
-        private static bool ValidateCompressCompress() {
-            SetChecks();
-            return true;
-        }
+        private static bool ValidateCompressCompress() => ValidateChoice(MenuItems.compressCompress, Value.Compress);
 
         [MenuItem(MenuItems.compressAsk, true)]
-        private static bool ValidateCompressAsk() {
-            SetChecks();
-            return true;
-        }
+        private static bool ValidateCompressAsk() => ValidateChoice(MenuItems.compressAsk, Value.Ask);
 
         [MenuItem(MenuItems.compressFail, true)]
-        private static bool ValidateCompressFail() {
-            SetChecks();
-            return true;
-        }
+        private static bool ValidateCompressFail() => ValidateChoice(MenuItems.compressFail, Value.Fail);
     }
 }

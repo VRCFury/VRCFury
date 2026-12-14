@@ -26,7 +26,7 @@ namespace VF.Menu {
 
         [MenuItem(MenuItems.autoUpgradeConstraints, true)]
         private static bool Validate() {
-            UnityEditor.Menu.SetChecked(MenuItems.autoUpgradeConstraints, Get());
+            MenuItems.SetChecked(MenuItems.autoUpgradeConstraints, Get());
             return true;
         }
     }

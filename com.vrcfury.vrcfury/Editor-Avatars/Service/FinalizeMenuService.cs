@@ -61,7 +61,11 @@ namespace VF.Service {
                 // has been changed to something that isn't a submenu
                 if (control.type != VRCExpressionsMenu.Control.ControlType.SubMenu) {
                     if (control.subMenu != null) {
-                        menu.LogChange(Tr("finalizeMenuService.removedTheUnusedSubmenu", itemPath, control.type));
+                        menu.LogChange(Tr(
+                            "finalizeMenuService.removedTheUnusedSubmenu",
+                            itemPath,
+                            control.type.GetControlTypeLabel()
+                        ));
                     }
                     control.subMenu = null;
                 }

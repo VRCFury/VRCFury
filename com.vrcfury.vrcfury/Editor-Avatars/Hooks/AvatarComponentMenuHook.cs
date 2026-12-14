@@ -18,9 +18,12 @@ namespace VF.Hooks {
         [VFInit]
         private static void Init() {
             CollectEntries += CollectAvatarEntries;
+            if (UpdateMenuItem.ShouldShow()) {
+                MenuItems.RegisterToolsCommand(MenuItems.update, MenuItems.updatePriority, UpdateMenuItem.Upgrade);
+            }
         }
 
-        private static void CollectAvatarEntries(List<(string title, Action execute)> entries) {
+        private static void CollectAvatarEntries(List<(string titleKey, Action execute)> entries) {
             var components = List("Component");
             if (components == null) {
                 Remove("Component/UI/Button");
@@ -37,12 +40,8 @@ namespace VF.Hooks {
                 }
             }
 
-            if (UpdateMenuItem.ShouldShow()) {
-                Add(MenuItems.update, MenuItems.updatePriority, UpdateMenuItem.Upgrade);
-            }
-
             foreach (var item in FeatureFinder.GetAllFeaturesForMenu<FeatureBuilder>()) {
-                entries.Add((item.title, () => AddFeature(item)));
+                entries.Add((item.titleKey, () => AddFeature(item)));
             }
         }
 

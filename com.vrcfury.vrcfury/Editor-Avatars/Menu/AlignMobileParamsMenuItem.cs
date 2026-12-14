@@ -26,7 +26,7 @@ namespace VF.Menu {
 
         [MenuItem(MenuItems.alignMobile, true)]
         private static bool Validate() {
-            UnityEditor.Menu.SetChecked(MenuItems.alignMobile, Get());
+            MenuItems.SetChecked(MenuItems.alignMobile, Get());
             return true;
         }
     }

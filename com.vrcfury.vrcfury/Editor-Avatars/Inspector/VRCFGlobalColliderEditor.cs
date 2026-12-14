@@ -3,10 +3,17 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
 using VF.Component;
+using VF.Hooks;
+using VF.Utils;
 
 namespace VF.Inspector {
     [CustomEditor(typeof(VRCFuryGlobalCollider), true)]
     internal class VRCFGlobalColliderEditor : VRCFuryComponentEditor<VRCFuryGlobalCollider> {
+        [VFInit]
+        private static void Init() {
+            AddComponentHook.RegisterComponent<VRCFuryGlobalCollider>("vrcfGlobalColliderEditor.globalCollider");
+        }
+
         [DrawGizmo(GizmoType.Selected | GizmoType.Active | GizmoType.InSelectionHierarchy)]
         static void DrawGizmo(VRCFuryGlobalCollider collider, GizmoType gizmoType) {
             var transform = collider.GetTransform();

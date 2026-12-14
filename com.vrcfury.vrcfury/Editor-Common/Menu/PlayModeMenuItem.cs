@@ -26,7 +26,7 @@ namespace VF.Menu {
 
         [MenuItem(MenuItems.playMode, true)]
         private static bool Validate() {
-            UnityEditor.Menu.SetChecked(MenuItems.playMode, Get());
+            MenuItems.SetChecked(MenuItems.playMode, Get());
             return true;
         }
     }

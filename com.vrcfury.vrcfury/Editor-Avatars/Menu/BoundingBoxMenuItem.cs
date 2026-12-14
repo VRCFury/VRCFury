@@ -26,7 +26,7 @@ namespace VF.Menu {
 
         [MenuItem(MenuItems.boundingBoxFix, true)]
         private static bool Validate() {
-            UnityEditor.Menu.SetChecked(MenuItems.boundingBoxFix, Get());
+            MenuItems.SetChecked(MenuItems.boundingBoxFix, Get());
             return true;
         }
     }

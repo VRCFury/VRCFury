@@ -19,7 +19,10 @@ namespace VF.Builder.Haptics {
 
         [VFInit]
         private static void InitHierarchyMenu() {
-            MenuUtils.AddAvatarHierarchyCommand(Tr("spsUpgrader.upgradeDpsToSps"), obj => VRCFuryBuildContext.Run(() => Run(obj)));
+            MenuUtils.AddAvatarHierarchyCommand(
+                "spsUpgrader.upgradeDpsToSps",
+                obj => VRCFuryBuildContext.Run(() => Run(obj))
+            );
         }
 
         [MenuItem(MenuItems.upgradeLegacyHaptics, priority = MenuItems.upgradeLegacyHapticsPriority)]

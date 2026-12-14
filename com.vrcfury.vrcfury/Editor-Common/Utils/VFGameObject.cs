@@ -215,7 +215,7 @@ namespace VF.Utils {
                 throw new Exception(Tr("vfGameObject.isNotAChild", GetDebugPath(), root.GetDebugPath()));
             }
             if (this == root && prettyRoot) {
-                return "Avatar Root";
+                return Tr("vfGameObject.avatarRoot");
             }
             return AnimationUtility.CalculateTransformPath(this, root);
         }

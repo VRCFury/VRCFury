@@ -1,9 +1,21 @@
+using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
 using VRC.SDK3.Avatars.ScriptableObjects;
+using ControlType = VRC.SDK3.Avatars.ScriptableObjects.VRCExpressionsMenu.Control.ControlType;
 
 namespace VF.Utils {
     internal static class VRCExpressionsMenuExtensions {
+        public static string GetControlTypeLabel(this ControlType type) => type switch {
+            ControlType.Button => Tr("vrcExpressionsMenuExtensions.button"),
+            ControlType.Toggle => Tr("vrcExpressionsMenuExtensions.toggle"),
+            ControlType.SubMenu => Tr("vrcExpressionsMenuExtensions.subMenu"),
+            ControlType.TwoAxisPuppet => Tr("vrcExpressionsMenuExtensions.twoAxisPuppet"),
+            ControlType.FourAxisPuppet => Tr("vrcExpressionsMenuExtensions.fourAxisPuppet"),
+            ControlType.RadialPuppet => Tr("vrcExpressionsMenuExtensions.radialPuppet"),
+            _ => type.ToString()
+        };
+
         /**
          * This method is our primary way of iterating through menus. It needs to be recursion-aware,
          * since many avatars have recursion in their menus for some reason.

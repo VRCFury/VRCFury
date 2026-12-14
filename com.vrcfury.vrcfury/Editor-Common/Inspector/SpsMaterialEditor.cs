@@ -30,10 +30,34 @@ namespace VF.Inspector {
                     EditorGUI.BeginChangeCheck();
                     foreach (var property in properties
                                  .Where(property => property.name.StartsWith("_SPS_", StringComparison.Ordinal))) {
-                        materialEditor.ShaderProperty(property, PropertyLabel(property));
+                        DrawProperty(materialEditor, property);
                     }
                     if (EditorGUI.EndChangeCheck()) materialEditor.PropertiesChanged();
                 }
+            }
+        }
+
+        private static void DrawProperty(MaterialEditor editor, MaterialProperty property) {
+            var heading = property.name switch {
+                "_SPS_BlendshapeVertCount" => Tr("spsMaterialEditor.spsBlendshapes"),
+                "_SPS_Enabled" => Tr("spsMaterialEditor.spsBake"),
+                _ => null
+            };
+            var label = PropertyLabel(property);
+            if (heading == null) {
+                editor.ShaderProperty(property, label);
+                return;
+            }
+
+            // Draw the translated heading here. DefaultShaderProperty skips the shader's English [Header].
+            EditorGUILayout.Space(8);
+            EditorGUILayout.LabelField(heading, EditorStyles.boldLabel);
+            var position = EditorGUILayout.GetControlRect();
+            editor.BeginAnimatedCheck(position, property);
+            try {
+                editor.DefaultShaderProperty(position, property, label);
+            } finally {
+                editor.EndAnimatedCheck();
             }
         }
 

@@ -7,10 +7,22 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Newtonsoft.Json.Linq;
 using UnityEditor;
+using VF.Utils;
 using PackageInfo = UnityEditor.PackageManager.PackageInfo;
+using UnityLanguage = UnityEngine.SystemLanguage;
 
 namespace VF.Localization {
     internal sealed class VFLocale {
+        private abstract class Reflection : ReflectionHelper {
+            private static readonly Type LocalizationDatabase = typeof(L10n).Assembly.GetType("UnityEditor.LocalizationDatabase");
+            public static readonly Func<bool> IsEditorLocalizationEnabled = LocalizationDatabase
+                ?.GetMatchingDelegate<Func<bool>>("get_enableEditorLocalization");
+            public static readonly Func<UnityLanguage> GetEditorLanguage = LocalizationDatabase
+                ?.GetMatchingDelegate<Func<UnityLanguage>>("get_currentEditorLanguage");
+            public static readonly Func<UnityLanguage, string> GetCulture = LocalizationDatabase
+                ?.GetMatchingDelegate<Func<UnityLanguage, string>>("GetCulture");
+        }
+
         private const string DefaultLanguage = "en";
         private const string LanguagePreference = "com.vrcfury.language";
         private static readonly Regex pluralStart = new(@"\G\{([0-9]+):plural:", RegexOptions.CultureInvariant);
@@ -32,13 +44,23 @@ namespace VF.Localization {
         });
 
         public static IReadOnlyList<string> SupportedLanguages => supportedLanguages.Value;
-        public static string SystemLanguage => FindSupportedLanguage(CultureInfo.CurrentUICulture);
-        public static string SelectedLanguage => LanguageCode(selection.Value.locale.culture);
+        public static string SystemLanguage => FindDefaultLanguage(GetEditorCulture(), CultureInfo.CurrentUICulture);
+        public static string SelectedLanguage => LanguageCode(Current.culture);
         public static string LanguageOverride => selection.Value.languageOverride;
         public static event Action LanguageChanged;
 
+        internal static VFLocale Current => selection.Value.locale;
+
+        internal static VFLocale English {
+            get {
+                var locale = Current;
+                while (locale.fallback != null) locale = locale.fallback;
+                return locale;
+            }
+        }
+
         public static string Tr(string key, params object[] arguments) {
-            return selection.Value.locale.Format(key, arguments);
+            return Current.Format(key, arguments);
         }
 
         public static bool SetLanguage(string languageOverride) {
@@ -56,7 +78,29 @@ namespace VF.Localization {
             return true;
         }
 
-        internal static string FindSupportedLanguage(CultureInfo preferredCulture) {
+        internal static string FindDefaultLanguage(CultureInfo editorCulture, CultureInfo systemCulture) {
+            if (editorCulture != null && editorCulture.TwoLetterISOLanguageName != DefaultLanguage) {
+                var editorLanguage = FindSupportedLanguage(editorCulture);
+                if (editorLanguage != DefaultLanguage) return editorLanguage;
+            }
+            return FindSupportedLanguage(systemCulture);
+        }
+
+        private static CultureInfo GetEditorCulture() {
+            if (Reflection.IsEditorLocalizationEnabled?.Invoke() != true) return null;
+            var language = Reflection.GetEditorLanguage?.Invoke();
+            if (language is null or UnityLanguage.English or UnityLanguage.Unknown) return null;
+
+            var culture = Reflection.GetCulture?.Invoke(language.Value);
+            if (string.IsNullOrEmpty(culture)) return null;
+            try {
+                return CultureInfo.GetCultureInfo(culture);
+            } catch (CultureNotFoundException) {
+                return null;
+            }
+        }
+
+        private static string FindSupportedLanguage(CultureInfo preferredCulture) {
             for (var culture = preferredCulture; !culture.Equals(CultureInfo.InvariantCulture); culture = culture.Parent) {
                 var language = LanguageCode(culture);
                 if (SupportedLanguages.Contains(language)) return language;

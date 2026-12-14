@@ -110,7 +110,7 @@ namespace VF.Menu {
 
         [MenuItem(MenuItems.udonCleaner, true)]
         private static bool Validate() {
-            UnityEditor.Menu.SetChecked(MenuItems.udonCleaner, Get());
+            MenuItems.SetChecked(MenuItems.udonCleaner, Get());
             return true;
         }
     }

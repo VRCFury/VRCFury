@@ -88,7 +88,7 @@ namespace VF.Inspector {
             var vrcsdkBase = VRCFPackageUtils.GetVersionFromId("com.vrchat.base");
             
             parts.Add(vrcsdkAvatar);
-            if (vrcsdkBase != vrcsdkAvatar) parts.Add(Tr("vrcfDebugLine.x", vrcsdkBase));
+            if (vrcsdkBase != vrcsdkAvatar) parts.Add($"x{vrcsdkBase}");
 
             parts.Add(VRCFPackageUtils.Version);
 

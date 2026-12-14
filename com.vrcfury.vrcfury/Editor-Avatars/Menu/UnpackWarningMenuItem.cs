@@ -26,7 +26,7 @@ namespace VF.Menu {
 
         [MenuItem(MenuItems.unpackWarning, true)]
         private static bool Validate() {
-            UnityEditor.Menu.SetChecked(MenuItems.unpackWarning, Get());
+            MenuItems.SetChecked(MenuItems.unpackWarning, Get());
             return true;
         }
     }

@@ -16,15 +16,19 @@ using VRC.SDK3.Avatars.Components;
 
 namespace VF.Menu {
     internal static class UploadDebugInfoMenuItem {
-        private static string Title => Tr("uploadDebugInfoMenuItem.title");
+        private const string TitleKey = "uploadDebugInfoMenuItem.title";
+        private static string Title => Tr(TitleKey);
         private const string UploadUrl = "https://upload.vrcfury.com/";
         private static string UploadFailed => Tr("uploadDebugInfoMenuItem.uploadFailed");
 
         [VFInit]
         private static void InitHierarchyMenu() {
-            MenuUtils.AddAvatarHierarchyCommand(Title, avatar => {
-                _ = VRCFExceptionUtils.ErrorDialogBoundaryAsync(() => Run(avatar));
-            });
+            MenuUtils.AddAvatarHierarchyCommand(
+                TitleKey,
+                avatar => {
+                    _ = VRCFExceptionUtils.ErrorDialogBoundaryAsync(() => Run(avatar));
+                }
+            );
         }
 
         private static async Task Run(VFGameObject avatar) {

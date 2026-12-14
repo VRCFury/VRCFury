@@ -27,7 +27,7 @@ namespace VF.Menu {
 
         [MenuItem(MenuItems.hapticToggle, true)]
         private static bool Validate() {
-            UnityEditor.Menu.SetChecked(MenuItems.hapticToggle, Get());
+            MenuItems.SetChecked(MenuItems.hapticToggle, Get());
             return true;
         }
     }

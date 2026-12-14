@@ -6,6 +6,7 @@ using VF.Builder;
 using VF.Builder.Haptics;
 using VF.Component;
 using VF.Feature.Base;
+using VF.Hooks;
 using VF.Injector;
 using VF.Inspector;
 using VF.Service;
@@ -34,6 +35,11 @@ namespace VF.Feature {
         
         [CustomEditor(typeof(VRCFuryHapticTouchSender), true)]
         public class VRCFuryHapticTouchSenderEditor : VRCFuryComponentEditor<VRCFuryHapticTouchSender> {
+            [VFInit]
+            private static void Init() {
+                AddComponentHook.RegisterComponent<VRCFuryHapticTouchSender>("vrcFuryHapticTouchSenderEditor.touchSender");
+            }
+
             protected override VisualElement CreateEditor(SerializedObject serializedObject, VRCFuryHapticTouchSender target) {
                 var container = new VisualElement();
                 

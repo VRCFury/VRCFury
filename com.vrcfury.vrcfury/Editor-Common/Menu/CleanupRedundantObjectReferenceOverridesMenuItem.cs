@@ -9,7 +9,7 @@ namespace VF.Menu {
         [VFInit]
         private static void InitHierarchyMenu() {
             MenuItems.AddHierarchyCommand(
-                Tr("cleanupRedundantObjectReferenceOverridesMenuItem.cleanupRedundantObjectReference"),
+                "cleanupRedundantObjectReferenceOverridesMenuItem.cleanupRedundantObjectReference",
                 obj => PrefabUtility.IsPartOfPrefabInstance(obj),
                 obj => Run(obj)
             );

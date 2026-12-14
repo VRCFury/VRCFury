@@ -42,8 +42,12 @@ namespace VF.Menu {
             Selection.SetActiveObjectWithContext(newObj, newObj);
             //SceneView.FrameLastActiveSceneView();
 
-            DialogUtils.DisplayDialog(DialogTitle,
-                Tr("spsMenuItem.createdDonTForget", (plug ? "Plug" : "Socket")), Tr("common.ok"));
+            var componentLabel = Tr(plug ? "spsMenuItem.plug" : "spsMenuItem.socket");
+            DialogUtils.DisplayDialog(
+                DialogTitle,
+                Tr("spsMenuItem.createdDonTForget", componentLabel),
+                Tr("common.ok")
+            );
 
             var sv = EditorWindowFinder.GetWindows<SceneView>().FirstOrDefault();
             if (sv != null) sv.drawGizmos = true;

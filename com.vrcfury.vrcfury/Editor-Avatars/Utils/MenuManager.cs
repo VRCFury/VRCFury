@@ -85,7 +85,7 @@ namespace VF.Utils {
             var submenu = GetSubmenu(Slice(split, split.Count - 1));
             submenu.controls.Add(control);
             var iconDetail = icon != null ? Tr("menuManager.withIcon", icon.GetPathAndName()) : "";
-            LogChange(Tr("menuManager.added", type, path, iconDetail));
+            LogChange(Tr("menuManager.added", type.GetControlTypeLabel(), path, iconDetail));
             return control;
         }
 
@@ -132,8 +132,7 @@ namespace VF.Utils {
                 LogChange(Tr(
                     "menuManager.removed",
                     from,
-                    fromControls.Length,
-                    (fromControls.Length == 1 ? "control" : "controls")
+                    fromControls.Length
                 ));
                 return true;
             }
@@ -295,8 +294,11 @@ namespace VF.Utils {
                 rewriteParameter
             );
             if (mergedControls?.Count > 0 && !preserveSubmenuLinks) {
-                var target = prefix.Count == 0 ? "" : $" into {FormatPath(prefix)}";
-                LogChange(Tr("menuManager.mergedMenu", from.GetPathAndName(), target), mergedControls);
+                var source = from.GetPathAndName();
+                var summary = prefix.Count == 0
+                    ? Tr("menuManager.mergedMenu", source)
+                    : Tr("menuManager.mergedMenuInto", source, FormatPath(prefix));
+                LogChange(summary, mergedControls);
             }
         }
 
@@ -325,7 +327,7 @@ namespace VF.Utils {
                 var submenuCount = new Dictionary<string, int>();
                 foreach (var control in sourceControls.ToArray()) {
                     var controlName = control.name ?? "";
-                    var name = string.IsNullOrWhiteSpace(controlName) ? "(unnamed)" : EscapeName(controlName);
+                    var name = string.IsNullOrWhiteSpace(controlName) ? Tr("menuManager.unnamedControl") : EscapeName(controlName);
                     var itemPath = string.IsNullOrEmpty(path) ? name : $"{path}/{name}";
                     if (control.type != VRCExpressionsMenu.Control.ControlType.SubMenu || control.subMenu == null) {
                         to.controls.Add(preserveSubmenuLinks ? control : CloneControl(control));

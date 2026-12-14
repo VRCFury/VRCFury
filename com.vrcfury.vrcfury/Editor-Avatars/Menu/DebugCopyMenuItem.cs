@@ -39,7 +39,7 @@ namespace VF.Menu {
 
         [MenuItem(MenuItems.debugCopy, true)]
         private static bool Validate() {
-            UnityEditor.Menu.SetChecked(MenuItems.debugCopy, IsEnabled);
+            MenuItems.SetChecked(MenuItems.debugCopy, IsEnabled);
             return true;
         }
     }

@@ -5,12 +5,12 @@ using static VF.Localization.VFLocale;
 namespace VF.Feature.Base {
     [AttributeUsage(AttributeTargets.Class)]
     internal class FeatureAliasAttribute : Attribute {
-        private readonly string key;
+        public string Key { get; }
 
         public FeatureAliasAttribute(string key) {
-            this.key = key;
+            Key = key;
         }
 
-        public string OldTitle => Tr(key);
+        public string OldTitle => Tr(Key);
     }
 }

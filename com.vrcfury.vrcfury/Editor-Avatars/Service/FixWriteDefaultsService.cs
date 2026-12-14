@@ -160,7 +160,11 @@ namespace VF.Service {
                     Tr(
                         "fixWriteDefaultsService.vrcfuryHasDetectedA",
                         analysis.debugInfo,
-                        (analysis.shouldBeOnIfWeAreInControl ? "ON" : "OFF")
+                        Tr(
+                            analysis.shouldBeOnIfWeAreInControl
+                                ? "fixWriteDefaultsService.writeDefaultsOn"
+                                : "fixWriteDefaultsService.writeDefaultsOff"
+                        )
                     ),
                     Tr("fixWriteDefaultsService.autoFix"),
                     Tr("fixWriteDefaultsService.skip"),

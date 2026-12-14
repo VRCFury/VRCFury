@@ -94,7 +94,7 @@ namespace VF.Menu {
 
         [MenuItem(MenuItems.constrainedProportions, true)]
         private static bool Validate() {
-            UnityEditor.Menu.SetChecked(MenuItems.constrainedProportions, Get());
+            MenuItems.SetChecked(MenuItems.constrainedProportions, Get());
             return true;
         }
     }

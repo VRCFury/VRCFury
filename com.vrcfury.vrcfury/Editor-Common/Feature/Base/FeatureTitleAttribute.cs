@@ -6,12 +6,12 @@ namespace VF.Feature.Base {
     [MeansImplicitUse(ImplicitUseKindFlags.InstantiatedNoFixedConstructorSignature)]
     [AttributeUsage(AttributeTargets.Class)]
     internal class FeatureTitleAttribute : Attribute {
-        private readonly string key;
+        public string Key { get; }
 
         public FeatureTitleAttribute(string key) {
-            this.key = key;
+            Key = key;
         }
 
-        public string Title => Tr(key);
+        public string Title => Tr(Key);
     }
 }

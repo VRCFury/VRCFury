@@ -255,10 +255,16 @@ namespace VF.Builder {
 
                 globals.currentMenuSortPosition = globals.currentFeatureNum = currentServiceNumber = action.serviceNum;
                 var objectName = action.configObject.GetDebugPath();
-                var actionName = $"{service.GetType().Name}.{action.GetName()} on {objectName}";
+                var actionId = $"{service.GetType().Name}.{action.GetName()}";
+                var actionName = $"{actionId} on {objectName}";
                 currentServiceGameObject = action.configObject;
 
-                var statusMessage = $"{actionName} ({currentServiceNumber})";
+                var statusMessage = Tr(
+                    "vrcFuryBuilder.buildActionProgress",
+                    actionId,
+                    objectName,
+                    currentServiceNumber
+                );
                 UpdateProgress(1 - (actions.Count / (float)totalActionCount), statusMessage);
 
                 timings.StartStep(statusMessage);

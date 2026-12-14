@@ -10,7 +10,10 @@ namespace VF.Menu {
     internal static class RemoveUselessOverridesMenuItem {
         [VFInit]
         private static void InitHierarchyMenu() {
-            MenuUtils.AddAvatarHierarchyCommand(Tr("removeUselessOverridesMenuItem.cleanupUselessOverrides"), obj => VRCFuryBuildContext.Run(() => Run(obj)));
+            MenuUtils.AddAvatarHierarchyCommand(
+                "removeUselessOverridesMenuItem.cleanupUselessOverrides",
+                obj => VRCFuryBuildContext.Run(() => Run(obj))
+            );
         }
 
         private static void Run(VFGameObject avatarObj) {

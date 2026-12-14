@@ -71,7 +71,7 @@ namespace VF.Utils {
             if (obj == null) return "(null)";
             var path = VRCFuryAssetDatabase.GetAssetPath(obj);
             if (string.IsNullOrEmpty(path)) {
-                path = "(generated)";
+                path = Tr("objectExtensions.generated");
             }
             if (AssetDatabase.IsMainAsset(obj)) {
                 return path;

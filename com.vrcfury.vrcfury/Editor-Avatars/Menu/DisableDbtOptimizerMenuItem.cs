@@ -26,7 +26,7 @@ namespace VF.Menu {
 
         [MenuItem(MenuItems.disableDbtMerging, true)]
         private static bool Validate() {
-            UnityEditor.Menu.SetChecked(MenuItems.disableDbtMerging, Get());
+            MenuItems.SetChecked(MenuItems.disableDbtMerging, Get());
             return true;
         }
     }

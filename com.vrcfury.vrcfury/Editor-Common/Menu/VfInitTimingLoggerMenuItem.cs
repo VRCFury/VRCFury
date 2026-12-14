@@ -18,7 +18,7 @@ namespace VF.Menu {
 
         [MenuItem(MenuItems.logVfInitTimings, true)]
         private static bool Validate() {
-            UnityEditor.Menu.SetChecked(MenuItems.logVfInitTimings, Get());
+            MenuItems.SetChecked(MenuItems.logVfInitTimings, Get());
             return true;
         }
 

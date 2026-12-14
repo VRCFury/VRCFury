@@ -10,7 +10,11 @@ namespace VF.Menu {
     internal static class ListComponentsMenuItem {
         [VFInit]
         private static void InitHierarchyMenu() {
-            MenuItems.AddHierarchyCommand(Tr("listComponentsMenuItem.listAllComponents"), _ => true, obj => ListChildComponents(obj));
+            MenuItems.AddHierarchyCommand(
+                "listComponentsMenuItem.listAllComponents",
+                _ => true,
+                obj => ListChildComponents(obj)
+            );
         }
 
         private static void ListChildComponents(VFGameObject obj) {

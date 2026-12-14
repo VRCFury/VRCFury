@@ -29,13 +29,9 @@ namespace VF.Menu {
                     Tr(
                         "applySuperSampledUiMaterialOverridesMenuItem.setPrefabPropertReverted",
                         counts.prefabPropertiesSet,
-                        (counts.prefabPropertiesSet == 1 ? "y" : "ies"),
                         counts.nestedPrefabOverridesReverted,
-                        (counts.nestedPrefabOverridesReverted == 1 ? "" : "s"),
                         counts.sceneOverridesReverted,
-                        (counts.sceneOverridesReverted == 1 ? "" : "s"),
-                        counts.prefabsSaved,
-                        (counts.prefabsSaved == 1 ? "" : "s")
+                        counts.prefabsSaved
                     ),
                     Tr("common.ok")
                 );

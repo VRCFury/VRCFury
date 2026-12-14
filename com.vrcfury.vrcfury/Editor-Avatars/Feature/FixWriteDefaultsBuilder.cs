@@ -40,14 +40,17 @@ namespace VF.Feature {
                 container.Add(VRCFuryEditorUtils.DebugBox(Tr("fixWriteDefaultsBuilder.noAvatarDescriptor")));
             } else {
                 var analysis = FixWriteDefaultsService.DetectExistingWriteDefaults(avatar);
+                string ModeValue(bool enabled) => Tr(
+                    enabled ? "fixWriteDefaultsBuilder.writeDefaultsOn" : "fixWriteDefaultsBuilder.writeDefaultsOff"
+                );
                 var output = new List<string> {
                     Tr(
                         "fixWriteDefaultsBuilder.autoMode",
-                        (analysis.shouldBeOnIfWeAreInControl ? "WD on" : "WD off")
+                        ModeValue(analysis.shouldBeOnIfWeAreInControl)
                     ),
                     Tr(
                         "fixWriteDefaultsBuilder.disabledComplianceMode",
-                        (analysis.shouldBeOnIfWeAreNotInControl ? "WD on" : "WD off")
+                        ModeValue(analysis.shouldBeOnIfWeAreNotInControl)
                     ),
                     "",
                     Tr("fixWriteDefaultsBuilder.debugInfo", analysis.debugInfo)

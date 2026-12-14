@@ -8,6 +8,7 @@ using VF.Builder;
 using VF.Builder.Haptics;
 using VF.Component;
 using VF.Feature.Base;
+using VF.Hooks;
 using VF.Injector;
 using VF.Inspector;
 using VF.Service;
@@ -54,6 +55,11 @@ namespace VF.Feature {
 
         [CustomEditor(typeof(VRCFuryHapticTouchReceiver), true)]
         public class VRCFuryHapticTouchReceiverEditor : VRCFuryComponentEditor<VRCFuryHapticTouchReceiver> {
+            [VFInit]
+            private static void Init() {
+                AddComponentHook.RegisterComponent<VRCFuryHapticTouchReceiver>("vrcFuryHapticTouchReceiverEditor.spsTouchZone");
+            }
+
             protected override VisualElement CreateEditor(SerializedObject serializedObject, VRCFuryHapticTouchReceiver target) {
                 var container = new VisualElement();
                 

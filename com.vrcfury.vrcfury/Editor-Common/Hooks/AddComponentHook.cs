@@ -6,6 +6,7 @@ using System.Linq;
 using System.Reflection;
 using UnityEditor;
 using VF.Component;
+using VF.Menu;
 using VF.Utils;
 
 namespace VF.Hooks {
@@ -23,24 +24,18 @@ namespace VF.Hooks {
             public static readonly GetMenuItems_ GetMenuItems = typeof(UnityEditor.Menu).GetMatchingDelegate<GetMenuItems_>("GetMenuItems");
         }
 
-        private static readonly Dictionary<Type, Func<string>> componentTitles = new() {
-            [typeof(VRCFuryGlobalCollider)] = () => Tr("vrcfGlobalColliderEditor.globalCollider"),
-            [typeof(VRCFuryHapticPlug)] = () => Tr("vrcFuryHapticPlugEditor.spsPlug", ""),
-            [typeof(VRCFuryHapticSocket)] = () => Tr("vrcFuryHapticSocketGizmo.spsSocket"),
-            [typeof(VRCFuryHapticTouchReceiver)] = () => Tr("vrcFuryHapticTouchReceiverEditor.spsTouchZone"),
-            [typeof(VRCFuryHapticTouchSender)] = () => Tr("vrcFuryHapticTouchSenderEditor.touchSender")
-        };
+        private static readonly Dictionary<Type, string> componentTitleKeys = new();
         private static readonly HashSet<string> componentMenuPaths = new(StringComparer.Ordinal);
         private static bool addedThisFrame = false;
 
-        internal static event Action<List<(string title, Action execute)>> CollectEntries;
+        internal static event Action<List<(string titleKey, Action execute)>> CollectEntries;
 
-        internal static void RegisterComponent<T>(Func<string> title) where T : VRCFuryComponent {
-            componentTitles.Add(typeof(T), title);
+        internal static void RegisterComponent<T>(string titleKey) where T : VRCFuryComponent {
+            componentTitleKeys.Add(typeof(T), titleKey);
         }
 
-        internal static string GetComponentTitle(Type type) => componentTitles.TryGetValue(type, out var title)
-            ? title()
+        internal static string GetComponentTitle(Type type) => componentTitleKeys.TryGetValue(type, out var titleKey)
+            ? Tr(titleKey)
             : ObjectNames.NicifyVariableName(type.Name);
         
         [VFInit]
@@ -60,8 +55,11 @@ namespace VF.Hooks {
             EditorApplication.delayCall += AddToMenu;
         }
 
-        internal static void Add(string path, int priority, Action execute) =>
-            Reflection.AddMenuItem?.Invoke(path, "", false, priority, execute, null);
+        internal static bool CanEditMenus =>
+            Reflection.AddMenuItem != null && Reflection.RemoveMenuItem != null && Reflection.GetMenuItems != null;
+
+        internal static void Add(string path, int priority, Action execute, Func<bool> validate = null) =>
+            Reflection.AddMenuItem?.Invoke(path, "", false, priority, execute, validate);
         internal static void Remove(string path) => Reflection.RemoveMenuItem?.Invoke(path);
         internal static IList<string> List(string path) {
             if (Reflection.GetMenuItems == null) return null;
@@ -82,9 +80,9 @@ namespace VF.Hooks {
             EditorApplication.delayCall -= ResetAddedThisFrame;
             EditorApplication.delayCall += ResetAddedThisFrame;
 
-            var entries = new List<(string title, Action execute)>();
-            foreach (var type in componentTitles.Keys) {
-                entries.Add((GetComponentTitle(type), () => {
+            var entries = new List<(string titleKey, Action execute)>();
+            foreach (var (type, titleKey) in componentTitleKeys) {
+                entries.Add((titleKey, () => {
                     foreach (var obj in Selection.gameObjects) {
                         if (obj != null) Undo.AddComponent(obj, type);
                     }
@@ -92,10 +90,21 @@ namespace VF.Hooks {
             }
             CollectEntries?.Invoke(entries);
 
-            var menuItems = entries
-                .Select(entry => (path: $"Component/VRCFury/{entry.title} (VRCFury)", entry.execute))
-                .ToArray();
-            foreach (var path in componentMenuPaths.Except(menuItems.Select(item => item.path)).ToArray()) {
+            string MenuPath(string title) => $"Component/VRCFury/{title} (VRCFury)";
+            var menuItems = new Dictionary<string, Action>(StringComparer.Ordinal);
+            var current = Current;
+            var english = English;
+            foreach (var (titleKey, execute) in entries) {
+                menuItems[MenuPath(current.Format(titleKey))] = execute;
+            }
+            if (current != english) {
+                // Localized entries take precedence if an English title already matches a menu path.
+                foreach (var (titleKey, execute) in entries) {
+                    menuItems.TryAdd(MenuPath(english.Format(titleKey)), execute);
+                }
+            }
+
+            foreach (var path in componentMenuPaths.Except(menuItems.Keys).ToArray()) {
                 Remove(path);
                 componentMenuPaths.Remove(path);
             }
@@ -104,6 +113,8 @@ namespace VF.Hooks {
                 Add(path, 0, execute);
                 componentMenuPaths.Add(path);
             }
+
+            MenuItems.RefreshToolsMenu();
         }
     }
 }

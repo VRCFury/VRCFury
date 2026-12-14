@@ -54,16 +54,22 @@ namespace VF.Service {
                 }
             }
 
-            var useMerger = whenCollected.Any() || inhibitors.GetKeys().Any() || usedOwners.Count > 1;
+            var hasConsumers = whenCollected.Any();
+            var hasInhibitors = inhibitors.GetKeys().Any();
+            var useMerger = hasConsumers || hasInhibitors || usedOwners.Count > 1;
             workLog.AddSection(
                 Tr("trackingConflictResolverService.trackingControlConflictReport"),
                 Tr(
                     "trackingConflictResolverService.consumersVrcfBlinkVisemes",
-                    (whenCollected.Any() ? "Yes" : "No"),
-                    (inhibitors.GetKeys().Any() ? "Yes" : "No"),
-                    (usedOwners.Count > 0
-                    ? "\n" + usedOwners.OrderBy(owner => owner).Select(owner => $"* {owner}").Join('\n')
-                    : " None")
+                    Tr(hasConsumers ? "trackingConflictResolverService.present" : "trackingConflictResolverService.absent"),
+                    Tr(hasInhibitors ? "trackingConflictResolverService.present" : "trackingConflictResolverService.absent"),
+                    usedOwners.Count > 0
+                        ? "\n" + usedOwners.OrderBy(owner => owner)
+                            .Select(owner => owner == LayerSourceService.VrcDefaultSource
+                                ? Tr("trackingConflictResolverService.vrcDefault")
+                                : owner)
+                            .Select(owner => $"* {owner}").Join('\n')
+                        : Tr("trackingConflictResolverService.noContributors")
                 )
             );
             if (!useMerger) {

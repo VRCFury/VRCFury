@@ -28,7 +28,8 @@ namespace VF.Feature.Base {
         });
 
         public class FoundMenuItem {
-            public string title;
+            public string title => Tr(titleKey);
+            public string titleKey;
             public Type modelType;
             public Type builderType;
             [CanBeNull] public string warning;
@@ -51,10 +52,16 @@ namespace VF.Feature.Base {
                         return entries;
                     }
                     
-                    entries.Add(new FoundMenuItem { title = titleAttribute.Title, modelType = e.Key, builderType = e.Value });
+                    entries.Add(new FoundMenuItem {
+                        titleKey = titleAttribute.Key,
+                        modelType = e.Key,
+                        builderType = e.Value
+                    });
                     foreach (var alias in e.Value.GetCustomAttributes<FeatureAliasAttribute>()) {
                         entries.Add(new FoundMenuItem {
-                            title = alias.OldTitle, modelType = e.Key, builderType = e.Value,
+                            titleKey = alias.Key,
+                            modelType = e.Key,
+                            builderType = e.Value,
                             warning = Tr("featureFinder.hasBeenRenamedTo", alias.OldTitle, titleAttribute.Title)
                         });
                     }

@@ -23,7 +23,7 @@ namespace VF.Service {
         public VFAParam Get(VFGameObject obj) {
             return hierarchyEnabled.GetOrCreate(
                 obj,
-                () => fx.CreateUniqueFloat($"Object Enabled/{GetPath(obj)}/Hierarchy")
+                () => fx.CreateUniqueFloat($"Object Enabled/{GetParameterPath(obj)}/Hierarchy")
             );
         }
 
@@ -38,8 +38,8 @@ namespace VF.Service {
             return output;
         }
 
-        private string GetPath(VFGameObject obj) {
-            return obj.GetPath(avatarObject, prettyRoot: true);
+        private string GetParameterPath(VFGameObject obj) {
+            return obj == avatarObject ? "Avatar Root" : obj.GetPath(avatarObject);
         }
 
         [FeatureBuilderAction(FeatureOrder.IsObjectEnabled)]
@@ -70,7 +70,7 @@ namespace VF.Service {
             VFAParam GetSelf(VFGameObject obj) {
                 return selfEnabled.GetOrCreate(
                     obj,
-                    () => fx.CreateUniqueFloat($"IsObjectEnabledService/{GetPath(obj)}/SelfDelta")
+                    () => fx.CreateUniqueFloat($"IsObjectEnabledService/{GetParameterPath(obj)}/SelfDelta")
                 );
             }
             BlendtreeMath.Condition IsEnabled(VFGameObject obj) {
