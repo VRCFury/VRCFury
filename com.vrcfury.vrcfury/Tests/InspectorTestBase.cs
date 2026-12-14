@@ -58,6 +58,15 @@ namespace VF.Tests {
                     updateData?.Invoke(panel, null);
                 }
             }
+            public void ApplyEditorTheme() {
+                typeof(Editor).Assembly.GetType("UnityEditor.UIElements.UIElementsEditorUtility")
+                    .GetMethod("AddDefaultEditorStyleSheets", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
+                    .Invoke(null, new object[] { root });
+            }
+            public void Layout() {
+                panel.GetType().GetMethod("ValidateLayout", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                    .Invoke(panel, null);
+            }
             public void Dispose() {
                 try { ((IDisposable)panel).Dispose(); }
                 finally { clock.SetValue(null, previousClock); }

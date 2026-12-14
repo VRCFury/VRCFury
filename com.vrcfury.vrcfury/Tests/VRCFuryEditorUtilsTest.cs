@@ -14,6 +14,75 @@ namespace VF.Tests {
     using Object = UnityEngine.Object;
 
     internal class VRCFuryEditorUtilsTest : InspectorTestBase {
+        [Test]
+        public void TooltipAndInlineFieldKeepTheirSpaceBesideAWideLabel() {
+            var owner = ScriptableObject.CreateInstance<Fields>();
+            try {
+                using var panel = new Panel(owner);
+                panel.ApplyEditorTheme();
+                panel.root.style.width = 230;
+                panel.root.style.height = 350;
+
+                var textField = new TextField();
+                var prop = VRCFuryEditorUtils.Prop(
+                    null,
+                    "アニメーションを適用する",
+                    tooltip: "Help text",
+                    fieldOverride: textField
+                );
+                var tooltipIcon = prop.Q<Image>();
+                var checkbox = VRCFuryEditorUtils.Prop(
+                    null,
+                    "A longer checkbox label that wraps over more than one line in a narrow inspector",
+                    tooltip: "Help text",
+                    fieldOverride: new Toggle()
+                );
+                var checkboxIcon = checkbox.Q<Image>();
+                panel.root.Add(prop);
+                panel.root.Add(checkbox);
+                panel.Layout();
+
+                Assert.That(tooltipIcon.layout.width, Is.GreaterThan(10));
+                Assert.That(checkboxIcon.layout.width, Is.EqualTo(tooltipIcon.layout.width).Within(1));
+                Assert.That(checkboxIcon.worldBound.xMax, Is.LessThanOrEqualTo(checkbox.worldBound.xMax));
+                Assert.That(textField.layout.width, Is.GreaterThan(115));
+                Assert.That(textField.worldBound.xMax, Is.LessThanOrEqualTo(prop.worldBound.xMax));
+            } finally {
+                Object.DestroyImmediate(owner);
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void LongMessagesWrapWithoutShrinkingTheIcon(bool debug) {
+            var owner = ScriptableObject.CreateInstance<Fields>();
+            try {
+                using var panel = new Panel(owner);
+                panel.ApplyEditorTheme();
+                panel.root.style.height = 350;
+                const string text = "A long message about the avatar that takes more than one line in a docked inspector.";
+                var box = debug ? VRCFuryEditorUtils.Debug(text) : VRCFuryEditorUtils.Info(text);
+                panel.root.Add(box);
+                var icon = box.Q<Image>();
+                var message = box.Query<Label>().ToList().Single(label => label.text == text);
+
+                panel.root.style.width = 500;
+                panel.Layout();
+                var wideIcon = icon.layout.size;
+                var wideText = message.layout.height;
+
+                panel.root.style.width = 230;
+                panel.Layout();
+
+                Assert.That(wideIcon.x, Is.GreaterThan(10));
+                Assert.That(icon.layout.size, Is.EqualTo(wideIcon));
+                Assert.That(message.layout.height, Is.GreaterThan(wideText));
+                Assert.That(message.worldBound.xMax, Is.LessThanOrEqualTo(box.worldBound.xMax));
+            } finally {
+                Object.DestroyImmediate(owner);
+            }
+        }
+
         [TestCase("en", "Add Entry", "Element 0")]
         [TestCase("ja", "項目を追加", "要素 0")]
         public void ListShowsFullWidthLocalizedAddButtonOnlyWhenEmpty(string language, string addLabel, string rowLabel) {

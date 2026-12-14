@@ -65,8 +65,7 @@ namespace VF.Inspector {
             Clear();
             style.flexDirection = FlexDirection.Column;
 
-            var output = new VisualElement();
-            output.Row();
+            var output = new VisualElement().Row();
 
             xField = new FloatField().FlexBasis(50);
             xField.isDelayed = true;
@@ -81,28 +80,9 @@ namespace VF.Inspector {
             if (!singleValue) output.Add(xField);
 
             var c = new VisualElement();
-
             if (!radius) {
-                var test = new Label(units == VRCFuryHapticSocket.DepthActionUnits.Plugs ? Tr("depthActionSlider.fullyInserted") : units == VRCFuryHapticSocket.DepthActionUnits.Local ? Tr("depthActionSlider.tipInsideLocalUnit") : Tr("depthActionSlider.tipInsideM"));
-                test.style.position = Position.Absolute;
-                test.style.bottom = 15;
-                test.style.fontSize = 9;
-                c.Add(test);
-
-                var test2 = new Label(Tr("depthActionSlider.tipAtEntrance"));
-                test2.style.position = Position.Absolute;
-                test2.style.bottom = 15;
-                test2.style.left = Length.Percent(25);
-                test2.style.fontSize = 9;
-                c.Add(test2);
-        
-                var test3 = new Label(units == VRCFuryHapticSocket.DepthActionUnits.Plugs ? Tr("depthActionSlider.tipPlugLengthsAway") : units == VRCFuryHapticSocket.DepthActionUnits.Local ? Tr("depthActionSlider.tipLocalUnitsAway") : Tr("depthActionSlider.tipMAway"));
-                test3.style.position = Position.Absolute;
-                test3.style.bottom = 15;
-                test3.style.right = 0;
-                test3.style.fontSize = 9;
-                test3.style.unityTextAlign = TextAnchor.UpperRight;
-                c.Add(test3);
+                c.Add(CreateDepthCaptions());
+                output.AlignItems(Align.FlexEnd);
             }
 
             if (singleValue) {
@@ -126,8 +106,6 @@ namespace VF.Inspector {
                 });
                 c.Add(slider);
             }
-
-            output.style.marginTop = radius ? 0 : 20;
 
             output.Add(c.FlexGrow(1).FlexBasis(0));
 
@@ -202,6 +180,36 @@ namespace VF.Inspector {
                     SceneView.RepaintAll();
                 });
             }
+        }
+
+        private VisualElement CreateDepthCaptions() {
+            var (inside, away) = units switch {
+                VRCFuryHapticSocket.DepthActionUnits.Plugs => (
+                    Tr("depthActionSlider.fullyInserted"),
+                    Tr("depthActionSlider.tipPlugLengthsAway")
+                ),
+                VRCFuryHapticSocket.DepthActionUnits.Local => (
+                    Tr("depthActionSlider.tipInsideLocalUnit"),
+                    Tr("depthActionSlider.tipLocalUnitsAway")
+                ),
+                _ => (
+                    Tr("depthActionSlider.tipInsideM"),
+                    Tr("depthActionSlider.tipMAway")
+                )
+            };
+            var captions = new VisualElement().Row().AlignItems(Align.FlexEnd);
+            void AddCaption(string text, float width, TextAnchor alignment) {
+                var label = VRCFuryEditorUtils.WrappedLabel(text).TextAlign(alignment).FlexShrink(0);
+                label.style.width = Length.Percent(width);
+                label.style.fontSize = 9;
+                captions.Add(label);
+            }
+
+            // The entrance is a quarter of the way between the slider's -1 and +3 limits.
+            AddCaption(inside, 25, TextAnchor.LowerLeft);
+            AddCaption(Tr("depthActionSlider.tipAtEntrance"), 37.5f, TextAnchor.LowerLeft);
+            AddCaption(away, 37.5f, TextAnchor.LowerRight);
+            return captions;
         }
 
         internal void EditRangeVisually(Func<Vector3, Quaternion, float, bool, float> draw) {

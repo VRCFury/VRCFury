@@ -10,10 +10,47 @@ namespace VF.Tests {
     using UnityEngine.UIElements;
     using VF.Inspector;
     using VF.Component;
+    using VF.Localization;
     using Object = UnityEngine.Object;
     using DepthUnits = VF.Component.VRCFuryHapticSocket.DepthActionUnits;
 
     internal class DepthActionSliderTest : InspectorTestBase {
+        [TestCase("en", 260)]
+        [TestCase("ja", 380)]
+        public void DepthCaptionsFitWithoutOverlap(string language, int width) {
+            var owner = ScriptableObject.CreateInstance<Fields>();
+            var obj = new GameObject("Socket");
+            var previousLanguage = VFLocale.LanguageOverride;
+            try {
+                VFLocale.SetLanguage(language);
+                var socket = obj.AddComponent<VRCFuryHapticSocket>();
+                socket.depthActions2.Add(new VRCFuryHapticSocket.DepthActionNew());
+                using var serialized = new SerializedObject(socket);
+                using var actions = serialized.FindProperty("depthActions2");
+                using var action = actions.GetArrayElementAtIndex(0);
+                using var range = action.FindPropertyRelative("range");
+                using var panel = new Panel(owner);
+                panel.ApplyEditorTheme();
+                panel.root.style.width = width;
+                panel.root.style.height = 350;
+                var control = new DepthActionSlider(range, DepthUnits.Local);
+                panel.root.Add(control);
+                panel.Layout();
+
+                var captions = control.Query<Label>().ToList().Where(label => label.text.Contains("\n")).ToArray();
+                Assert.That(captions.Length, Is.EqualTo(3));
+                Assert.That(captions.Select(label => label.layout.width), Is.All.GreaterThan(0));
+                Assert.That(captions[0].worldBound.Overlaps(captions[1].worldBound), Is.False);
+                Assert.That(captions[1].worldBound.Overlaps(captions[2].worldBound), Is.False);
+                var slider = control.Q<MinMaxSlider>();
+                Assert.That(captions.Select(label => label.worldBound.yMax), Is.All.LessThanOrEqualTo(slider.worldBound.yMin));
+            } finally {
+                VFLocale.SetLanguage(previousLanguage);
+                Object.DestroyImmediate(obj);
+                Object.DestroyImmediate(owner);
+            }
+        }
+
         [Test]
         public void SceneHandlesRespectDisabledInspector([Values] bool radius) {
             var obj = new GameObject("Socket");

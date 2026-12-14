@@ -75,11 +75,14 @@ namespace VF.Inspector {
             };
             row.AddToClassList("vrcfHeaderRow");
 
+            var badge = new VisualElement().Row().AlignItems(Align.Stretch).FlexShrink(0);
+            badge.pickingMode = PickingMode.Ignore;
+            row.Add(badge);
+            // Drop the badge before it crowds the component title or the language picker.
+            row.RegisterCallback<GeometryChangedEvent>(e => badge.SetVisible(e.newRect.width >= 140));
+
             var normalLabelColor = new Color(0.05f, 0.05f, 0.05f);
-             
-            var triangleLeft = new Triangle(true, normalLabelColor).FlexShrink(0);
-            row.Add(triangleLeft);
-            
+            badge.Add(new Triangle(true, normalLabelColor).FlexShrink(0));
             var label = new Label(Tr("common.vrcfury")) {
                 style = {
                     color = new Color(0.8f, 0.4f, 0f),
@@ -89,15 +92,12 @@ namespace VF.Inspector {
                     paddingRight = 3,
                     backgroundColor = normalLabelColor,
                     unityTextAlign = TextAnchor.MiddleCenter,
-                    unityFontStyleAndWeight = FontStyle.Bold,
-                    flexShrink = 1,
+                    unityFontStyleAndWeight = FontStyle.Bold
                 },
                 pickingMode = PickingMode.Ignore
             }.FlexShrink(0);
-            row.Add(label);
-
-            var triangleRight = new Triangle(false, normalLabelColor).FlexShrink(0);
-            row.Add(triangleRight);
+            badge.Add(label);
+            badge.Add(new Triangle(false, normalLabelColor).FlexShrink(0));
 
             var name = new Label(title) {
                 style = {

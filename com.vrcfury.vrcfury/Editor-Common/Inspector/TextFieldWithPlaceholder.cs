@@ -17,7 +17,7 @@ namespace VF.Inspector {
         }
 
         public TextFieldWithPlaceholder() {
-            placeholderLabel = new Label("").TextWrap();
+            placeholderLabel = new Label();
             placeholderLabel.pickingMode = PickingMode.Ignore;
             placeholderLabel.style.position = Position.Absolute;
             placeholderLabel.style.left = 4;
@@ -26,6 +26,9 @@ namespace VF.Inspector {
             placeholderLabel.style.bottom = 0;
             placeholderLabel.style.color = new Color(1, 1, 1, 0.4f);
             placeholderLabel.style.unityTextAlign = TextAnchor.MiddleLeft;
+            placeholderLabel.style.whiteSpace = WhiteSpace.NoWrap;
+            placeholderLabel.style.overflow = Overflow.Hidden;
+            placeholderLabel.style.textOverflow = TextOverflow.Ellipsis;
             Add(placeholderLabel);
 
             RegisterCallback<ChangeEvent<string>>(_ => RefreshPlaceholder());

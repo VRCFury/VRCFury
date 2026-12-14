@@ -272,12 +272,11 @@ namespace VF.Inspector {
                 }
 
                 labelBox = new VisualElement().Row();
-                labelBox.Add(WrappedLabel(label));
-                var im = new Image {
+                labelBox.Add(WrappedLabel(label).FlexShrink(1));
+                labelBox.Add(new Image {
                     image = EditorGUIUtility.FindTexture("_Help"),
                     scaleMode = ScaleMode.ScaleToFit
-                };
-                labelBox.Add(im);
+                }.FlexShrink(0));
             }
 
             VisualElement tooltipBox = null;
@@ -422,8 +421,8 @@ namespace VF.Inspector {
                 addFieldLast = true;
             } else {
                 var labelRow = new VisualElement().Row();
-                labelBox.style.minWidth = labelWidth;
-                labelBox.style.flexGrow = 0;
+                labelBox.style.width = labelWidth;
+                labelBox.style.flexShrink = 0;
                 labelRow.Add(labelBox);
 
                 field.style.flexGrow = 1;
@@ -589,7 +588,7 @@ namespace VF.Inspector {
                 image = EditorGUIUtility.FindTexture("_Help"),
                 scaleMode = ScaleMode.ScaleToFit
             }.FlexShrink(0));
-            el.Add(WrappedLabel(message).FlexGrow(1));
+            el.Add(WrappedLabel(message).FlexGrow(1).FlexBasis(0));
             return el;
         }
         
@@ -630,8 +629,8 @@ namespace VF.Inspector {
             el.Add(new Image {
                 image = EditorGUIUtility.FindTexture("d_Lighting"),
                 scaleMode = ScaleMode.ScaleToFit
-            });
-            var rightColumn = new VisualElement();
+            }.FlexShrink(0));
+            var rightColumn = new VisualElement().FlexGrow(1).FlexBasis(0);
             el.Add(rightColumn);
             rightColumn.Add(WrappedLabel(Tr("vrcFuryEditorUtils.debugInfo")).Bold());
 

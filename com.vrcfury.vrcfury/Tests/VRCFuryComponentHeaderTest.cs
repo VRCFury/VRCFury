@@ -1,8 +1,6 @@
 using System.Globalization;
 using System.Linq;
-using System.Reflection;
 using NUnit.Framework;
-using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -11,21 +9,43 @@ using VF.Localization;
 
 namespace VF.Tests {
     internal class VRCFuryComponentHeaderTest : InspectorTestBase {
+        [Test]
+        public void BadgeLabelFillsTheHeightOfItsTriangleEnds() {
+            var owner = ScriptableObject.CreateInstance<Fields>();
+            try {
+                using var panel = new Panel(owner);
+                panel.ApplyEditorTheme();
+                panel.root.style.width = 400;
+                panel.root.style.height = 200;
+                var inspector = AddInspector(panel, "SPS Socket");
+                panel.Layout();
+
+                var label = inspector.Query<Label>().ToList().Single(item => item.text == "VRCFury");
+                var badge = label.parent;
+                Assert.That(label.layout.height, Is.GreaterThan(0));
+                foreach (var end in badge.Children().Where(element => element != label)) {
+                    Assert.That(label.worldBound.yMin, Is.EqualTo(end.worldBound.yMin));
+                    Assert.That(label.worldBound.yMax, Is.EqualTo(end.worldBound.yMax));
+                }
+            } finally {
+                Object.DestroyImmediate(owner);
+            }
+        }
+
+        [TestCase(178)]
         [TestCase(200)]
         [TestCase(480)]
         public void HeaderKeepsClearOfInspectorButtonsAndSharesTheirHover(int width) {
             var owner = ScriptableObject.CreateInstance<Fields>();
             try {
                 using var panel = new Panel(owner);
-                typeof(Editor).Assembly.GetType("UnityEditor.UIElements.UIElementsEditorUtility")
-                    .GetMethod("AddDefaultEditorStyleSheets", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
-                    .Invoke(null, new object[] { panel.root });
+                panel.ApplyEditorTheme();
                 panel.root.style.width = width;
                 panel.root.style.height = 400;
 
                 var inspectorRoot = AddInspector(panel, "A long localized component title that does not fit in a narrow inspector");
                 panel.Pump();
-                Layout(panel);
+                panel.Layout();
 
                 var header = inspectorRoot.Q("ComponentHeader");
                 var menu = inspectorRoot.Q<ToolbarMenu>("vrcfLanguageMenu");
@@ -42,14 +62,14 @@ namespace VF.Tests {
                 var normal = row.resolvedStyle.backgroundColor;
                 Assert.That(normal.a, Is.EqualTo(1));
                 MovePointer(header, new Vector2(header.worldBound.xMax - 10, header.worldBound.center.y));
-                Layout(panel);
+                panel.Layout();
                 var hover = row.resolvedStyle.backgroundColor;
                 Assert.That(hover.a, Is.EqualTo(1));
                 Assert.That(hover, Is.Not.EqualTo(normal));
                 Assert.That(menu.resolvedStyle.backgroundColor.a, Is.Zero);
 
                 MovePointer(menu, menu.worldBound.center);
-                Layout(panel);
+                panel.Layout();
                 var menuHover = menu.resolvedStyle.backgroundColor;
                 Assert.That(menuHover.a, Is.GreaterThan(0));
                 Assert.That(menuHover.grayscale, Is.LessThan(hover.grayscale));
@@ -65,11 +85,6 @@ namespace VF.Tests {
             });
             move.target = target;
             target.SendEvent(move);
-        }
-
-        private static void Layout(Panel panel) {
-            panel.panel.GetType().GetMethod("ValidateLayout", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-                .Invoke(panel.panel, null);
         }
 
         [TestCase("de-DE")]
