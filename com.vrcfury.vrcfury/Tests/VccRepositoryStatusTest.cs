@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Text;
 using NUnit.Framework;
+using VF.Localization;
 using VF.Utils;
 
 namespace VF.Tests {
@@ -27,7 +28,7 @@ namespace VF.Tests {
             File.WriteAllText(Path.Combine(settings, "settings_extended.json"), "{}");
             var path = Path.Combine(settings, "settings.json");
             File.WriteAllText(path, json);
-            Assert.That(VccRepositoryStatus.ReadWarning(directory), Is.EqualTo(issue == null ? null : Warning("VCC", issue)));
+            Assert.That(ReadWarningMessage(), Is.EqualTo(issue == null ? null : Warning("VCC", issue)));
             Assert.That(File.ReadAllText(path), Is.EqualTo(json));
         }
 
@@ -37,21 +38,21 @@ namespace VF.Tests {
         public void MissingOrUnreadableSettingsDoNotWarn(string json) {
             File.WriteAllText(Path.Combine(settings, "settings_extended.json"), "{}");
             if (json != null) File.WriteAllText(Path.Combine(settings, "settings.json"), json);
-            Assert.That(VccRepositoryStatus.ReadWarning(directory), Is.Null);
+            Assert.That(ReadWarningMessage(), Is.Null);
         }
 
         [Test]
         public void SharedSettingsAloneDoNotWarn() {
             File.WriteAllText(Path.Combine(settings, "settings.json"), "{}");
-            Assert.That(VccRepositoryStatus.ReadWarning(directory), Is.Null);
+            Assert.That(ReadWarningMessage(), Is.Null);
             WriteAlcomConfig("{}");
-            Assert.That(VccRepositoryStatus.ReadWarning(directory), Is.EqualTo(Warning("ALCOM", "missing")));
+            Assert.That(ReadWarningMessage(), Is.EqualTo(Warning("ALCOM", "missing")));
         }
 
         [Test]
         public void AlcomConfigAloneDoesNotWarn() {
             WriteAlcomConfig("{}");
-            Assert.That(VccRepositoryStatus.ReadWarning(directory), Is.Null);
+            Assert.That(ReadWarningMessage(), Is.Null);
         }
 
         [Test]
@@ -59,9 +60,9 @@ namespace VF.Tests {
             File.WriteAllText(Path.Combine(settings, "settings.json"), "{" + Repo + "}");
             var path = Path.Combine(settings, "settings_extended.json");
             File.WriteAllText(path, "{\"enabledRepos\":[]}");
-            Assert.That(VccRepositoryStatus.ReadWarning(directory), Is.EqualTo(Warning("VCC", "disabled")));
+            Assert.That(ReadWarningMessage(), Is.EqualTo(Warning("VCC", "disabled")));
             File.WriteAllText(path, "{\"enabledRepos\":[\"com.vrcfury.vcc\"]}");
-            Assert.That(VccRepositoryStatus.ReadWarning(directory), Is.Null);
+            Assert.That(ReadWarningMessage(), Is.Null);
         }
 
         [Test]
@@ -72,7 +73,7 @@ namespace VF.Tests {
             File.WriteAllText(extended, "{\"enabledRepos\":[]}");
             File.WriteAllText(v2, "{" + Repo + "}");
             File.SetLastWriteTimeUtc(extended, DateTime.UtcNow.AddMinutes(-1));
-            Assert.That(VccRepositoryStatus.ReadWarning(directory), Is.EqualTo(Warning("VCC", "disabled")));
+            Assert.That(ReadWarningMessage(), Is.EqualTo(Warning("VCC", "disabled")));
         }
 
         [TestCase(true, true)]
@@ -86,7 +87,7 @@ namespace VF.Tests {
             var vcc = WriteLegacySelection(alcomEnabled ? "[]" : "[\"com.vrcfury.vcc\"]");
             File.SetLastWriteTimeUtc(alcomIsNewer ? vcc : alcom, DateTime.UtcNow.AddMinutes(-1));
             var expected = newerEnabled ? null : Warning(alcomIsNewer ? "ALCOM" : "VCC", "disabled");
-            Assert.That(VccRepositoryStatus.ReadWarning(directory), Is.EqualTo(expected));
+            Assert.That(ReadWarningMessage(), Is.EqualTo(expected));
         }
 
         [Test]
@@ -96,9 +97,9 @@ namespace VF.Tests {
             File.WriteAllText(vcc, "{\"disabledRepos\":[\"com.vrcfury.vcc\"]}");
             var alcom = WriteAlcomConfig("{}");
             File.SetLastWriteTimeUtc(vcc, DateTime.UtcNow.AddMinutes(-1));
-            Assert.That(VccRepositoryStatus.ReadWarning(directory), Is.Null);
+            Assert.That(ReadWarningMessage(), Is.Null);
             File.SetLastWriteTimeUtc(alcom, DateTime.UtcNow.AddMinutes(-2));
-            Assert.That(VccRepositoryStatus.ReadWarning(directory), Is.EqualTo(Warning("VCC", "disabled")));
+            Assert.That(ReadWarningMessage(), Is.EqualTo(Warning("VCC", "disabled")));
         }
 
         [Test]
@@ -108,7 +109,7 @@ namespace VF.Tests {
             File.WriteAllText(vcc, "{}");
             WriteAlcomConfig("{");
             File.SetLastWriteTimeUtc(vcc, DateTime.UtcNow.AddMinutes(-1));
-            Assert.That(VccRepositoryStatus.ReadWarning(directory), Is.Null);
+            Assert.That(ReadWarningMessage(), Is.Null);
         }
 
         [TestCase("[\"Curated\",\"com.vrcfury.vcc\"]", null)]
@@ -118,14 +119,14 @@ namespace VF.Tests {
         public void ReadsTheLegacyCheckboxAtTheDefaultPort(string selection, string issue) {
             File.WriteAllText(Path.Combine(settings, "settings.json"), "{" + Repo + "}");
             WriteLegacySelection(selection);
-            Assert.That(VccRepositoryStatus.ReadWarning(directory), Is.EqualTo(issue == null ? null : Warning("VCC", issue)));
+            Assert.That(ReadWarningMessage(), Is.EqualTo(issue == null ? null : Warning("VCC", issue)));
         }
 
         [Test]
         public void MissingLegacyRepositoryStillWarnsWithoutACheckbox() {
             File.WriteAllText(Path.Combine(settings, "settings.json"), "{}");
             WriteLegacySelection(null);
-            Assert.That(VccRepositoryStatus.ReadWarning(directory), Is.EqualTo(Warning("VCC", "missing")));
+            Assert.That(ReadWarningMessage(), Is.EqualTo(Warning("VCC", "missing")));
         }
 
         [Test]
@@ -135,9 +136,9 @@ namespace VF.Tests {
             File.WriteAllText(config, "{}");
             var log = WriteLegacySelection("[]");
             File.SetLastWriteTimeUtc(config, File.GetLastWriteTimeUtc(log).AddMinutes(-1));
-            Assert.That(VccRepositoryStatus.ReadWarning(directory), Is.EqualTo(Warning("VCC", "disabled")));
+            Assert.That(ReadWarningMessage(), Is.EqualTo(Warning("VCC", "disabled")));
             File.SetLastWriteTimeUtc(config, File.GetLastWriteTimeUtc(log).AddMinutes(1));
-            Assert.That(VccRepositoryStatus.ReadWarning(directory), Is.Null);
+            Assert.That(ReadWarningMessage(), Is.Null);
         }
 
         [Test]
@@ -145,20 +146,20 @@ namespace VF.Tests {
             var shared = Path.Combine(settings, "settings.json");
             File.WriteAllText(shared, "{" + Repo + "}");
             var log = WriteLegacySelection("[]");
-            Assert.That(VccRepositoryStatus.ReadWarning(directory), Is.EqualTo(Warning("VCC", "disabled")));
+            Assert.That(ReadWarningMessage(), Is.EqualTo(Warning("VCC", "disabled")));
             using (File.Open(log, FileMode.Open, FileAccess.Read, FileShare.None)) {
-                Assert.That(VccRepositoryStatus.ReadWarning(directory), Is.EqualTo(Warning("VCC", "disabled")));
+                Assert.That(ReadWarningMessage(), Is.EqualTo(Warning("VCC", "disabled")));
                 File.WriteAllText(shared, "{}");
                 File.SetLastWriteTimeUtc(shared, DateTime.UtcNow.AddMinutes(1));
-                Assert.That(VccRepositoryStatus.ReadWarning(directory), Is.EqualTo(Warning("VCC", "missing")));
+                Assert.That(ReadWarningMessage(), Is.EqualTo(Warning("VCC", "missing")));
             }
             File.WriteAllText(shared, "{" + Repo + "}");
             File.SetLastWriteTimeUtc(shared, DateTime.UtcNow.AddMinutes(2));
-            Assert.That(VccRepositoryStatus.ReadWarning(directory), Is.EqualTo(Warning("VCC", "disabled")));
+            Assert.That(ReadWarningMessage(), Is.EqualTo(Warning("VCC", "disabled")));
             File.Delete(log);
             WriteLegacySelection("[\"com.vrcfury.vcc\"]");
             File.SetLastWriteTimeUtc(log, DateTime.UtcNow.AddMinutes(3));
-            Assert.That(VccRepositoryStatus.ReadWarning(directory), Is.Null);
+            Assert.That(ReadWarningMessage(), Is.Null);
         }
 
         [Test]
@@ -167,8 +168,32 @@ namespace VF.Tests {
             var logs = Directory.CreateDirectory(Path.Combine(settings, "Logs"));
             File.WriteAllText(Path.Combine(logs.FullName, "vcc-log.txt"), "Starting static server at http://localhost:5480/");
             WriteLegacySelection("[]", port: 5480);
-            Assert.That(VccRepositoryStatus.ReadWarning(directory), Is.Null);
+            Assert.That(ReadWarningMessage(), Is.Null);
         }
+
+        [Test]
+        public void CachedWarningUsesTheCurrentLocale() {
+            File.WriteAllText(Path.Combine(settings, "settings.json"), "{" + Repo + "}");
+            var selection = Path.Combine(settings, "settings_extended.json");
+            File.WriteAllText(selection, "{\"enabledRepos\":[]}");
+
+            var previousLanguage = VFLocale.LanguageOverride;
+            try {
+                VFLocale.SetLanguage("en");
+                var englishWarning = ReadWarningMessage();
+                Assert.That(englishWarning, Is.EqualTo(Warning("VCC", "disabled")));
+
+                using (File.Open(selection, FileMode.Open, FileAccess.Read, FileShare.None)) {
+                    VFLocale.SetLanguage("ja");
+                    var japaneseWarning = VFLocale.Tr("vccRepositoryStatus.repositoryDisabled", "VCC");
+                    Assert.That(ReadWarningMessage(), Is.EqualTo(japaneseWarning).And.Not.EqualTo(englishWarning));
+                }
+            } finally {
+                VFLocale.SetLanguage(previousLanguage);
+            }
+        }
+
+        private string ReadWarningMessage() => VccRepositoryStatus.ReadWarning(directory)?.GetMessage();
 
         private string WriteAlcomConfig(string json) {
             var config = Directory.CreateDirectory(Path.Combine(settings, "vrc-get"));

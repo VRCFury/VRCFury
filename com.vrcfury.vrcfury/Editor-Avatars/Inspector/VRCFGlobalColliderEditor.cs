@@ -11,7 +11,7 @@ namespace VF.Inspector {
     internal class VRCFGlobalColliderEditor : VRCFuryComponentEditor<VRCFuryGlobalCollider> {
         [VFInit]
         private static void Init() {
-            AddComponentHook.RegisterComponent<VRCFuryGlobalCollider>("vrcfGlobalColliderEditor.globalCollider");
+            EditorMenuHook.RegisterComponent<VRCFuryGlobalCollider>("vrcfGlobalColliderEditor.globalCollider");
         }
 
         [DrawGizmo(GizmoType.Selected | GizmoType.Active | GizmoType.InSelectionHierarchy)]

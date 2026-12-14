@@ -8,7 +8,7 @@ using VRC.SDK3.Avatars.Components;
 namespace VF.Menu {
     internal static class MenuUtils {
         public static void AddAvatarHierarchyCommand(string labelKey, Action<VFGameObject> run) {
-            MenuItems.AddHierarchyCommand(
+            EditorMenuHook.AddHierarchyCommand(
                 labelKey,
                 obj => obj.asVf().GetComponent<VRCAvatarDescriptor>() != null,
                 obj => run(obj)

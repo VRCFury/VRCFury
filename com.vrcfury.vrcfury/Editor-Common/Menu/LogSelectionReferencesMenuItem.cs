@@ -7,13 +7,13 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using VF.Hooks;
 using VF.Utils;
 using Object = UnityEngine.Object;
 
 namespace VF.Menu {
     internal static class LogSelectionReferencesMenuItem {
-        private const string Title = "Log References";
-        private const string ProjectMenu = "Assets/VRCFury/" + Title;
+        internal const string TitleKey = "logSelectionReferencesMenuItem.title";
 
         private abstract class Reflection : ReflectionHelper {
             public static readonly Type ProjectBrowser = typeof(Editor).Assembly.GetType("UnityEditor.ProjectBrowser");
@@ -24,13 +24,12 @@ namespace VF.Menu {
             public static readonly FieldInfo LastProjectBrowser = ProjectBrowser?.VFStaticField("s_LastInteractedProjectBrowser");
         }
 
-        [MenuItem(ProjectMenu, true)]
-        private static bool ValidateProject() => GetProjectSelection().Any(EditorUtility.IsPersistent);
+        internal static bool ValidateProject() => GetProjectSelection().Any(EditorUtility.IsPersistent);
 
         [VFInit]
         private static void InitHierarchyMenu() {
-            MenuItems.AddHierarchyCommand(
-                "logSelectionReferencesMenuItem.title",
+            EditorMenuHook.AddHierarchyCommand(
+                TitleKey,
                 obj => !EditorUtility.IsPersistent(obj),
                 RunHierarchy
             );
@@ -54,8 +53,7 @@ namespace VF.Menu {
                 .Select(AssetDatabase.LoadMainAssetAtPath).Where(folder => folder != null).ToArray();
         }
 
-        [MenuItem(ProjectMenu)]
-        private static void RunProject() =>
+        internal static void RunProject() =>
             Run(GetProjectSelection().Where(EditorUtility.IsPersistent).ToArray());
 
         private static void RunHierarchy(GameObject clicked) {
@@ -74,7 +72,7 @@ namespace VF.Menu {
             var completed = Scan(
                 selection,
                 Report,
-                (path, progress) => EditorUtility.DisplayCancelableProgressBar(Title, path, progress)
+                (path, progress) => EditorUtility.DisplayCancelableProgressBar(Tr(TitleKey), path, progress)
             );
             var names = selection.Select(obj => obj is GameObject go && !EditorUtility.IsPersistent(go)
                 ? go.asVf().GetDebugPath() : AssetDatabase.GetAssetPath(obj)).Distinct();

@@ -57,7 +57,7 @@ namespace VF.Feature {
         public class VRCFuryHapticTouchReceiverEditor : VRCFuryComponentEditor<VRCFuryHapticTouchReceiver> {
             [VFInit]
             private static void Init() {
-                AddComponentHook.RegisterComponent<VRCFuryHapticTouchReceiver>("vrcFuryHapticTouchReceiverEditor.spsTouchZone");
+                EditorMenuHook.RegisterComponent<VRCFuryHapticTouchReceiver>("vrcFuryHapticTouchReceiverEditor.spsTouchZone");
             }
 
             protected override VisualElement CreateEditor(SerializedObject serializedObject, VRCFuryHapticTouchReceiver target) {

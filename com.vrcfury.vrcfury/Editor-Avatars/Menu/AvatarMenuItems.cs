@@ -1,3 +1,4 @@
+using static VF.Hooks.EditorMenuHook;
 using static VF.Menu.MenuItems;
 using VF.Builder.Haptics;
 using VF.Hooks;
@@ -9,7 +10,7 @@ namespace VF.Menu {
         [VFInit]
         private static void Init() => AddProjectTools += AddAvatarTools;
 
-        private static void AddAvatarTools(ToolsMenu menu) {
+        private static void AddAvatarTools(MenuBuilder menu) {
             switch (menu.GroupKey) {
                 case null:
                     if (UpdateMenuItem.ShouldShow()) {
@@ -34,7 +35,7 @@ namespace VF.Menu {
             }
         }
 
-        private static void AddUtilities(ToolsMenu menu) {
+        private static void AddUtilities(MenuBuilder menu) {
             menu.Add("menuItems.detectDuplicatePhysbones", DuplicatePhysboneDetector.Run);
             menu.AddToggle("menuItems.debugCopy", DebugCopyMenuItem.Click, () => DebugCopyMenuItem.IsEnabled);
             menu.AddToggle(
@@ -49,7 +50,7 @@ namespace VF.Menu {
             );
         }
 
-        private static void AddSettings(ToolsMenu menu) {
+        private static void AddSettings(MenuBuilder menu) {
             menu.AddSeparator();
             menu.AddToggle(
                 "menuItems.constrainedProportions",

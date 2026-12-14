@@ -24,7 +24,7 @@ namespace VF.Inspector {
     internal class VRCFuryHapticPlugEditor : VRCFuryComponentEditor<VRCFuryHapticPlug> {
         [VFInit]
         private static void Init() {
-            AddComponentHook.RegisterComponent<VRCFuryHapticPlug>("vrcFuryHapticPlugEditor.spsPlug");
+            EditorMenuHook.RegisterComponent<VRCFuryHapticPlug>("vrcFuryHapticPlugEditor.spsPlug");
         }
 
         public const string SpsParamDepth = "Depth";

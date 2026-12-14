@@ -11,7 +11,7 @@ using VF.Model.Feature;
 using VF.Utils;
 
 namespace VF.Tests {
-    internal class AddComponentHookTest {
+    internal class AddComponentMenuTest {
         [Test]
         public void SwitchingLanguagesKeepsEnglishAndUpdatesTranslatedEntries() {
             string Path(string title) => $"Component/VRCFury/{title} (VRCFury)";
@@ -33,7 +33,7 @@ namespace VF.Tests {
                 "タッチセンダー",
                 "パラメータ容量の拡張"
             }.Select(Path).ToArray();
-            var refresh = typeof(AddComponentHook).GetMatchingDelegate<EditorApplication.CallbackFunction>("AddToMenu");
+            EditorApplication.CallbackFunction refresh = EditorMenuHook.RefreshMenus;
             var getSubmenus = typeof(Unsupported).GetMatchingDelegate<Func<string, string[]>>("GetSubmenus");
             var previousLanguage = VFLocale.LanguageOverride;
             var previousSelection = Selection.objects;

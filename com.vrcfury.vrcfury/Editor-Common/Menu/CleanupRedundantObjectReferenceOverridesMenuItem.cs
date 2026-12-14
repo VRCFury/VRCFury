@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using VF.Hooks;
 using VF.Utils;
 using static VF.Localization.VFLocale;
 
@@ -8,7 +9,7 @@ namespace VF.Menu {
     internal static class CleanupRedundantObjectReferenceOverridesMenuItem {
         [VFInit]
         private static void InitHierarchyMenu() {
-            MenuItems.AddHierarchyCommand(
+            EditorMenuHook.AddHierarchyCommand(
                 "cleanupRedundantObjectReferenceOverridesMenuItem.cleanupRedundantObjectReference",
                 obj => PrefabUtility.IsPartOfPrefabInstance(obj),
                 obj => Run(obj)

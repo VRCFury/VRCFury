@@ -5,12 +5,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
 using VF.Component;
 using VF.Menu;
 using VF.Utils;
 
 namespace VF.Hooks {
-    internal static class AddComponentHook {
+    internal static class EditorMenuHook {
         private abstract class Reflection : ReflectionHelper {
             public static readonly MethodInfo MenuChangedAddHandler = typeof(UnityEditor.Menu)
                 .VFEvent("menuChanged")
@@ -26,9 +28,11 @@ namespace VF.Hooks {
 
         private static readonly Dictionary<Type, string> componentTitleKeys = new();
         private static readonly HashSet<string> componentMenuPaths = new(StringComparer.Ordinal);
+        private static readonly List<string> commandMenuPaths = new();
         private static bool addedThisFrame = false;
 
-        internal static event Action<List<(string titleKey, Action execute)>> CollectEntries;
+        internal static event Action<List<(string titleKey, Action execute)>> CollectComponentEntries;
+        internal static event Action<MenuBuilder> AddProjectTools;
 
         internal static void RegisterComponent<T>(string titleKey) where T : VRCFuryComponent {
             componentTitleKeys.Add(typeof(T), titleKey);
@@ -51,14 +55,11 @@ namespace VF.Hooks {
         }
 
         private static void ScheduleMenuRefresh() {
-            EditorApplication.delayCall -= AddToMenu;
-            EditorApplication.delayCall += AddToMenu;
+            EditorApplication.delayCall -= RefreshMenus;
+            EditorApplication.delayCall += RefreshMenus;
         }
 
-        internal static bool CanEditMenus =>
-            Reflection.AddMenuItem != null && Reflection.RemoveMenuItem != null;
-
-        internal static void Add(
+        private static void Add(
             string path,
             int priority,
             Action execute,
@@ -80,11 +81,16 @@ namespace VF.Hooks {
             addedThisFrame = false;
         }
 
-        private static void AddToMenu() {
+        internal static void RefreshMenus() {
             addedThisFrame = true;
             EditorApplication.delayCall -= ResetAddedThisFrame;
             EditorApplication.delayCall += ResetAddedThisFrame;
 
+            RefreshComponentMenus();
+            RefreshCommandMenus();
+        }
+
+        private static void RefreshComponentMenus() {
             var entries = new List<(string titleKey, Action execute)>();
             foreach (var (type, titleKey) in componentTitleKeys) {
                 entries.Add((titleKey, () => {
@@ -93,7 +99,7 @@ namespace VF.Hooks {
                     }
                 }));
             }
-            CollectEntries?.Invoke(entries);
+            CollectComponentEntries?.Invoke(entries);
 
             string MenuPath(string title) => $"Component/VRCFury/{title} (VRCFury)";
             var menuItems = new Dictionary<string, Action>(StringComparer.Ordinal);
@@ -118,8 +124,71 @@ namespace VF.Hooks {
                 Add(path, 0, execute);
                 componentMenuPaths.Add(path);
             }
+        }
 
-            MenuItems.RefreshToolsMenu();
+        internal static void RefreshCommandMenus() {
+            if (Reflection.AddMenuItem == null || Reflection.RemoveMenuItem == null) return;
+
+            foreach (var path in commandMenuPaths) Remove(path);
+            commandMenuPaths.Clear();
+            MenuItems.AddCommonCommands();
+        }
+
+        internal static void AddHierarchyCommand(
+            string labelKey,
+            Func<GameObject, bool> show,
+            Action<GameObject> run
+        ) {
+            SceneHierarchyHooks.addItemsToGameObjectContextMenu += (menu, obj) => {
+                if (obj == null || !show(obj)) return;
+                var label = Tr(labelKey);
+                menu.AddItem(new GUIContent(Tr("menuItems.vrcfury", label)), false, () => {
+                    if (obj != null) run(obj);
+                });
+            };
+        }
+
+        internal sealed class MenuBuilder {
+            internal string GroupKey { get; }
+            private readonly string menuRoot;
+            private int nextPriority;
+
+            internal MenuBuilder(string menuRoot, int firstPriority, string groupKey = null) {
+                this.menuRoot = menuRoot;
+                GroupKey = groupKey;
+                nextPriority = firstPriority;
+            }
+
+            internal bool AddProjectItems() {
+                var count = commandMenuPaths.Count;
+                AddProjectTools?.Invoke(this);
+                return commandMenuPaths.Count > count;
+            }
+
+            // Unity sorts a submenu by its first entry. Its children get their own sequence.
+            internal MenuBuilder AddSubmenu(string groupKey) =>
+                new(menuRoot + Tr(groupKey) + "/", nextPriority++, groupKey);
+
+            // Unity draws a separator when adjacent priorities differ by more than 10.
+            internal void AddSeparator() => nextPriority += 10;
+
+            internal void Add(string labelKey, Action execute, Func<bool> validate = null) =>
+                AddPath(menuRoot + Tr(labelKey), execute, validate);
+
+            internal void AddToggle(string labelKey, Action execute, Func<bool> isChecked) {
+                var path = menuRoot + Tr(labelKey);
+                bool Validate() {
+                    UnityEditor.Menu.SetChecked(path, isChecked());
+                    return true;
+                }
+
+                AddPath(path, execute, Validate, isChecked());
+            }
+
+            private void AddPath(string path, Action execute, Func<bool> validate, bool isChecked = false) {
+                EditorMenuHook.Add(path, nextPriority++, execute, validate, isChecked);
+                commandMenuPaths.Add(path);
+            }
         }
     }
 }

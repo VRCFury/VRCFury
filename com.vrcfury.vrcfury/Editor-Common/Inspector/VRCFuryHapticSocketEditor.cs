@@ -24,7 +24,7 @@ namespace VF.Inspector {
 
         [VFInit]
         private static void Init() {
-            AddComponentHook.RegisterComponent<VRCFuryHapticSocket>("vrcFuryHapticSocketGizmo.spsSocket");
+            EditorMenuHook.RegisterComponent<VRCFuryHapticSocket>("vrcFuryHapticSocketGizmo.spsSocket");
         }
 
         private void OnSceneGUI() {

@@ -10,13 +10,13 @@ namespace VF.Inspector {
     internal class UdonDiRegisterEditor : VRCFuryComponentEditor<UdonDiRegister> {
         [VFInit]
         private static void Init() {
-            AddComponentHook.RegisterComponent<UdonDiRegister>("udonDiRegisterEditor.title");
+            EditorMenuHook.RegisterComponent<UdonDiRegister>("udonDiRegisterEditor.title");
         }
 
         protected override VisualElement CreateEditor(SerializedObject serializedObject, UdonDiRegister target) {
             var c = new VisualElement();
             c.Add(VRCFuryEditorUtils.Info(
-                Tr("udonDiRegisterEditor.theUdonComponentOn", AddComponentHook.GetComponentTitle(typeof(UdonDiInjectField)))));
+                Tr("udonDiRegisterEditor.theUdonComponentOn", EditorMenuHook.GetComponentTitle(typeof(UdonDiInjectField)))));
             c.Add(VRCFuryEditorUtils.Prop(
                 serializedObject.FindProperty("registeredName"),
                 Tr("udonDiRegisterEditor.registeredIdLeaveEmpty")

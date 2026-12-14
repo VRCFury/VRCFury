@@ -978,6 +978,8 @@
   "spsMaterialEditor.spsProperties": "SPS Properties",
   "spsMaterialEditor.useLegacyLights": "Accept legacy lights",
   "spsMaterialEditor.vertexCount": "Vertex count",
+  "spsMenuItem.createSpsPlug": "Create SPS Plug",
+  "spsMenuItem.createSpsSocket": "Create SPS Socket",
   "spsMenuItem.createdDonTForget": "{0} created!\n\nDon't forget to attach it to an appropriate bone on your avatar and rotate it so it faces the correct direction!",
   "spsMenuItem.dialogTitle": "VRCFury SPS",
   "spsMenuItem.plug": "Plug",

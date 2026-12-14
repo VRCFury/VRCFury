@@ -13,7 +13,7 @@ namespace VF.Inspector {
     internal class UdonDiInjectFieldEditor : VRCFuryComponentEditor<UdonDiInjectField> {
         [VFInit]
         private static void Init() {
-            AddComponentHook.RegisterComponent<UdonDiInjectField>("udonDiInjectFieldEditor.title");
+            EditorMenuHook.RegisterComponent<UdonDiInjectField>("udonDiInjectFieldEditor.title");
         }
 
         protected override VisualElement CreateEditor(SerializedObject serializedObject, UdonDiInjectField target) {

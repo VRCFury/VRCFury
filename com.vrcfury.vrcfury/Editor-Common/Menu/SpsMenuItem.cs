@@ -9,14 +9,12 @@ using VF.Utils;
 
 namespace VF.Menu {
     internal static class SpsMenuItem {
-        [MenuItem("GameObject/VRCFury/Create SPS Socket", priority = 40)]
         public static void RunSocket() {
             VRCFuryBuildContext.Run(() => {
                 Create(false);
             });
         }
 
-        [MenuItem("GameObject/VRCFury/Create SPS Plug", priority = 41)]
         public static void RunPlug() {
             VRCFuryBuildContext.Run(() => {
                 Create(true);

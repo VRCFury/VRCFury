@@ -11,14 +11,29 @@ namespace VF.Utils {
     internal static class VccRepositoryStatus {
         private const string RepoId = "com.vrcfury.vcc";
         private const string RepoUrl = "https://vcc.vrcfury.com";
-        private static Task<string> warningCheck;
+        private static Task<Warning?> warningCheck;
         private static DateTime nextCheckUtc;
         private static (string selectionPath, (DateTime, long) selectionStamp, (DateTime, long) repositoryList) cachedSettingsStamp;
-        private static string cachedWarning;
+        private static Warning? cachedWarning;
+
+        internal readonly struct Warning {
+            private readonly string app;
+            private readonly bool missing;
+
+            internal Warning(string app, bool missing) {
+                this.app = app;
+                this.missing = missing;
+            }
+
+            internal string GetMessage() => Tr(
+                missing ? "vccRepositoryStatus.repositoryMissing" : "vccRepositoryStatus.repositoryDisabled",
+                app
+            );
+        }
 
         // Share the background read across inspectors opened together.
-        public static Task<string> GetWarning() {
-            if (Application.isBatchMode) return Task.FromResult<string>(null);
+        public static Task<Warning?> GetWarning() {
+            if (Application.isBatchMode) return Task.FromResult<Warning?>(null);
             if (warningCheck?.Status == TaskStatus.RanToCompletion && warningCheck.Result == null) return warningCheck;
             if (warningCheck == null || (warningCheck.IsCompleted && DateTime.UtcNow >= nextCheckUtc)) {
                 nextCheckUtc = DateTime.UtcNow.AddSeconds(5);
@@ -36,7 +51,7 @@ namespace VF.Utils {
             return string.IsNullOrEmpty(home) ? null : Path.Combine(home, ".local", "share");
         }
 
-        internal static string ReadWarning(string appDataDirectory, bool windows = true) {
+        internal static Warning? ReadWarning(string appDataDirectory, bool windows = true) {
             if (string.IsNullOrEmpty(appDataDirectory)) return null;
             var vccDataDirectory = Path.Combine(appDataDirectory, "VRChatCreatorCompanion");
             var repositoryListPath = Path.Combine(vccDataDirectory, "settings.json");
@@ -75,13 +90,13 @@ namespace VF.Utils {
             return info.Exists ? (info.LastWriteTimeUtc, info.Length) : default;
         }
 
-        private static string CheckRepository(string app, JObject settings, Func<JObject, bool> isDisabled) {
+        private static Warning? CheckRepository(string app, JObject settings, Func<JObject, bool> isDisabled) {
             var repositoryList = settings?["userRepos"];
             if (settings == null || (repositoryList != null && repositoryList.Type != JTokenType.Null && !(repositoryList is JArray))) return null;
             var repo = (repositoryList as JArray)?.OfType<JObject>().FirstOrDefault(entry =>
                 ReadString(entry["id"]) == RepoId || IsOfficialUrl(ReadString(entry["url"])));
-            if (repo == null) return Tr("vccRepositoryStatus.repositoryMissing", app);
-            return isDisabled(repo) ? Tr("vccRepositoryStatus.repositoryDisabled", app) : null;
+            if (repo == null) return new Warning(app, missing: true);
+            return isDisabled(repo) ? new Warning(app, missing: false) : null;
         }
 
         private static JObject ReadSettings(string path) {

@@ -1,4 +1,4 @@
-using static VF.Hooks.AddComponentHook;
+using static VF.Hooks.EditorMenuHook;
 using static VF.Localization.VFLocale;
 using System;
 using System.Collections.Generic;
@@ -15,7 +15,7 @@ namespace VF.Hooks {
     internal static class AvatarComponentMenuHook {
         [VFInit]
         private static void Init() {
-            CollectEntries += CollectAvatarEntries;
+            CollectComponentEntries += CollectAvatarEntries;
         }
 
         private static void CollectAvatarEntries(List<(string titleKey, Action execute)> entries) {

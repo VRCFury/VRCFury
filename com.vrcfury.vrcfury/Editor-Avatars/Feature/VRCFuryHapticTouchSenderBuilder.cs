@@ -37,7 +37,7 @@ namespace VF.Feature {
         public class VRCFuryHapticTouchSenderEditor : VRCFuryComponentEditor<VRCFuryHapticTouchSender> {
             [VFInit]
             private static void Init() {
-                AddComponentHook.RegisterComponent<VRCFuryHapticTouchSender>("vrcFuryHapticTouchSenderEditor.touchSender");
+                EditorMenuHook.RegisterComponent<VRCFuryHapticTouchSender>("vrcFuryHapticTouchSenderEditor.touchSender");
             }
 
             protected override VisualElement CreateEditor(SerializedObject serializedObject, VRCFuryHapticTouchSender target) {

@@ -1,3 +1,4 @@
+using static VF.Hooks.EditorMenuHook;
 using static VF.Menu.MenuItems;
 using VF.Utils;
 
@@ -6,7 +7,7 @@ namespace VF.Menu {
         [VFInit]
         private static void Init() => AddProjectTools += AddWorldTools;
 
-        private static void AddWorldTools(ToolsMenu menu) {
+        private static void AddWorldTools(MenuBuilder menu) {
             switch (menu.GroupKey) {
                 case Utilities:
                     menu.Add("menuItems.udonCleanerUninstallAgain", UdonCleanerMenuItem.ClickUninstallAgain);

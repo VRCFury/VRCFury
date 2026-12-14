@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using VF.Component;
+using VF.Hooks;
 using VF.Model;
 using VF.Utils;
 
@@ -10,7 +11,7 @@ namespace VF.Menu {
     internal static class ListComponentsMenuItem {
         [VFInit]
         private static void InitHierarchyMenu() {
-            MenuItems.AddHierarchyCommand(
+            EditorMenuHook.AddHierarchyCommand(
                 "listComponentsMenuItem.listAllComponents",
                 _ => true,
                 obj => ListChildComponents(obj)

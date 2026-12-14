@@ -32,7 +32,7 @@ namespace VF.Inspector {
             var warning = new VisualElement();
             content.Add(warning);
             warning.RegisterCallback<AttachToPanelEvent>(async _ => {
-                var message = await VccRepositoryStatus.GetWarning();
+                var message = (await VccRepositoryStatus.GetWarning())?.GetMessage();
                 warning.Clear();
                 if (message != null) warning.Add(VRCFuryEditorUtils.Warn(message));
             });
@@ -199,7 +199,7 @@ namespace VF.Inspector {
             }
 
             var output = new VisualElement();
-            var title = AddComponentHook.GetComponentTitle(target.GetType());
+            var title = EditorMenuHook.GetComponentTitle(target.GetType());
             output.Add(VRCFuryComponentHeader.CreateHeaderOverlay(title));
             output.Add(CreateEditor(serializedObject, target));
             return output;
