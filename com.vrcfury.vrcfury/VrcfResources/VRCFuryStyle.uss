@@ -44,6 +44,26 @@ ObjectField {
     height: 250px;
 }
 
+/* Component header */
+
+.vrcfHeaderRow {
+    background-color: var(--unity-colors-inspector_titlebar-background);
+}
+
+.vrcfHeaderRow.vrcfHeaderHovered {
+    background-color: var(--unity-colors-inspector_titlebar-background-hover);
+}
+
+.vrcfHeaderRow #vrcfLanguageMenu {
+    background-color: transparent;
+    background-image: none;
+    border-width: 0;
+}
+
+.vrcfHeaderRow #vrcfLanguageMenu:hover {
+    background-color: rgba(0, 0, 0, 0.16);
+}
+
 /* Props */
 
 PropertyField.VrcFuryEditorProp > .unity-base-field > Label {

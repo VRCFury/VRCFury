@@ -805,24 +805,6 @@ namespace VF.Inspector {
             return false;
         }
         
-        public static void HoverHighlight(VisualElement el) {
-            var oldBg = new StyleColor();
-            
-            el.RegisterCallback<MouseOverEvent>(e => {
-                oldBg = el.style.backgroundColor;
-                float FadeUp(float val) {
-                    return (1 - val) * 0.1f + val;
-                }
-                var newBg = oldBg.keyword == StyleKeyword.Undefined
-                    ? new Color(FadeUp(oldBg.value.r), FadeUp(oldBg.value.g), FadeUp(oldBg.value.b))
-                    : new Color(1, 1, 1, 0.1f);
-                el.style.backgroundColor = newBg;
-            });
-            el.RegisterCallback<MouseOutEvent>(e => {
-                el.style.backgroundColor = oldBg;
-            });
-        }
-
         public static string Rev(string s) {
             var charArray = s.ToCharArray();
             Array.Reverse(charArray);

@@ -2,28 +2,72 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using Newtonsoft.Json.Linq;
-using UnityEditor.PackageManager;
+using UnityEditor;
+using PackageInfo = UnityEditor.PackageManager.PackageInfo;
 
 namespace VF.Localization {
     internal sealed class VFLocale {
         private const string DefaultLanguage = "en";
+        private const string LanguagePreference = "com.vrcfury.language";
         private static readonly Regex pluralStart = new(@"\G\{([0-9]+):plural:", RegexOptions.CultureInvariant);
 
-        private static readonly Lazy<VFLocale> current = new(() => {
+        private static readonly Lazy<string> catalogDirectory = new(() => {
             var package = PackageInfo.FindForAssembly(typeof(VFLocale).Assembly);
             if (package == null) throw new InvalidOperationException("Could not locate the VRCFury package.");
-            return Load(Path.Combine(package.resolvedPath, "Localization~"), CultureInfo.CurrentUICulture);
+            return Path.Combine(package.resolvedPath, "Localization~");
+        });
+        private static readonly Lazy<string[]> supportedLanguages = new(() => Directory
+            .EnumerateFiles(catalogDirectory.Value, "*.json")
+            .Select(Path.GetFileNameWithoutExtension)
+            .OrderBy(language => language, StringComparer.Ordinal)
+            .ToArray());
+        private static volatile Lazy<(VFLocale locale, string languageOverride)> selection = new(() => {
+            var saved = EditorPrefs.GetString(LanguagePreference);
+            var languageOverride = SupportedLanguages.Contains(saved) ? saved : null;
+            return (LoadLanguage(languageOverride ?? SystemLanguage), languageOverride);
         });
 
+        public static IReadOnlyList<string> SupportedLanguages => supportedLanguages.Value;
+        public static string SystemLanguage => FindSupportedLanguage(CultureInfo.CurrentUICulture);
+        public static string SelectedLanguage => LanguageCode(selection.Value.locale.culture);
+        public static string LanguageOverride => selection.Value.languageOverride;
+
         public static string Tr(string key, params object[] arguments) {
-            return current.Value.Format(key, arguments);
+            return selection.Value.locale.Format(key, arguments);
         }
 
+        public static bool SetLanguage(string languageOverride) {
+            if (languageOverride != null && !SupportedLanguages.Contains(languageOverride)) {
+                throw new ArgumentException("Unsupported VRCFury language.", nameof(languageOverride));
+            }
+            var language = languageOverride ?? SystemLanguage;
+            if (LanguageOverride == languageOverride && SelectedLanguage == language) return false;
+
+            var locale = LoadLanguage(language);
+            if (languageOverride == null) EditorPrefs.DeleteKey(LanguagePreference);
+            else EditorPrefs.SetString(LanguagePreference, languageOverride);
+            selection = new(() => (locale, languageOverride));
+            return true;
+        }
+
+        internal static string FindSupportedLanguage(CultureInfo preferredCulture) {
+            for (var culture = preferredCulture; !culture.Equals(CultureInfo.InvariantCulture); culture = culture.Parent) {
+                var language = LanguageCode(culture);
+                if (SupportedLanguages.Contains(language)) return language;
+            }
+            return DefaultLanguage;
+        }
+
+        private static string LanguageCode(CultureInfo culture) => culture.Name.ToLowerInvariant();
+
+        private static VFLocale LoadLanguage(string language) => Load(catalogDirectory.Value, CultureInfo.GetCultureInfo(language));
+
         public static VFLocale Load(string directory, CultureInfo preferredCulture) {
-            string GetPath(CultureInfo culture) => Path.Combine(directory, culture.Name.ToLowerInvariant() + ".json");
+            string GetPath(CultureInfo culture) => Path.Combine(directory, LanguageCode(culture) + ".json");
 
             var defaultCulture = CultureInfo.GetCultureInfo(DefaultLanguage);
             var defaultLocale = new VFLocale(defaultCulture, File.ReadAllText(GetPath(defaultCulture)));

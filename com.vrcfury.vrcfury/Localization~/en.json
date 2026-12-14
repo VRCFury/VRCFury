@@ -1170,6 +1170,7 @@
   "vrcFuryComponentEditor.thisVrcfuryComponentIs2": "This VRCFury component is not available in this type of project",
   "vrcFuryComponentEditor.unexpectedType": "Unexpected type?",
   "vrcFuryComponentEditor.yourUnityVersionIs": "Your Unity version (2022.3.6) is outdated and some things may be broken. Please update Unity to the newest recommended version in {0}.",
+  "vrcFuryComponentHeader.systemDefault": "System Default ({0})",
   "vrcFuryComponentExtensions.foundANullSerializereference": "Found a null SerializeReference",
   "vrcFuryComponentExtensions.reimportingVrcfuryAssetThat": "Reimporting VRCFury asset that unity thinks is corrupted: {0}",
   "vrcFuryComponentExtensions.thisComponentWasCreated": "This component was created with a newer version of VRCFury",

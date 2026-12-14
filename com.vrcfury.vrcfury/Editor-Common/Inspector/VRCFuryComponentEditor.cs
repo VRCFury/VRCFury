@@ -207,6 +207,7 @@ namespace VF.Inspector {
                 title = attr.componentMenu;
                 title = Regex.Replace(title, @".*/", "");
                 title = Regex.Replace(title, @"^vrcfury[^a-zA-Z0-9]*", "", RegexOptions.IgnoreCase);
+                title = Regex.Replace(title, @" \(VRCFury\)$", "");
             } else {
                 title = target.GetType().Name;
                 title = Regex.Replace(title, @"(a-z)([A-Z])", "$1 $2");

@@ -1,13 +1,20 @@
 ﻿using static VF.Localization.VFLocale;
+using System;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
+using VF.Localization;
 using VF.Utils;
 
 namespace VF.Inspector {
     internal static class VRCFuryComponentHeader {
+        private abstract class Reflection : ReflectionHelper {
+            public static readonly Action ForceRebuildInspectors = typeof(EditorUtility)
+                .GetMatchingDelegate<Action>("ForceRebuildInspectors");
+        }
+
         private class Triangle : VisualElement {
             private readonly bool pointLeft;
             private readonly Color color;
@@ -51,38 +58,21 @@ namespace VF.Inspector {
             return FindEditor(el.parent);
         }
 
-        private static VisualElement RenderHeader(string title, bool overlay) {
-            if (!overlay) {
-                var l = new Label(title).Bold();
-                l.style.marginTop = 10;
-                return l;
-            }
-            
-            var headerArea = new VisualElement {
-                style = {
-                    height = 20,
-                    width = Length.Percent(100),
-                    top = -21,
-                    position = Position.Absolute,
-                },
-                pickingMode = PickingMode.Ignore
-            };
-
-            Color backgroundColor = EditorGUIUtility.isProSkin
-                ? new Color32(61, 61, 61, 255)
-                : new Color32(194, 194, 194, 255);
+        private static VisualElement RenderHeader(string title) {
             var row = new VisualElement {
                 style = {
-                    flexDirection = FlexDirection.Row,
+                    position = Position.Absolute,
+                    top = -21,
                     height = 20,
-                    backgroundColor = backgroundColor,
-                    marginLeft = 18,
-                    marginRight = 60,
+                    left = 18,
+                    // Leave room for Unity's help, presets, and context menu buttons.
+                    right = 64,
+                    flexDirection = FlexDirection.Row,
+                    overflow = Overflow.Hidden
                 },
                 pickingMode = PickingMode.Ignore
             };
-            VRCFuryEditorUtils.HoverHighlight(row);
-            headerArea.Add(row);
+            row.AddToClassList("vrcfHeaderRow");
 
             var normalLabelColor = new Color(0.05f, 0.05f, 0.05f);
              
@@ -113,16 +103,57 @@ namespace VF.Inspector {
                     //color = Color.white,
                     unityTextAlign = TextAnchor.MiddleLeft,
                     unityFontStyleAndWeight = FontStyle.Bold,
-                    paddingLeft = 3
+                    paddingLeft = 3,
+                    flexBasis = 0,
+                    minWidth = 0,
+                    overflow = Overflow.Hidden,
+                    textOverflow = TextOverflow.Ellipsis,
+                    whiteSpace = WhiteSpace.NoWrap
                 },
                 pickingMode = PickingMode.Ignore
             }.FlexGrow(1);
             row.Add(name);
+            row.Add(CreateLanguageMenu());
 
-            var wrapper = new VisualElement();
-            wrapper.Add(headerArea);
+            return row;
+        }
 
-            return wrapper;
+        private static ToolbarMenu CreateLanguageMenu() {
+            // Japanese uses the culture code ja in the catalog and jp in the header.
+            string LabelFor(string language) => language == "ja" ? "jp" : language;
+
+            var menu = new ToolbarMenu {
+                name = "vrcfLanguageMenu",
+                text = LabelFor(VFLocale.SelectedLanguage),
+                style = {
+                    flexShrink = 0,
+                    alignSelf = Align.Center
+                }
+            };
+
+            void AddChoice(string label, string languageOverride) {
+                menu.menu.AppendAction(
+                    label,
+                    _ => {
+                        if (!VFLocale.SetLanguage(languageOverride)) return;
+                        menu.text = LabelFor(VFLocale.SelectedLanguage);
+                        // Rebuild after the menu closes, including locked inspectors.
+                        EditorApplication.delayCall += () => {
+                            if (Reflection.ForceRebuildInspectors != null) Reflection.ForceRebuildInspectors();
+                            else ActiveEditorTracker.sharedTracker.ForceRebuild();
+                            SceneView.RepaintAll();
+                        };
+                    },
+                    _ => VFLocale.LanguageOverride == languageOverride
+                        ? DropdownMenuAction.Status.Checked
+                        : DropdownMenuAction.Status.Normal
+                );
+            }
+
+            AddChoice(Tr("vrcFuryComponentHeader.systemDefault", LabelFor(VFLocale.SystemLanguage)), null);
+            menu.menu.AppendSeparator();
+            foreach (var language in VFLocale.SupportedLanguages) AddChoice(LabelFor(language), language);
+            return menu;
         }
 
         private static bool HasMultipleHeaders(VisualElement root) {
@@ -134,30 +165,37 @@ namespace VF.Inspector {
         private static void AttachHeaderOverlay(VisualElement body, string title) {
             var inspectorRoot = FindEditor(body);
 
-            if (HasMultipleHeaders(body) || inspectorRoot == null) {
-                body.Add(RenderHeader(title, false));
+            var nativeHeader = inspectorRoot?.Children().FirstOrDefault(e => e.name.EndsWith("Header"));
+            if (nativeHeader == null || HasMultipleHeaders(body)) {
+                body.Add(new Label(title) { style = { marginTop = 10 } }.Bold());
                 return;
             }
 
-            var headerIndex = inspectorRoot.Children()
-                .Select((e, i) => (element: e, index: i))
-                .Where(x => x.element.name.EndsWith("Header"))
-                .Select(x => x.index)
-                .DefaultIfEmpty(-1)
-                .First();
+            var row = RenderHeader(title);
+            var overlay = new VisualElement { pickingMode = PickingMode.Ignore };
+            overlay.AddToClassList("vrcfHeaderOverlay");
+            overlay.styleSheets.Add(VRCFuryEditorUtils.GetResource<StyleSheet>("VRCFuryStyle.uss"));
+            overlay.Add(row);
+            inspectorRoot.Insert(inspectorRoot.IndexOf(nativeHeader) + 1, overlay);
 
-            if (headerIndex < 0) {
-                body.Add(RenderHeader(title, false));
-                return;
+            void UpdateHover(PointerMoveEvent evt) {
+                row.EnableInClassList("vrcfHeaderHovered", nativeHeader.worldBound.Contains(evt.position));
             }
 
-            var headerArea = RenderHeader(title, true);
-            headerArea.AddToClassList("vrcfHeaderOverlay");
-            inspectorRoot.Insert(headerIndex+1, headerArea);
-            
-            body.RegisterCallback<DetachFromPanelEvent>(e => {
-                headerArea.parent?.Remove(headerArea);
-            });
+            void ClearHover(PointerLeaveEvent evt) {
+                row.RemoveFromClassList("vrcfHeaderHovered");
+            }
+
+            void Detach(DetachFromPanelEvent evt) {
+                inspectorRoot.UnregisterCallback<PointerMoveEvent>(UpdateHover, TrickleDown.TrickleDown);
+                inspectorRoot.UnregisterCallback<PointerLeaveEvent>(ClearHover);
+                body.UnregisterCallback<DetachFromPanelEvent>(Detach);
+                overlay.RemoveFromHierarchy();
+            }
+
+            inspectorRoot.RegisterCallback<PointerMoveEvent>(UpdateHover, TrickleDown.TrickleDown);
+            inspectorRoot.RegisterCallback<PointerLeaveEvent>(ClearHover);
+            body.RegisterCallback<DetachFromPanelEvent>(Detach);
         }
 
         public static VisualElement CreateHeaderOverlay(string title) {
