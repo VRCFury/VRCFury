@@ -53,7 +53,7 @@ namespace VF.Tests {
         [Test]
         public void SwitchingLanguagesLocalizesMenusAndPreservesSettingCommands() {
             const string englishDevMode = "Tools/VRCFury/Utilities/Enable SPS Internal Dev Mode";
-            const string japaneseDevMode = "Tools/VRCFury/ユーティリティ/SPS の開発者モードを有効にする";
+            const string japaneseDevMode = "Tools/VRCFury/ユーティリティ/SPS の内部開発モードを有効にする";
             const string gameObjectMenu = "GameObject/VRCFury";
             const string englishSocket = gameObjectMenu + "/Create SPS Socket";
             const string japaneseSocket = gameObjectMenu + "/SPS ソケットを作成";

@@ -81,7 +81,7 @@ namespace VF.Tests {
             try {
                 CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(systemCulture);
                 var systemLanguage = VFLocale.SystemLanguage;
-                var systemLabel = systemLanguage == "ja" ? "jp" : systemLanguage;
+                var systemCode = systemLanguage == "ja" ? "jp" : systemLanguage;
                 VFLocale.SetLanguage("en");
                 using var panel = new Panel(owner);
                 var inspectorRoot = AddInspector(panel, "SPS Socket");
@@ -90,17 +90,19 @@ namespace VF.Tests {
                 var dropdown = overlay.Q<ToolbarMenu>("vrcfLanguageMenu");
                 Assert.That(dropdown.text, Is.EqualTo("en"));
                 var items = dropdown.menu.MenuItems();
-                Assert.That(((DropdownMenuAction)items[0]).name, Is.EqualTo($"System Default ({systemLabel})"));
+                Assert.That(((DropdownMenuAction)items[0]).name, Is.EqualTo($"System Default ({systemCode})"));
                 Assert.That(items[1], Is.TypeOf<DropdownMenuSeparator>());
+                var choices = items.OfType<DropdownMenuAction>().ToArray();
+                Assert.That(choices.Select(item => item.name), Does.Contain("English (en)"));
 
-                items.OfType<DropdownMenuAction>().Single(item => item.name == "jp").Execute();
+                choices.Single(item => item.name == "日本語 (jp)").Execute();
                 Assert.That(dropdown.text, Is.EqualTo("jp"));
                 Assert.That(VFLocale.LanguageOverride, Is.EqualTo("ja"));
                 Assert.That(VFLocale.Tr("cleanupRedundantObjectReferences.result", 2),
                     Is.EqualTo("不要なオブジェクト参照のオーバーライドを 2 件元に戻しました。"));
 
                 ((DropdownMenuAction)items[0]).Execute();
-                Assert.That(dropdown.text, Is.EqualTo(systemLabel));
+                Assert.That(dropdown.text, Is.EqualTo(systemCode));
                 Assert.That(VFLocale.LanguageOverride, Is.Null);
                 Assert.That(VFLocale.SelectedLanguage, Is.EqualTo(systemLanguage));
             } finally {
