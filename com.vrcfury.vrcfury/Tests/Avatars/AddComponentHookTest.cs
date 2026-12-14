@@ -2,6 +2,8 @@ using System;
 using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEngine;
+using VF.Component;
 using VF.Hooks;
 using VF.Localization;
 using VF.Utils;
@@ -9,13 +11,29 @@ using VF.Utils;
 namespace VF.Tests {
     internal class AddComponentHookTest {
         [Test]
-        public void SwitchingLanguagesReplacesFeatureEntriesInTheComponentMenu() {
-            const string english = "Component/VRCFury/Toggle (VRCFury)";
-            const string japanese = "Component/VRCFury/トグル (VRCFury)";
-            const string legacy = "Component/VRCFury/SPS Plug (VRCFury)";
+        public void SwitchingLanguagesReplacesComponentAndFeatureEntries() {
+            string Path(string title) => $"Component/VRCFury/{title} (VRCFury)";
+            var english = new[] {
+                "Toggle",
+                "Global Collider",
+                "SPS Plug",
+                "SPS Socket",
+                "SPS Touch Zone",
+                "Touch Sender"
+            }.Select(Path).ToArray();
+            var japanese = new[] {
+                "トグル",
+                "グローバルコライダー",
+                "SPS プラグ",
+                "SPS ソケット",
+                "SPS タッチゾーン",
+                "タッチセンダー"
+            }.Select(Path).ToArray();
             var refresh = typeof(AddComponentHook).GetMatchingDelegate<EditorApplication.CallbackFunction>("AddToMenu");
             var getSubmenus = typeof(Unsupported).GetMatchingDelegate<Func<string, string[]>>("GetSubmenus");
             var previousLanguage = VFLocale.LanguageOverride;
+            var previousSelection = Selection.objects;
+            var obj = new GameObject("SPS menu test");
 
             string[] Entries() => getSubmenus("Component")
                 .Where(path => path.StartsWith("Component/VRCFury/", StringComparison.Ordinal))
@@ -31,23 +49,26 @@ namespace VF.Tests {
                 VFLocale.SetLanguage("en");
                 RefreshMenu();
                 var paths = Entries();
-                Assert.That(paths, Does.Contain(english));
-                Assert.That(paths, Does.Contain(legacy));
+                Assert.That(english.Except(paths), Is.Empty);
 
                 VFLocale.SetLanguage("ja");
                 RefreshMenu(scheduled: true);
                 paths = Entries();
-                Assert.That(paths, Does.Contain(japanese));
-                Assert.That(paths, Does.Not.Contain(english));
-                Assert.That(paths, Does.Contain(legacy));
+                Assert.That(japanese.Except(paths), Is.Empty);
+                Assert.That(english.Intersect(paths), Is.Empty);
+
+                Selection.activeGameObject = obj;
+                Assert.That(EditorApplication.ExecuteMenuItem(Path("SPS プラグ")), Is.True);
+                Assert.That(obj.asVf().GetComponent<VRCFuryHapticPlug>(), Is.Not.Null);
 
                 VFLocale.SetLanguage("en");
                 RefreshMenu(scheduled: true);
                 paths = Entries();
-                Assert.That(paths, Does.Contain(english));
-                Assert.That(paths, Does.Not.Contain(japanese));
-                Assert.That(paths, Does.Contain(legacy));
+                Assert.That(english.Except(paths), Is.Empty);
+                Assert.That(japanese.Intersect(paths), Is.Empty);
             } finally {
+                Selection.objects = previousSelection;
+                UnityEngine.Object.DestroyImmediate(obj);
                 VFLocale.SetLanguage(previousLanguage);
                 RefreshMenu();
             }

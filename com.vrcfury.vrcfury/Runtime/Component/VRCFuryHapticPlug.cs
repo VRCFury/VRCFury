@@ -5,7 +5,7 @@ using VF.Model;
 using VF.Model.StateAction;
 
 namespace VF.Component {
-    [AddComponentMenu("VRCFury/SPS Plug (VRCFury)")]
+    [AddComponentMenu("")]
     internal class VRCFuryHapticPlug : VRCFuryComponent {
         public bool autoRenderer = true;
         // Retained for serialized compatibility; no longer used.

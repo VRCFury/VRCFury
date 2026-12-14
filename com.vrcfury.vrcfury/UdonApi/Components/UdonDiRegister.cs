@@ -2,7 +2,7 @@
 using VF.Component;
 
 namespace com.vrcfury.udon.Components {
-    [AddComponentMenu("VRCFury/UdonDI - Register Component (VRCFury)")]
+    [AddComponentMenu("")]
     internal class UdonDiRegister : VRCFuryComponent {
         public string registeredName;
     }

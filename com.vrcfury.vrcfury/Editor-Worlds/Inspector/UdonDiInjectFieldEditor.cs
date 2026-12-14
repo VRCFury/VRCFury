@@ -5,11 +5,17 @@ using UnityEditor;
 using UnityEngine.UIElements;
 using VF.Builder.Haptics;
 using VF.Component;
+using VF.Hooks;
 using VF.Utils;
 
 namespace VF.Inspector {
     [CustomEditor(typeof(UdonDiInjectField), true)]
     internal class UdonDiInjectFieldEditor : VRCFuryComponentEditor<UdonDiInjectField> {
+        [VFInit]
+        private static void Init() {
+            AddComponentHook.RegisterComponent<UdonDiInjectField>(() => Tr("udonDiInjectFieldEditor.title"));
+        }
+
         protected override VisualElement CreateEditor(SerializedObject serializedObject, UdonDiInjectField target) {
             var c = new VisualElement();
             c.Add(VRCFuryEditorUtils.Info(

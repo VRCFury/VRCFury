@@ -2,7 +2,7 @@
 using VF.Component;
 
 namespace com.vrcfury.udon.Components {
-    [AddComponentMenu("VRCFury/UdonDI - Inject Field (VRCFury)")]
+    [AddComponentMenu("")]
     internal class UdonDiInjectField : VRCFuryComponent {
         public string targetField;
         public bool matchAll;

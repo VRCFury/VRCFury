@@ -4,7 +4,7 @@ using UnityEngine;
 using VF.Model;
 
 namespace VF.Component {
-    [AddComponentMenu("VRCFury/SPS Socket (VRCFury)")]
+    [AddComponentMenu("")]
     internal class VRCFuryHapticSocket : VRCFuryComponent {
         public enum AddLight {
             None,

@@ -3,14 +3,13 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
-using System.Reflection;
-using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
 using VF.Builder;
 using VF.Component;
+using VF.Hooks;
 using VF.Model;
 using VF.Model.Feature;
 using VF.Utils;
@@ -200,26 +199,7 @@ namespace VF.Inspector {
             }
 
             var output = new VisualElement();
-            var type = target.GetType();
-            var attr = type.GetCustomAttribute<AddComponentMenu>();
-            string title;
-            if (attr != null) {
-                title = attr.componentMenu;
-                title = Regex.Replace(title, @".*/", "");
-                title = Regex.Replace(title, @"^vrcfury[^a-zA-Z0-9]*", "", RegexOptions.IgnoreCase);
-                title = Regex.Replace(title, @" \(VRCFury\)$", "");
-            } else {
-                title = target.GetType().Name;
-                title = Regex.Replace(title, @"(a-z)([A-Z])", "$1 $2");
-            }
-            title = target switch {
-                VRCFuryGlobalCollider => Tr("vrcfGlobalColliderEditor.globalCollider"),
-                VRCFuryHapticPlug => Tr("vrcFuryHapticPlugEditor.spsPlug", ""),
-                VRCFuryHapticSocket => Tr("vrcFuryHapticSocketGizmo.spsSocket"),
-                VRCFuryHapticTouchReceiver => Tr("vrcFuryHapticTouchReceiverEditor.spsTouchZone"),
-                VRCFuryHapticTouchSender => Tr("vrcFuryHapticTouchSenderEditor.touchSender"),
-                _ => title
-            };
+            var title = AddComponentHook.GetComponentTitle(target.GetType());
             output.Add(VRCFuryComponentHeader.CreateHeaderOverlay(title));
             output.Add(CreateEditor(serializedObject, target));
             return output;
