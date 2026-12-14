@@ -25,16 +25,11 @@ namespace VF.Builder.Haptics {
             );
         }
 
-        [MenuItem(MenuItems.upgradeLegacyHaptics, priority = MenuItems.upgradeLegacyHapticsPriority)]
-        private static void MenuRun() {
+        internal static void MenuRun() {
             VRCFuryBuildContext.Run(() => Run(MenuUtils.GetSelectedAvatar()));
         }
 
-        [MenuItem(MenuItems.upgradeLegacyHaptics, true)]
-        private static bool MenuCheck() {
-            if (Selection.activeGameObject == null) return false;
-            return true;
-        }
+        internal static bool MenuCheck() => Selection.activeGameObject != null;
 
         private static void Run(VFGameObject avatarObject) {
             if (avatarObject == null) return;

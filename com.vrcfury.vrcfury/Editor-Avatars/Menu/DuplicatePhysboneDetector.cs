@@ -11,8 +11,7 @@ using Object = UnityEngine.Object;
 
 namespace VF.Menu {
     internal static class DuplicatePhysboneDetector {
-        [MenuItem(MenuItems.detectDuplicatePhysbones, priority = MenuItems.detectDuplicatePhysbonesPriority)]
-        private static void Run() {
+        internal static void Run() {
             VRCFuryBuildContext.Run(RunUnsafe);
         }
         

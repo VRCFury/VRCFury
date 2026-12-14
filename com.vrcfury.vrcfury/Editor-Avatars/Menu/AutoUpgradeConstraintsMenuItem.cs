@@ -10,8 +10,7 @@ namespace VF.Menu {
             return EditorPrefs.GetBool(EditorPref, true);
         }
 
-        [MenuItem(MenuItems.autoUpgradeConstraints, priority = MenuItems.autoUpgradeConstraintsPriority)]
-        private static void Click() {
+        internal static void Click() {
             if (Get()) {
                 var ok = DialogUtils.DisplayDialog(
                     Tr("autoUpgradeConstraintsMenuItem.warning"),
@@ -22,12 +21,6 @@ namespace VF.Menu {
                 if (!ok) return;
             }
             EditorPrefs.SetBool(EditorPref, !Get());
-        }
-
-        [MenuItem(MenuItems.autoUpgradeConstraints, true)]
-        private static bool Validate() {
-            MenuItems.SetChecked(MenuItems.autoUpgradeConstraints, Get());
-            return true;
         }
     }
 }

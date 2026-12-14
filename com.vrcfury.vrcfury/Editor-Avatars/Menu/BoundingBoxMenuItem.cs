@@ -10,8 +10,7 @@ namespace VF.Menu {
             return EditorPrefs.GetBool(EditorPref, true);
         }
 
-        [MenuItem(MenuItems.boundingBoxFix, priority = MenuItems.boundingBoxFixPriority)]
-        private static void Click() {
+        internal static void Click() {
             if (Get()) {
                 var ok = DialogUtils.DisplayDialog(
                     Tr("boundingBoxMenuItem.warning"),
@@ -22,12 +21,6 @@ namespace VF.Menu {
                 if (!ok) return;
             }
             EditorPrefs.SetBool(EditorPref, !Get());
-        }
-
-        [MenuItem(MenuItems.boundingBoxFix, true)]
-        private static bool Validate() {
-            MenuItems.SetChecked(MenuItems.boundingBoxFix, Get());
-            return true;
         }
     }
 }

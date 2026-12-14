@@ -56,10 +56,15 @@ namespace VF.Hooks {
         }
 
         internal static bool CanEditMenus =>
-            Reflection.AddMenuItem != null && Reflection.RemoveMenuItem != null && Reflection.GetMenuItems != null;
+            Reflection.AddMenuItem != null && Reflection.RemoveMenuItem != null;
 
-        internal static void Add(string path, int priority, Action execute, Func<bool> validate = null) =>
-            Reflection.AddMenuItem?.Invoke(path, "", false, priority, execute, validate);
+        internal static void Add(
+            string path,
+            int priority,
+            Action execute,
+            Func<bool> validate = null,
+            bool isChecked = false
+        ) => Reflection.AddMenuItem?.Invoke(path, "", isChecked, priority, execute, validate);
         internal static void Remove(string path) => Reflection.RemoveMenuItem?.Invoke(path);
         internal static IList<string> List(string path) {
             if (Reflection.GetMenuItems == null) return null;

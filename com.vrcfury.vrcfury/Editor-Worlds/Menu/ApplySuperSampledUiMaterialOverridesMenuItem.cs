@@ -14,8 +14,7 @@ namespace VF.Menu {
     internal static class ApplySuperSampledUiMaterialOverridesMenuItem {
         private const string MaterialName = "VRCSuperSampledUIMaterial";
 
-        [MenuItem(MenuItems.applySuperSampledUiMaterialOverrides, priority = MenuItems.applySuperSampledUiMaterialOverridesPriority)]
-        private static void Run() {
+        internal static void Run() {
             VRCFExceptionUtils.ErrorDialogBoundary(() => {
                 if (!DialogUtils.DisplayDialog(
                         Tr("applySuperSampledUiMaterialOverridesMenuItem.applyVrcsupersampleduimaterialOverrides"),

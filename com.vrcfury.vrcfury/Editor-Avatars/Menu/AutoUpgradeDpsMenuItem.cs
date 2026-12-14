@@ -10,8 +10,7 @@ namespace VF.Menu {
             return EditorPrefs.GetBool(EditorPref, true);
         }
 
-        [MenuItem(MenuItems.dpsAutoUpgrade, priority = MenuItems.dpsAutoUpgradePriority)]
-        private static void Click() {
+        internal static void Click() {
             if (Get()) {
                 var ok = DialogUtils.DisplayDialog(
                     Tr("autoUpgradeDpsMenuItem.warning"),
@@ -22,12 +21,6 @@ namespace VF.Menu {
                 if (!ok) return;
             }
             EditorPrefs.SetBool(EditorPref, !Get());
-        }
-
-        [MenuItem(MenuItems.dpsAutoUpgrade, true)]
-        private static bool Validate() {
-            MenuItems.SetChecked(MenuItems.dpsAutoUpgrade, Get());
-            return true;
         }
     }
 }

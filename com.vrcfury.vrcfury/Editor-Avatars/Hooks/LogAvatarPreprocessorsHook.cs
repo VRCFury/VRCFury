@@ -7,7 +7,6 @@ using System.Reflection.Emit;
 using HarmonyLib;
 using UnityEditor;
 using UnityEngine;
-using VF.Menu;
 using VF.Utils;
 using VRC.SDKBase.Editor.BuildPipeline;
 using Debug = UnityEngine.Debug;
@@ -27,14 +26,7 @@ namespace VF.Hooks {
             }
         }
 
-        [MenuItem(MenuItems.logAvatarPreprocessors, priority = MenuItems.logAvatarPreprocessorsPriority)]
-        private static void Click() => EditorPrefs.SetBool(EditorPref, !Get());
-
-        [MenuItem(MenuItems.logAvatarPreprocessors, true)]
-        private static bool Validate() {
-            MenuItems.SetChecked(MenuItems.logAvatarPreprocessors, Get());
-            return true;
-        }
+        internal static void Click() => EditorPrefs.SetBool(EditorPref, !Get());
 
         private abstract class Reflection : ReflectionHelper {
             public static readonly FieldInfo PreprocessAvatarCallbacks =

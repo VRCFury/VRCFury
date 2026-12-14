@@ -10,7 +10,6 @@ using VF.Utils;
 namespace VF.Menu {
     internal static class SpsMenuItem {
         [MenuItem("GameObject/VRCFury/Create SPS Socket", priority = 40)]
-        [MenuItem(MenuItems.createSocket, priority = MenuItems.createSocketPriority)]
         public static void RunSocket() {
             VRCFuryBuildContext.Run(() => {
                 Create(false);
@@ -18,7 +17,6 @@ namespace VF.Menu {
         }
 
         [MenuItem("GameObject/VRCFury/Create SPS Plug", priority = 41)]
-        [MenuItem(MenuItems.createPlug, priority = MenuItems.createPlugPriority)]
         public static void RunPlug() {
             VRCFuryBuildContext.Run(() => {
                 Create(true);

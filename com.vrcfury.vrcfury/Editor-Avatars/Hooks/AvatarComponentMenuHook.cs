@@ -7,10 +7,8 @@ using System.Reflection;
 using UnityEditor;
 using VF.Feature;
 using VF.Feature.Base;
-using VF.Menu;
 using VF.Model;
 using VF.Model.Feature;
-using VF.Updater;
 using VF.Utils;
 
 namespace VF.Hooks {
@@ -18,9 +16,6 @@ namespace VF.Hooks {
         [VFInit]
         private static void Init() {
             CollectEntries += CollectAvatarEntries;
-            if (UpdateMenuItem.ShouldShow()) {
-                MenuItems.RegisterToolsCommand(MenuItems.update, MenuItems.updatePriority, UpdateMenuItem.Upgrade);
-            }
         }
 
         private static void CollectAvatarEntries(List<(string titleKey, Action execute)> entries) {

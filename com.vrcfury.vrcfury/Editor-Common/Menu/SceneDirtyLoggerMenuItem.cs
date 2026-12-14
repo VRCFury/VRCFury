@@ -14,8 +14,7 @@ namespace VF.Menu {
             return EditorPrefs.GetBool(EditorPref, false);
         }
 
-        [MenuItem(MenuItems.sceneDirtyLogger, priority = MenuItems.sceneDirtyLoggerPriority)]
-        private static void Click() {
+        internal static void Click() {
             var enabling = !Get();
             if (enabling) {
                 var ok = DialogUtils.DisplayDialog(
@@ -28,12 +27,6 @@ namespace VF.Menu {
             }
 
             EditorPrefs.SetBool(EditorPref, !Get());
-        }
-
-        [MenuItem(MenuItems.sceneDirtyLogger, true)]
-        private static bool Validate() {
-            MenuItems.SetChecked(MenuItems.sceneDirtyLogger, Get());
-            return true;
         }
 
         //

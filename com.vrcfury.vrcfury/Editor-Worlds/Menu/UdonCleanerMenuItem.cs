@@ -48,8 +48,7 @@ namespace VF.Menu {
             return enabled;
         }
 
-        [MenuItem(MenuItems.udonCleaner, priority = MenuItems.udonCleanerPriority)]
-        private static void Click() {
+        internal static void Click() {
             var next = !Get();
             if (next) {
                 var ok = DialogUtils.DisplayDialog(
@@ -87,8 +86,7 @@ namespace VF.Menu {
             }
         }
 
-        [MenuItem(MenuItems.udonCleanerUninstallAgain, priority = MenuItems.udonCleanerUninstallAgainPriority)]
-        private static void ClickUninstallAgain() {
+        internal static void ClickUninstallAgain() {
             if (Get()) {
                 DialogUtils.DisplayDialog(
                     Tr("udonCleanerMenuItem.warning"),
@@ -106,12 +104,6 @@ namespace VF.Menu {
             if (!ok) return;
             UdonCleanerUninstaller.Uninstall();
             EditorUtility.RequestScriptReload();
-        }
-
-        [MenuItem(MenuItems.udonCleaner, true)]
-        private static bool Validate() {
-            MenuItems.SetChecked(MenuItems.udonCleaner, Get());
-            return true;
         }
     }
 }

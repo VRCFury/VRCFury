@@ -10,8 +10,7 @@ namespace VF.Menu {
             return SessionState.GetBool(Key, true);
         }
 
-        [MenuItem(MenuItems.uploadMode, priority = MenuItems.uploadModePriority)]
-        private static void Click() {
+        internal static void Click() {
             if (Get()) {
                 var ok = DialogUtils.DisplayDialog(
                     Tr("useInUploadMenuItem.warning"),
@@ -22,12 +21,6 @@ namespace VF.Menu {
                 if (!ok) return;
             }
             SessionState.SetBool(Key, !Get());
-        }
-
-        [MenuItem(MenuItems.uploadMode, true)]
-        private static bool Validate() {
-            MenuItems.SetChecked(MenuItems.uploadMode, Get());
-            return true;
         }
     }
 }

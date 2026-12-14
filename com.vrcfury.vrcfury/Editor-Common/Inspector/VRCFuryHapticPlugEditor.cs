@@ -542,7 +542,7 @@ namespace VF.Inspector {
                         orificeLightPaths.Add(path);
                 }
                 output.Clear();
-                var upgradeMenuPath = MenuItems.GetToolsPath(MenuItems.upgradeLegacyHaptics).Replace("/", " > ");
+                var upgradeMenuPath = MenuItems.GetToolsPath(MenuItems.Sps, "menuItems.upgradeLegacyHaptics").Replace("/", " > ");
                 if (tipLightPaths.Any()) {
                     var warning = VRCFuryEditorUtils.Warn(
                         Tr(

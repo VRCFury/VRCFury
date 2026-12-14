@@ -10,8 +10,7 @@ namespace VF.Menu {
             return EditorPrefs.GetBool(EditorPref, true);
         }
 
-        [MenuItem(MenuItems.hapticToggle, priority = MenuItems.hapticTogglePriority)]
-        private static void Click() {
+        internal static void Click() {
             if (Get()) {
                 var ok = DialogUtils.DisplayDialog(
                     Tr("hapticsToggleMenuItem.warning"),
@@ -23,12 +22,6 @@ namespace VF.Menu {
             }
             EditorPrefs.SetBool(EditorPref, !Get());
             EditorChanges.Changed();
-        }
-
-        [MenuItem(MenuItems.hapticToggle, true)]
-        private static bool Validate() {
-            MenuItems.SetChecked(MenuItems.hapticToggle, Get());
-            return true;
         }
     }
 }

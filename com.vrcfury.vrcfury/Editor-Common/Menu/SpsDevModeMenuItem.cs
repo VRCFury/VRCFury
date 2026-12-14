@@ -10,8 +10,7 @@ namespace VF.Menu {
             return SessionState.GetBool(Key, false);
         }
 
-        [MenuItem(MenuItems.spsDevMode, priority = MenuItems.spsDevModePriority)]
-        private static void Click() {
+        internal static void Click() {
             if (!Get()) {
                 var ok = DialogUtils.DisplayDialog(
                     Tr("spsDevModeMenuItem.warning"),
@@ -22,12 +21,6 @@ namespace VF.Menu {
                 if (!ok) return;
             }
             SessionState.SetBool(Key, !Get());
-        }
-
-        [MenuItem(MenuItems.spsDevMode, true)]
-        private static bool Validate() {
-            MenuItems.SetChecked(MenuItems.spsDevMode, Get());
-            return true;
         }
     }
 }

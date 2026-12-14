@@ -7,7 +7,7 @@ namespace VF.Menu {
     internal static class DebugCopyMenuItem {
         private const string Key = "com.vrcfury.createDebugCopy";
         private static bool forceEnabled;
-        private static bool IsEnabled => SessionState.GetBool(Key, false);
+        internal static bool IsEnabled => SessionState.GetBool(Key, false);
 
         public static bool Get() {
             return forceEnabled || IsEnabled;
@@ -23,8 +23,7 @@ namespace VF.Menu {
             }
         }
 
-        [MenuItem(MenuItems.debugCopy, priority = MenuItems.debugCopyPriority)]
-        private static void Click() {
+        internal static void Click() {
             if (!IsEnabled) {
                 var ok = DialogUtils.DisplayDialog(
                     Tr("debugCopyMenuItem.warning"),
@@ -35,12 +34,6 @@ namespace VF.Menu {
                 if (!ok) return;
             }
             SessionState.SetBool(Key, !IsEnabled);
-        }
-
-        [MenuItem(MenuItems.debugCopy, true)]
-        private static bool Validate() {
-            MenuItems.SetChecked(MenuItems.debugCopy, IsEnabled);
-            return true;
         }
     }
 }

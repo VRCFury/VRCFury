@@ -11,15 +11,8 @@ namespace VF.Menu {
         private const string EditorPref = "com.vrcfury.logVfInitTimings";
         private static readonly List<(string name, double milliseconds)> Timings = new();
 
-        [MenuItem(MenuItems.logVfInitTimings, priority = MenuItems.logVfInitTimingsPriority)]
-        private static void Click() {
+        internal static void Click() {
             EditorPrefs.SetBool(EditorPref, !Get());
-        }
-
-        [MenuItem(MenuItems.logVfInitTimings, true)]
-        private static bool Validate() {
-            MenuItems.SetChecked(MenuItems.logVfInitTimings, Get());
-            return true;
         }
 
         public static bool Get() {

@@ -78,8 +78,7 @@ namespace VF.Menu {
             return EditorPrefs.GetBool(EditorPref, true);
         }
 
-        [MenuItem(MenuItems.constrainedProportions, priority = MenuItems.constrainedProportionsPriority)]
-        private static void Click() {
+        internal static void Click() {
             if (Get()) {
                 var ok = DialogUtils.DisplayDialog(
                     Tr("constrainedProportionsMenuItem.warning"),
@@ -90,12 +89,6 @@ namespace VF.Menu {
                 if (!ok) return;
             }
             EditorPrefs.SetBool(EditorPref, !Get());
-        }
-
-        [MenuItem(MenuItems.constrainedProportions, true)]
-        private static bool Validate() {
-            MenuItems.SetChecked(MenuItems.constrainedProportions, Get());
-            return true;
         }
     }
 }
