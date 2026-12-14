@@ -2,8 +2,9 @@ using System;
 using System.Globalization;
 using System.IO;
 using NUnit.Framework;
-using UnityEditor.PackageManager;
+using UnityEditor;
 using VF.Localization;
+using PackageInfo = UnityEditor.PackageManager.PackageInfo;
 
 namespace VF.Tests {
     internal class VFLocaleTest {
@@ -23,6 +24,15 @@ namespace VF.Tests {
                 CultureInfo.GetCultureInfo(systemCulture)
             );
             Assert.That(result, Is.EqualTo(expected));
+        }
+
+        [TestCase("en")]
+        [TestCase("ja")]
+        public void PackagedCatalogsBypassAssetImport(string language) {
+            var package = PackageInfo.FindForAssembly(typeof(VFLocale).Assembly);
+            var catalogPath = $".Localization/{language}.json";
+            Assert.That(File.Exists(Path.Combine(package.resolvedPath, catalogPath)), Is.True, catalogPath);
+            Assert.That(AssetDatabase.AssetPathToGUID($"{package.assetPath}/{catalogPath}"), Is.Empty);
         }
 
         [TestCase(0, "Reverted 0 redundant object reference overrides.")]
@@ -123,7 +133,7 @@ namespace VF.Tests {
 
         private static string CatalogDirectory() => Path.Combine(
             PackageInfo.FindForAssembly(typeof(VFLocale).Assembly).resolvedPath,
-            "Localization~"
+            ".Localization"
         );
 
         private static void WriteCatalog(string directory, string language, string messages) {

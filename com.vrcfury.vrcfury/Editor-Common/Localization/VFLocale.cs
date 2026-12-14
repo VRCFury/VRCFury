@@ -30,7 +30,7 @@ namespace VF.Localization {
         private static readonly Lazy<string> catalogDirectory = new(() => {
             var package = PackageInfo.FindForAssembly(typeof(VFLocale).Assembly);
             if (package == null) throw new InvalidOperationException("Could not locate the VRCFury package.");
-            return Path.Combine(package.resolvedPath, "Localization~");
+            return Path.Combine(package.resolvedPath, ".Localization");
         });
         private static readonly Lazy<string[]> supportedLanguages = new(() => Directory
             .EnumerateFiles(catalogDirectory.Value, "*.json")

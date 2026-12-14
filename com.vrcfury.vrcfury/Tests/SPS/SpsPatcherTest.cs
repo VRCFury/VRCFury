@@ -487,10 +487,22 @@ Shader ""Hidden/VRCFury/Tests/NoProperties"" {
         }
     }
 
+    [TestCase("Standard.shader")]
+    [TestCase("StandardSpecular.shader")]
+    [TestCase("Unlit-Color.shader")]
+    public void PackagedBuiltinShaderSourcesBypassAssetImport(string fileName) {
+        var package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(SpsPatcher).Assembly);
+        var shaderPath = $"SPS/.vanilla/{fileName}";
+        Assert.That(File.Exists(Path.Combine(package.resolvedPath, shaderPath)), Is.True, shaderPath);
+        Assert.That(AssetDatabase.AssetPathToGUID($"{package.assetPath}/{shaderPath}"), Is.Empty);
+    }
+
     [TestCase("Unlit/Color", false)]
     [TestCase("Unlit/Color", true)]
     [TestCase("Standard", false)]
     [TestCase("Standard", true)]
+    [TestCase("Standard (Specular setup)", false)]
+    [TestCase("Standard (Specular setup)", true)]
     public void NativeContactPathCompilesInBuiltinShaders(string shaderName, bool keepImports) {
         var material = new Material(Shader.Find(shaderName));
         try {

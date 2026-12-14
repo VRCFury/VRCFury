@@ -640,11 +640,11 @@ namespace VF.Builder.Haptics.Patcher {
 
             if (path.StartsWith("Resources") || path.StartsWith("Library")) {
                 if (shader.name == "Standard") {
-                    path = $"{GetPathToSps()}/vanilla~/Standard.shader";
+                    path = $"{GetPathToSps()}/.vanilla/Standard.shader";
                 } else if (shader.name == "Standard (Specular setup)") {
-                    path = $"{GetPathToSps()}/vanilla~/StandardSpecular.shader";
+                    path = $"{GetPathToSps()}/.vanilla/StandardSpecular.shader";
                 } else if (shader.name == "Unlit/Color") {
-                    path = $"{GetPathToSps()}/vanilla~/Unlit-Color.shader";
+                    path = $"{GetPathToSps()}/.vanilla/Unlit-Color.shader";
                 } else if (optionalFallback) {
                     return null;
                 } else if (shader.name.Contains("Error")) {
