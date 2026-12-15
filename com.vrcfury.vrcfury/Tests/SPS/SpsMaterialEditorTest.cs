@@ -7,6 +7,7 @@ using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.UIElements;
 using VF.Builder.Haptics;
 using VF.Builder.Haptics.Patcher;
@@ -83,11 +84,13 @@ Shader ""Hidden/VRCFury/Tests/SpsInspector"" {
                 Assert.That(((MaterialEditor)editor).customShaderGUI, Is.TypeOf<SpsTestShaderGui>());
                 Assert.That(SpsMaterialEditor.ShouldDraw(editor), Is.True);
                 var properties = MaterialEditor.GetMaterialProperties(editor.targets);
+                var patchedShader = material.shader;
+                bool IsHidden(MaterialProperty property) =>
+                    (patchedShader.GetPropertyFlags(patchedShader.FindPropertyIndex(property.name))
+                        & ShaderPropertyFlags.HideInInspector) != 0;
                 Assert.That(properties.Count(p => p.name.StartsWith("_SPS_")), Is.GreaterThan(0));
-                Assert.That(properties.Where(p => p.name.StartsWith("_SPS_"))
-                    .All(p => (p.flags & MaterialProperty.PropFlags.HideInInspector) != 0), Is.True);
-                Assert.That(properties.Single(p => p.name == "_Original").flags & MaterialProperty.PropFlags.HideInInspector,
-                    Is.EqualTo((MaterialProperty.PropFlags)0));
+                Assert.That(properties.Where(p => p.name.StartsWith("_SPS_")).All(IsHidden), Is.True);
+                Assert.That(IsHidden(properties.Single(p => p.name == "_Original")), Is.False);
                 SessionState.SetBool("VF.SPS.MaterialProperties", false);
                 var collapsedHeight = DrawGui(editor);
                 SessionState.SetBool("VF.SPS.MaterialProperties", true);
