@@ -15,6 +15,39 @@ namespace VF.Tests {
 
     internal class ParameterPlatformAlignmentServiceTest : ParameterPlatformBuildTestBase {
         [Test]
+        public void MobileWarningGroupsParametersByTheirOriginalBuildScope() {
+            using var pc = new Build("Desktop");
+            using var mobile = new Build("Mobile");
+            pc.fx.GetOrCreateBool("Shared").MakeExpressionBool();
+            mobile.fx.GetOrCreateBool("Shared").MakeExpressionBool();
+            mobile.fx.GetOrCreateBool("RootParam").MakeExpressionBool();
+            mobile.expressions.CaptureBeforeBuild();
+            mobile.fx.GetOrCreateBool("Untracked").MakeExpressionBool();
+            BuildScope.Run("Clothes/Extra", () => {
+                BuildScope.Run("Toggle", () => {
+                    mobile.fx.GetOrCreateBool("First").MakeExpressionBool();
+                    mobile.fx.GetOrCreateBool("Second").MakeExpressionBool();
+                });
+            });
+            BuildScope.Run("Another Toggle", () => mobile.fx.GetOrCreateBool("First").MakeExpressionBool());
+
+            var parameters = pc.expressions.GetSnapshot();
+            var desktop = pc.alignment.CaptureDesktopData(new OptimizationDecision { compress = parameters, boolSlots = 1 }, parameters);
+            string warning = null;
+            ParameterPlatformAlignmentService.AlignForMobile(
+                mobile.expressions.GetSnapshot().ToList(),
+                desktop,
+                warn: message => warning = message,
+                getSource: mobile.expressions.GetSource
+            );
+
+            Assert.That(warning, Does.Contain("From Avatar Descriptor:\n* RootParam"));
+            Assert.That(warning, Does.Contain("From Clothes/Extra → Toggle:\n* First\n* Second"));
+            Assert.That(warning, Does.Contain("From Unknown Source:\n* Untracked"));
+            Assert.That(warning, Does.Not.Contain("Another Toggle"));
+        }
+
+        [Test]
         public void CompressedDesktopSlotDoesNotDriveAnExplicitlyLocalMobileParameter() {
             using var pc = new Build("Desktop");
             using var mobile = new Build("Mobile");

@@ -20,6 +20,7 @@ namespace VF.Service.Compressor {
         [VFAutowired] private readonly PipelineIdService pipelineId;
         [VFAutowired] private readonly GlobalsService globals;
         [VFAutowired] private readonly WorkLogService workLog;
+        [VFAutowired] private readonly ExpressionParamsService expressionParams;
         private Lazy<SavedData> desktopUpload;
         private FullControllerPathAlignment.Controller[] fullControllers = Array.Empty<FullControllerPathAlignment.Controller>();
         internal const string MissingDesktopParameterPrefix = "__missing_param_from_desktop_";
@@ -113,12 +114,15 @@ namespace VF.Service.Compressor {
                 return null;
             }
             var syncedNames = parameters.Where(p => p.IsNetworkSynced()).Select(p => p.name).ToHashSet();
-            var result = AlignForMobile(parameters, desktop, Warn);
+            var result = AlignForMobile(parameters, desktop, Warn, expressionParams.GetSource);
             var disabled = parameters.Where(p => !p.IsNetworkSynced() && syncedNames.Contains(p.name))
-                .Select(p => $"* {p.name}").Distinct().OrderBy(name => name).ToArray();
+                .Select(p => p.name).Distinct().ToArray();
             var disabledSummary = disabled.Length == 0
                 ? ""
-                : "\n\n" + Tr("parameterPlatformAlignmentService.disabledMobileOnlySync", disabled.Join('\n'));
+                : "\n\n" + Tr(
+                    "parameterPlatformAlignmentService.disabledMobileOnlySync",
+                    FormatParameterGroups(disabled, expressionParams.GetSource)
+                );
             workLog.AddSection(
                 Tr("parameterPlatformAlignmentService.desktopMobileParameterAlignment"),
                 Tr(
@@ -133,7 +137,8 @@ namespace VF.Service.Compressor {
         internal static ParameterCompressorSolverOutput AlignForMobile(
             List<Parameter> mobile,
             SavedData desktop,
-            Action<string> warn = null
+            Action<string> warn = null,
+            Func<string, string> getSource = null
         ) {
             var byName = mobile.ToDictionary(p => p.name);
             var slots = new Dictionary<string, Parameter>();
@@ -169,7 +174,7 @@ namespace VF.Service.Compressor {
                 foreach (var p in unsynced) p.Unsynced();
                 warn?.Invoke(Tr(
                     "parameterPlatformAlignmentService.theseMobileParametersWill",
-                    string.Join("\n", unsynced.Select(p => p.name))
+                    FormatParameterGroups(unsynced.Select(p => p.name), getSource)
                 ));
             }
 
@@ -191,6 +196,17 @@ namespace VF.Service.Compressor {
                 decision = decision
             };
         }
+
+        private static string FormatParameterGroups(IEnumerable<string> names, Func<string, string> getSource) =>
+            names.OrderBy(name => name, StringComparer.Ordinal)
+                .GroupBy(name => getSource?.Invoke(name), StringComparer.Ordinal)
+                .OrderBy(group => group.Key == null)
+                .ThenBy(group => group.Key, StringComparer.Ordinal)
+                .Select(group => Tr(
+                    "parameterPlatformAlignmentService.parametersFrom",
+                    group.Key ?? Tr("parameterPlatformAlignmentService.unknownParameterSource"),
+                    group.Select(name => $"* {name}").Join('\n')
+                )).Join("\n\n");
 
         public void SaveToDiskAfterBuild(OptimizationDecision decision, IEnumerable<Parameter> parameters) {
             if (!IsActuallyUploadingHook.Get()) return;

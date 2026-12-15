@@ -19,6 +19,7 @@ namespace VF.Service {
         
         private VRCExpressionParameters _asset;
         private (int cost, VRCExpressionParameters.Parameter[] parameters)? beforeBuild;
+        private readonly Dictionary<string, string> parameterSources = new(StringComparer.Ordinal);
         private VRCExpressionParameters asset => _asset != null ? _asset : (_asset = MakeParams());
 
         public VRCExpressionParameters.Parameter AddOrMerge(VRCExpressionParameters.Parameter parameter) {
@@ -41,8 +42,15 @@ namespace VF.Service {
                 return existing;
             }
             SetParameters(asset.parameters.Append(parameter));
+            if (!string.IsNullOrEmpty(parameter.name)) {
+                var source = BuildScope.CurrentDescription;
+                if (string.IsNullOrEmpty(source)) parameterSources.Remove(parameter.name);
+                else parameterSources[parameter.name] = source;
+            }
             return parameter;
         }
+
+        public string GetSource(string name) => parameterSources.TryGetValue(name, out var source) ? source : null;
 
         public void SetParameters(IEnumerable<VRCExpressionParameters.Parameter> parameters) {
             var entries = parameters.ToArray();
@@ -74,7 +82,13 @@ namespace VF.Service {
 
         [FeatureBuilderAction(FeatureOrder.CaptureInitialState)]
         public void CaptureBeforeBuild() {
-            beforeBuild ??= (CalcTotalCost(), GetSnapshot());
+            if (beforeBuild != null) return;
+            var parameters = GetSnapshot();
+            beforeBuild = (CalcTotalCost(), parameters);
+            var avatarDescriptor = Tr("common.avatarDescriptor");
+            foreach (var parameter in parameters) {
+                if (!string.IsNullOrEmpty(parameter.name)) parameterSources.TryAdd(parameter.name, avatarDescriptor);
+            }
         }
 
         public void WriteBuildReport(WorkLogService workLog) {

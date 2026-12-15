@@ -33,7 +33,8 @@ namespace VF.Service {
                     changes.Add
                 );
 
-                BuildScope.Run(Tr("menuService.avatarDescriptorOn", avatar.owner().GetDebugPath()), () => {
+                var source = Tr("menuService.avatarDescriptorOn", Tr("common.avatarDescriptor"), avatar.owner().GetDebugPath());
+                BuildScope.Run(source, () => {
                     _menu.LogChange(Tr("menuService.createdTheAvatarS"));
                     if (origMenu != null) _menu.MergeMenu(origMenu);
                     VRCAvatarUtils.SetAvatarMenu(avatar, menu);
