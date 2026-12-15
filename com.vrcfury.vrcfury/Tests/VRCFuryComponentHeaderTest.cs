@@ -9,8 +9,9 @@ using VF.Localization;
 
 namespace VF.Tests {
     internal class VRCFuryComponentHeaderTest : InspectorTestBase {
-        [Test]
-        public void BadgeLabelFillsTheHeightOfItsTriangleEnds() {
+        [TestCase(false)]
+        [TestCase(true)]
+        public void BadgePreservesTheNativeHeaderBorders(bool collapsed) {
             var owner = ScriptableObject.CreateInstance<Fields>();
             try {
                 using var panel = new Panel(owner);
@@ -18,15 +19,22 @@ namespace VF.Tests {
                 panel.root.style.width = 400;
                 panel.root.style.height = 200;
                 var inspector = AddInspector(panel, "SPS Socket");
+                var header = inspector.Q("ComponentHeader");
+                header.style.height = collapsed ? 21 : 22;
                 panel.Layout();
 
                 var label = inspector.Query<Label>().ToList().Single(item => item.text == "VRCFury");
                 var badge = label.parent;
-                Assert.That(label.layout.height, Is.GreaterThan(0));
+                Assert.That(label.worldBound.yMin, Is.EqualTo(header.worldBound.yMin + 1));
+                Assert.That(label.worldBound.yMax, Is.EqualTo(header.worldBound.yMax - (collapsed ? 0 : 1)));
                 foreach (var end in badge.Children().Where(element => element != label)) {
                     Assert.That(label.worldBound.yMin, Is.EqualTo(end.worldBound.yMin));
                     Assert.That(label.worldBound.yMax, Is.EqualTo(end.worldBound.yMax));
                 }
+                header.style.height = collapsed ? 22 : 21;
+                panel.Layout();
+                Assert.That(label.worldBound.yMin, Is.EqualTo(header.worldBound.yMin + 1));
+                Assert.That(label.worldBound.yMax, Is.EqualTo(header.worldBound.yMax - (collapsed ? 1 : 0)));
             } finally {
                 Object.DestroyImmediate(owner);
             }

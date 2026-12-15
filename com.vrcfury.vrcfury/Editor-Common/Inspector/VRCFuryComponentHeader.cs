@@ -63,7 +63,8 @@ namespace VF.Inspector {
             var row = new VisualElement {
                 style = {
                     position = Position.Absolute,
-                    top = -21,
+                    // Unity places the native header first in the inspector. Leave its top border visible.
+                    top = 1,
                     height = 20,
                     left = 18,
                     // Leave room for Unity's help, presets, and context menu buttons.
@@ -176,11 +177,9 @@ namespace VF.Inspector {
             }
 
             var row = RenderHeader(title);
-            var overlay = new VisualElement { pickingMode = PickingMode.Ignore };
-            overlay.AddToClassList("vrcfHeaderOverlay");
-            overlay.styleSheets.Add(VRCFuryEditorUtils.GetResource<StyleSheet>("VRCFuryStyle.uss"));
-            overlay.Add(row);
-            inspectorRoot.Insert(inspectorRoot.IndexOf(nativeHeader) + 1, overlay);
+            row.AddToClassList("vrcfHeaderOverlay");
+            row.styleSheets.Add(VRCFuryEditorUtils.GetResource<StyleSheet>("VRCFuryStyle.uss"));
+            inspectorRoot.Insert(inspectorRoot.IndexOf(nativeHeader) + 1, row);
 
             void UpdateHover(PointerMoveEvent evt) {
                 row.EnableInClassList("vrcfHeaderHovered", nativeHeader.worldBound.Contains(evt.position));
@@ -194,7 +193,7 @@ namespace VF.Inspector {
                 inspectorRoot.UnregisterCallback<PointerMoveEvent>(UpdateHover, TrickleDown.TrickleDown);
                 inspectorRoot.UnregisterCallback<PointerLeaveEvent>(ClearHover);
                 body.UnregisterCallback<DetachFromPanelEvent>(Detach);
-                overlay.RemoveFromHierarchy();
+                row.RemoveFromHierarchy();
             }
 
             inspectorRoot.RegisterCallback<PointerMoveEvent>(UpdateHover, TrickleDown.TrickleDown);
