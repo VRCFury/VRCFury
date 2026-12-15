@@ -271,7 +271,7 @@ namespace VF.Tests {
                 Assert.That(receiver.transform.localPosition, Is.EqualTo(Vector3.zero));
                 Assert.That(receiver.transform.localRotation, Is.EqualTo(Quaternion.identity));
                 if (receiver.separateShaderParameter == "SPS_Path") {
-                    Assert.That(receiver.radius, Is.EqualTo(100));
+                    Assert.That(receiver.radius, Is.EqualTo(100f).Within(0.00001));
                 } else {
                     Assert.That(receiver.radius * receiver.transform.lossyScale.x,
                         Is.EqualTo(worldLength * SpsPlugReceiverService.RangeInPlugLengths).Within(0.00001));

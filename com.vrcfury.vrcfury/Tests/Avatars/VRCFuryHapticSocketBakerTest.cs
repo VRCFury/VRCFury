@@ -115,7 +115,6 @@ namespace VF.Tests {
             if (!BuildTargetUtils.IsDesktop()) Assert.Ignore("Requires desktop SPS baking");
             var socket = root.AddComponent<VRCFuryHapticSocket>();
             socket.addLight = VRCFuryHapticSocket.AddLight.Ring;
-            socket.useLights = false;
             socket.channelSettings.channels.Add(new VF.Model.SpsChannelSettings.Channel { id = "  CuStOm  " });
             for (var i = 0; i < 3; i++) {
                 var stop = new GameObject("Guide " + i).transform;

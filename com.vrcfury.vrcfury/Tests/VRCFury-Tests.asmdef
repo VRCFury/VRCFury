@@ -4,6 +4,7 @@
     "references": [
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
+        "VRC.SDKBase.Editor",
         "VRCFury",
         "VRCFury-Editor-Common"
     ],

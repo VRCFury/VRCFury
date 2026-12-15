@@ -18,6 +18,9 @@ namespace VF.Utils {
 
         public static string TestPatching() {
             try {
+#if UNITY_EDITOR_OSX
+                Hooks.LegacyHarmonyAppleSilicon.Initialize();
+#endif
                 testPatchCalled = false;
                 HarmonyUtils.harmony.Patch(
                     typeof(HarmonyTest).VFStaticMethod(nameof(TestPatchTarget)),

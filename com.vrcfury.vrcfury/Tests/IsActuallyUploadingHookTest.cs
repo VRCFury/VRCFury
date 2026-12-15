@@ -8,6 +8,13 @@ using Object = UnityEngine.Object;
 
 namespace VF.Tests {
     public class IsActuallyUploadingHookTest {
+        /** Exercise the SDK's builder lookup without starting account restoration or changing login state. */
+        private sealed class TestPanel : VRCSdkControlPanel {
+            private void OnEnable() { }
+            private void OnDisable() { }
+            private void OnDestroy() { }
+        }
+
         [TestCase("Idle", false)]
         [TestCase("Building", true)]
         [TestCase("Success", false)]
@@ -18,19 +25,17 @@ namespace VF.Tests {
             if (activeBuildType == null) Assert.Ignore("SDK uses legacy build detection.");
             var builderType = ReflectionUtils.GetTypeFromAnyAssembly("VRC.SDK3A.Editor.VRCSdkControlPanelAvatarBuilder");
             if (builderType == null) Assert.Ignore("Requires the avatar SDK builder.");
-            var panelType = ReflectionUtils.GetTypeFromAnyAssembly("VRCSdkControlPanel");
-            var window = panelType.GetField("window");
-            var builders = panelType.GetField("_sdkBuilders", BindingFlags.NonPublic | BindingFlags.Instance);
+            var builders = typeof(VRCSdkControlPanel).GetField("_sdkBuilders", BindingFlags.NonPublic | BindingFlags.Instance);
             var buildState = builderType.GetField("_buildState", BindingFlags.NonPublic | BindingFlags.Instance);
-            var previousWindow = window.GetValue(null);
+            var previousWindow = VRCSdkControlPanel.window;
             var previousBuildType = activeBuildType.GetValue(null);
             var multiPlatform = ReflectionUtils.GetTypeFromAnyAssembly("VRC.SDKBase.VRCMultiPlatformBuild")?.GetProperty("MPB");
             var previousMultiPlatform = multiPlatform?.GetValue(null);
-            ScriptableObject panel = null;
+            TestPanel panel = null;
             try {
                 multiPlatform?.SetValue(null, false);
                 activeBuildType.SetValue(null, Enum.Parse(activeBuildType.PropertyType, "None"));
-                window.SetValue(null, null);
+                VRCSdkControlPanel.window = null;
                 Assert.That(IsActuallyUploadingHook.Get(), Is.False, "No SDK window or build.");
                 Assert.That(IsActuallyUploadingHook.IsPublishing(), Is.False);
                 activeBuildType.SetValue(null, Enum.Parse(activeBuildType.PropertyType, "Publish"));
@@ -40,13 +45,13 @@ namespace VF.Tests {
                 Assert.That(IsActuallyUploadingHook.IsPublishing(), Is.False, "Build & Test is local.");
                 activeBuildType.SetValue(null, Enum.Parse(activeBuildType.PropertyType, "None"));
 
-                panel = ScriptableObject.CreateInstance(panelType);
+                panel = ScriptableObject.CreateInstance<TestPanel>();
                 var builder = Activator.CreateInstance(builderType);
                 buildState.SetValue(builder, Enum.Parse(buildState.FieldType, state));
                 var array = Array.CreateInstance(builders.FieldType.GetElementType(), 1);
                 array.SetValue(builder, 0);
                 builders.SetValue(panel, array);
-                window.SetValue(null, panel);
+                VRCSdkControlPanel.window = panel;
                 Assert.That(IsActuallyUploadingHook.Get(), Is.EqualTo(expected));
                 Assert.That(IsActuallyUploadingHook.IsPublishing(), Is.False, "Building a bundle alone is local.");
                 if (multiPlatform != null) {
@@ -55,7 +60,7 @@ namespace VF.Tests {
                 }
             } finally {
                 if (panel != null) Object.DestroyImmediate(panel);
-                window.SetValue(null, previousWindow);
+                VRCSdkControlPanel.window = previousWindow;
                 activeBuildType.SetValue(null, previousBuildType);
                 multiPlatform?.SetValue(null, previousMultiPlatform);
             }

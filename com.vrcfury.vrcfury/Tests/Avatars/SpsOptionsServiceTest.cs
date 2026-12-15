@@ -268,7 +268,9 @@ namespace VF.Tests {
             try {
                 var socket = root.AddComponent<VRCFuryHapticSocket>();
                 socket.addLight = VRCFuryHapticSocket.AddLight.Hole;
+#pragma warning disable 0618 // Deliberately conflict with the setting saved by older sockets.
                 socket.useLights = !available;
+#pragma warning restore 0618
                 var injector = new VRCFuryInjector();
                 injector.ImportScan(typeof(VFServiceAttribute));
                 var result = injector.GetService<VF.Inspector.VRCFuryHapticSocketBaker>().Bake(socket, legacyPlugCompatibility: available);
