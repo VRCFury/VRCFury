@@ -37,6 +37,11 @@
     ],
     "versionDefines": [
         {
+            "name": "com.vrchat.base",
+            "expression": "3.7.5",
+            "define": "VRCSDK_HAS_PACKAGE_SETTINGS"
+        },
+        {
             "name": "com.vrchat.avatars",
             "expression": "3.11.0-beta.3",
             "define": "VRCSDK_HAS_FIXED_DESTROYED_AVATAR_SELECTOR_ENTRIES"
