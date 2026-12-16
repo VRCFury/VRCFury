@@ -65,7 +65,6 @@ namespace VF.Menu {
                 AutoUpgradeConstraintsMenuItem.Click,
                 AutoUpgradeConstraintsMenuItem.Get
             );
-            menu.AddToggle("menuItems.unpackWarning", UnpackWarningMenuItem.Click, UnpackWarningMenuItem.Get);
             menu.AddToggle("menuItems.alignMobile", AlignMobileParamsMenuItem.Click, AlignMobileParamsMenuItem.Get);
 
             menu.AddSeparator();
