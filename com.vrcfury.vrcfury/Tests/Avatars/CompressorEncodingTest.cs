@@ -43,10 +43,17 @@ namespace VF.Tests {
             }
 
             void Check(float input) {
-                var scaled = Mathf.InverseLerp(min, 1, input) * intervals;
-                var expected = Math.Round((double)scaled - center) + center;
+                // Mathf.Lerp can fuse the multiply and add. Only a separate multiply
+                // rounds the product to float first, which can create an exact tie.
+                var scaled = (double)Mathf.InverseLerp(min, 1, input) * intervals;
+                var separate = Math.Round((double)(float)scaled - center) + center;
+                var fused = Math.Round(scaled - center) + center;
                 var latched = Copy(operations[0], input);
-                Assert.That(Copy(operations[1], latched), Is.EqualTo(expected), $"Input {input:R}");
+                Assert.That(
+                    Copy(operations[1], latched),
+                    Is.EqualTo(separate).Or.EqualTo(fused),
+                    $"Input {input:R}"
+                );
             }
 
             int Copy(DriverParameter op, float input) {
