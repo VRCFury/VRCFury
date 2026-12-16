@@ -83,10 +83,16 @@ namespace VF.Tests {
                 var states = action.GetLayers().SelectMany(layer => layer.allStates).ToArray();
                 var send = states.Single(s => s.name.Contains("Send ") && s.name.Contains("Input"));
                 var receive = states.Single(s => s.name.Contains("Receive") && s.name.Contains("Input"));
-                // Start with a previous send at the other end of the slider, so the
-                // rounding scratch still holds a large value when the next send begins.
-                var values = new Dictionary<string, float> { ["Input"] = sendValue > 0.5f ? 0 : 1 };
-                RunDrivers(send);
+                // Prime the latch with an adjacent code. A Float would skip the next
+                // one-unit change at the large offset used for rounding.
+                var values = new Dictionary<string, float>();
+                if (wireType == ValueType.Float) {
+                    var (min, intervals) = wire.GetFloatNetworkFormat();
+                    var adjacent = expectedCode == 0 ? 1 : expectedCode - 1;
+                    values["Input"] = Mathf.Lerp(min, 1, adjacent / intervals);
+                    RunDrivers(send);
+                    Assert.That(values[slot], Is.EqualTo(adjacent), send.name);
+                }
                 values["Input"] = sendValue;
                 RunDrivers(send);
                 Assert.That(values[slot], Is.EqualTo(expectedCode), send.name);
@@ -135,7 +141,55 @@ namespace VF.Tests {
     using Object = UnityEngine.Object;
     using VF.Utils.Controller;
 
-    internal class ParameterCompressorLayerControllerTest : ExpressionParameterTestBase {
+    internal class ParameterCompressorLayerControllerTest : ParameterPlatformBuildTestBase {
+        [Test]
+        public void FloatBatchesReuseSliderLatchesForRoundingAndReceiving() {
+            using var build = new Build("Compressor");
+            var action = build.injector.GetService<ControllersService>().GetAction();
+            var sliders = Enumerable.Range(0, 3).Select(i => ExpressionParam.Create("Slider" + i).Float()).ToArray();
+            build.expressions.SetParameters(sliders);
+            var decision = new OptimizationDecision {
+                numberSlots = 1,
+                compress = sliders
+            };
+            build.injector.GetService<ParameterCompressorLayerService>().BuildLayer(decision, action);
+            action.UpgradeWrongParamTypes();
+
+            var slot = build.expressions.Single(p => p.name.Contains("_SyncData")).name;
+            var states = action.GetLayers().SelectMany(layer => layer.allStates).ToArray();
+            var sends = states.Where(s => s.name.Contains("Send ")).ToArray();
+            var receives = states.Where(s => s.name.Contains("Receive") && s.name.Contains("Slider")).ToArray();
+            Assert.That(sends.SelectMany(Copies).Count(), Is.EqualTo(2 * sliders.Length));
+            var latches = new HashSet<string>();
+            foreach (var slider in sliders) {
+                var latch = Copies(sends[0]).Single(op => op.source == slider.name).name;
+                Assert.That(latches.Add(latch), Is.True);
+                Assert.That(action.TryGetParam(latch, out var param), Is.True);
+                Assert.That(param.Save().type, Is.EqualTo(AnimatorControllerParameterType.Int));
+                Assert.That(build.expressions.Contains(latch), Is.False);
+                var send = sends.Single(s => s.name.Contains(slider.name));
+                Assert.That(Copies(send).Single(op => op.name == slot).source, Is.EqualTo(latch));
+
+                // Remote avatars store raw codes in the same latches until the last batch.
+                var receive = receives.Single(s => s.name.Contains(slider.name));
+                var source = receive == receives.Last() ? slot : latch;
+                if (source == latch) {
+                    var capture = Copies(receive).Single();
+                    Assert.That(capture.source, Is.EqualTo(slot));
+                    Assert.That(capture.name, Is.EqualTo(latch));
+                    Assert.That(capture.convertRange, Is.False);
+                }
+                var decode = Copies(receives.Last()).Single(op => op.name == slider.name);
+                Assert.That(decode.source, Is.EqualTo(source));
+                Assert.That(decode.sourceMin, Is.Zero);
+            }
+
+            IEnumerable<VRC.SDKBase.VRC_AvatarParameterDriver.Parameter> Copies(VFState state) =>
+                state.behaviours.GetBehaviours<VRCAvatarParameterDriver>()
+                    .SelectMany(driver => driver.parameters)
+                    .Where(op => op.type == VRC.SDKBase.VRC_AvatarParameterDriver.ChangeType.Copy);
+        }
+
         [Test]
         public void CompressorBooleanIndicesDoNotMultiplyTransitionsDuringRepair() {
             var root = new GameObject("Compressor Boolean indices");

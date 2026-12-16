@@ -111,21 +111,27 @@ namespace VF.Service.Compressor {
 
                 void SyncParam(VRCExpressionParameters.Parameter wire, VRCExpressionParameters.Parameter slot) {
                     var original = localParameters[wire.name];
-                    var latch = new Lazy<VRCExpressionParameters.Parameter>(() => {
-                        var p = ExpressionParam.Create(uniqueParams.GetInternalName($"{original.name}/Latched")).Type(slot.valueType).Unsynced();
-                        return expressionParams.AddOrMerge(p);
+                    var isFloat = wire.valueType == VRCExpressionParameters.ValueType.Float;
+                    var latch = new Lazy<string>(() => {
+                        var name = $"{original.name}/Latched";
+                        // Keep each rounded float in its own latch until its batch sends. Sharing
+                        // scratch across sliders would trigger OSC updates even for idle sliders.
+                        // An Animator Int holds the large offset without clamping or skipping small changes.
+                        if (isFloat) return controller.CreateUniqueInt(name).name;
+                        var p = ExpressionParam.Create(uniqueParams.GetInternalName(name)).Type(slot.valueType).Unsynced();
+                        return expressionParams.AddOrMerge(p).name;
                     });
-                    if (latchNow) {
-                        applyCopyDrivers += () => encoding.Send(wire, original, sendState, slot.name);
+                    if (latchNow && !isFloat) {
+                        applyCopyDrivers += () => encoding.EncodeForSend(wire, original, sendState, slot.name);
                     } else {
-                        applyLatchDrivers += () => encoding.Send(wire, original, latchState, latch.Value.name);
-                        applyCopyDrivers += () => sendState.DrivesCopy(latch.Value.name, slot);
+                        applyLatchDrivers += () => encoding.EncodeForSend(wire, original, latchState, latch.Value);
+                        applyCopyDrivers += () => CompressorEncoding.SendLatched(wire, sendState, latch.Value, slot.name);
                     }
                     if (unlatchNow) {
                         applyCopyDrivers += () => encoding.Receive(wire, original, receiveState, slot.name);
                     } else {
                         applyCopyDrivers += () => receiveState.DrivesCopy(slot.name, latch.Value);
-                        applyUnlatchDrivers += () => encoding.Receive(wire, original, unlatchState, latch.Value.name);
+                        applyUnlatchDrivers += () => encoding.Receive(wire, original, unlatchState, latch.Value);
                     }
                 }
                 foreach (var slotNum in Enumerable.Range(0, numberBatch.Count())) {
