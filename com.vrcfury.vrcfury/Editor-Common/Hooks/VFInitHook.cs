@@ -20,6 +20,8 @@ namespace VF.Hooks {
     internal static class VFInitHook {
         [InitializeOnLoadMethod]
         private static void Init() {
+            // Worker-specific hooks use InitializeOnLoadMethod directly.
+            if (AssetDatabase.IsAssetImportWorkerProcess()) return;
             VfInitTimingLoggerMenuItem.Run(
                 () => RuntimeHelpers.RunClassConstructor(typeof(HarmonyTest).TypeHandle),
                 "Harmony warmup"
