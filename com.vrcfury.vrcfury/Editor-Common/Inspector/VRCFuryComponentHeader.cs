@@ -121,12 +121,9 @@ namespace VF.Inspector {
         }
 
         private static ToolbarMenu CreateLanguageMenu() {
-            // Keep the existing display code for Japanese while using the culture code for lookup.
-            static string CodeFor(string language) => language == "ja" ? "jp" : language;
-
             var menu = new ToolbarMenu {
                 name = "vrcfLanguageMenu",
-                text = CodeFor(VFLocale.SelectedLanguage),
+                text = VFLocale.SelectedLanguage,
                 style = {
                     flexShrink = 0,
                     alignSelf = Align.Center
@@ -138,7 +135,7 @@ namespace VF.Inspector {
                     label,
                     _ => {
                         if (!VFLocale.SetLanguage(languageOverride)) return;
-                        menu.text = CodeFor(VFLocale.SelectedLanguage);
+                        menu.text = VFLocale.SelectedLanguage;
                         // Rebuild after the menu closes, including locked inspectors.
                         EditorApplication.delayCall += () => {
                             if (Reflection.ForceRebuildInspectors != null) Reflection.ForceRebuildInspectors();
@@ -152,11 +149,11 @@ namespace VF.Inspector {
                 );
             }
 
-            AddChoice(Tr("vrcFuryComponentHeader.systemDefault", CodeFor(VFLocale.SystemLanguage)), null);
+            AddChoice(Tr("vrcFuryComponentHeader.systemDefault", VFLocale.SystemLanguage), null);
             menu.menu.AppendSeparator();
             foreach (var language in VFLocale.SupportedLanguages) {
                 var nativeName = CultureInfo.GetCultureInfo(language).NativeName;
-                AddChoice($"{nativeName} ({CodeFor(language)})", language);
+                AddChoice($"{nativeName} ({language})", language);
             }
             return menu;
         }

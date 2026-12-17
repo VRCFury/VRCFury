@@ -104,7 +104,6 @@ namespace VF.Tests {
             try {
                 CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(systemCulture);
                 var systemLanguage = VFLocale.SystemLanguage;
-                var systemCode = systemLanguage == "ja" ? "jp" : systemLanguage;
                 VFLocale.SetLanguage("en");
                 using var panel = new Panel(owner);
                 var inspectorRoot = AddInspector(panel, "SPS Socket");
@@ -113,19 +112,19 @@ namespace VF.Tests {
                 var dropdown = overlay.Q<ToolbarMenu>("vrcfLanguageMenu");
                 Assert.That(dropdown.text, Is.EqualTo("en"));
                 var items = dropdown.menu.MenuItems();
-                Assert.That(((DropdownMenuAction)items[0]).name, Is.EqualTo($"System Default ({systemCode})"));
+                Assert.That(((DropdownMenuAction)items[0]).name, Is.EqualTo($"System Default ({systemLanguage})"));
                 Assert.That(items[1], Is.TypeOf<DropdownMenuSeparator>());
                 var choices = items.OfType<DropdownMenuAction>().ToArray();
                 Assert.That(choices.Select(item => item.name), Does.Contain("English (en)"));
 
-                choices.Single(item => item.name == "日本語 (jp)").Execute();
-                Assert.That(dropdown.text, Is.EqualTo("jp"));
+                choices.Single(item => item.name == "日本語 (ja)").Execute();
+                Assert.That(dropdown.text, Is.EqualTo("ja"));
                 Assert.That(VFLocale.LanguageOverride, Is.EqualTo("ja"));
                 Assert.That(VFLocale.Tr("cleanupRedundantObjectReferences.result", 2),
                     Is.EqualTo("不要なオブジェクト参照のオーバーライドを 2 件元に戻しました。"));
 
                 ((DropdownMenuAction)items[0]).Execute();
-                Assert.That(dropdown.text, Is.EqualTo(systemCode));
+                Assert.That(dropdown.text, Is.EqualTo(systemLanguage));
                 Assert.That(VFLocale.LanguageOverride, Is.Null);
                 Assert.That(VFLocale.SelectedLanguage, Is.EqualTo(systemLanguage));
             } finally {
