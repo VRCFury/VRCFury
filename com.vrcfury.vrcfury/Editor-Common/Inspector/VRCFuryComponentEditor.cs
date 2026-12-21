@@ -199,11 +199,12 @@ namespace VF.Inspector {
             }
 
             var output = new VisualElement();
-            var title = EditorMenuHook.GetComponentTitle(target.GetType());
-            output.Add(VRCFuryComponentHeader.CreateHeaderOverlay(title));
+            output.Add(VRCFuryComponentHeader.CreateHeaderOverlay(GetHeaderTitle(target)));
             output.Add(CreateEditor(serializedObject, target));
             return output;
         }
+
+        protected virtual string GetHeaderTitle(T target) => EditorMenuHook.GetComponentTitle(target.GetType());
 
         protected virtual VisualElement CreateEditor(SerializedObject serializedObject, T target) {
             return new VisualElement();

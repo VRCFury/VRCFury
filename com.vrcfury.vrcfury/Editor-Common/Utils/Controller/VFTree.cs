@@ -254,7 +254,7 @@ namespace VF.Utils.Controller {
             return flat;
         }
 
-        internal override VFMotion EvaluateMotion(float fraction) {
+        internal override VFMotion EvaluateMotion(float fraction, VFState sourceState = null) {
             var context = new VFCloneContext();
             var percent = Math.Round(fraction * 100);
             VFMotion SampleTree(VFTree tree) {
@@ -263,7 +263,7 @@ namespace VF.Utils.Controller {
                     var copy = child.ShallowClone();
                     if (copy.motion is VFTree subtree) copy.motion = SampleTree(subtree);
                     // Each occurrence gets a separate sampled clip.
-                    else if (copy.motion is VFClip clip) copy.motion = clip.EvaluateMotion(fraction);
+                    else if (copy.motion is VFClip clip) copy.motion = clip.EvaluateMotion(fraction, sourceState);
                     return copy;
                 });
                 sampled.treeName = $"{tree.name} (sampled at {percent}%)";

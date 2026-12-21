@@ -27,6 +27,7 @@ namespace VF.Utils {
             if (context == null) throw new System.ArgumentNullException(nameof(context));
             if (context.OwnerObject == null) throw new System.ArgumentNullException(nameof(context.OwnerObject));
             if (context.AnimatorObject == null) throw new System.ArgumentNullException(nameof(context.AnimatorObject));
+            context.SourcePlayableLayer = type.ToString();
             var output = VFController.Load(ctrl, context);
             if (output == null) return null;
             ApplyBaseMask(output, type);

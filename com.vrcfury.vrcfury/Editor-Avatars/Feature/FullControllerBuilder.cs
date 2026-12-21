@@ -39,7 +39,6 @@ namespace VF.Feature {
         [VFAutowired] private readonly WorkLogService workLog;
         [VFAutowired] private readonly AnimatorLayerControlOffsetService animatorLayerControlManager;
         [VFAutowired] private readonly SmoothingService smoothingService;
-        [VFAutowired] private readonly LayerSourceService layerSourceService;
         [VFAutowired] private readonly VRCAvatarDescriptor avatar;
         [VFAutowired] private readonly ExpressionParamsService expressionParams;
         [VFAutowired] private readonly DbtLayerService dbtLayerService;
@@ -484,7 +483,7 @@ namespace VF.Feature {
                 var vrcEmoteCustomized = transitionParams.Contains("VRCEmote");
                 if (afkCustomized && (vrcEmoteCustomized || !menuUsesVrcEmote)) {
                     foreach (var layer in to.GetLayers()) {
-                        if (to.GetLayerOwner(layer) == LayerSourceService.VrcDefaultSource) {
+                        if (layer.sourceOwner == VFAvatarController.VrcDefaultSource) {
                             layer.Remove();
                         }
                     }
@@ -497,8 +496,8 @@ namespace VF.Feature {
             // Replace descriptor locomotion, but retain layers explicitly added in append mode.
             if (overwriteLocomotion) {
                 foreach (var layer in to.GetLayers()) {
-                    var owner = to.GetLayerOwner(layer);
-                    if (owner == LayerSourceService.AvatarDescriptorSource || owner == LayerSourceService.VrcDefaultSource) {
+                    var owner = layer.sourceOwner;
+                    if (owner == VFAvatarController.AvatarDescriptorSource || owner == VFAvatarController.VrcDefaultSource) {
                         layer.Remove();
                     } else if (globals.allBuildersInRun.OfType<FullControllerBuilder>()
                                    .Any(builder => builder.appendedLocomotionLayers.Contains(layer))) {
@@ -509,7 +508,7 @@ namespace VF.Feature {
                                 "fullControllerBuilder.yourAvatarContainsMultiple",
                                 VRCFEnumUtils.GetName(type),
                                 BuildScope.CurrentDescription,
-                                layerSourceService.GetSource(layer)
+                                owner
                             )
                         );
                     }
@@ -517,9 +516,6 @@ namespace VF.Feature {
             }
 
             // Merge Layers
-            foreach (var layer in from.GetLayers()) {
-                layerSourceService.SetSourceToCurrent(layer);
-            }
             if (isLocomotion && !overwriteLocomotion)
                 appendedLocomotionLayers.UnionWith(myLayers);
             to.TakeOwnershipOf(from, putOnTop: overwriteLocomotion);

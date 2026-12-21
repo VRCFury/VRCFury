@@ -54,8 +54,7 @@ namespace VF.Tests {
                 VFController.Create(),
                 VRCAvatarDescriptor.AnimLayerType.FX,
                 () => 0,
-                null,
-                new LayerSourceService()
+                null
             );
             Assert.That(controller.One().type, Is.EqualTo(AnimatorControllerParameterType.Float));
             Assert.That(controller.Zero().type, Is.EqualTo(AnimatorControllerParameterType.Float));

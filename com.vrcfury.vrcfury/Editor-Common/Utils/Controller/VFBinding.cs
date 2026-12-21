@@ -106,11 +106,12 @@ namespace VF.Utils {
             return isMuscle ? EditorCurveBindingType.Muscle : EditorCurveBindingType.Aap;
         }
 
+        internal static string MuscleName(string name) {
+            return name.Replace("RightHand", "Right").Replace("LeftHand", "Left").Replace(".", " ");
+        }
+
         private static bool IsMuscleName(string name) {
-            var muscleName = name.Replace("RightHand", "Right");
-            muscleName = muscleName.Replace("LeftHand", "Left");
-            muscleName = muscleName.Replace(".", " ");
-            return GetHumanMuscleList().Contains(muscleName)
+            return GetHumanMuscleList().Contains(MuscleName(name))
                    || name.EndsWith("TDOF.x")
                    || name.EndsWith("TDOF.y")
                    || name.EndsWith("TDOF.z");

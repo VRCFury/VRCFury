@@ -18,7 +18,6 @@ namespace VF.Service {
      */
     [VFService]
     internal class MakeAllSyncedDriversLocalService {
-        [VFAutowired] private readonly LayerSourceService layerSourceService;
         [VFAutowired] private readonly ControllersService controllers;
         [VFAutowired] private readonly ExpressionParamsService expressionParams;
 
@@ -34,7 +33,7 @@ namespace VF.Service {
                 // We tried applying it to everything (as a favor to broken prefab creators)
                 // but unfortunately, a toggle pattern commonly-recommended on vrc.school
                 // depends on setting synced behaviours on remotes to avoid flickering between multiple anystates
-                if (!layerSourceService.DidCreate(layer)) continue;
+                if (!layer.source.createdByVrcFury) continue;
 
                 layer.RewriteBehaviours<VRCAvatarParameterDriver>(driver => {
                     if (driver.localOnly) return driver; // Driver is already local only, keep it

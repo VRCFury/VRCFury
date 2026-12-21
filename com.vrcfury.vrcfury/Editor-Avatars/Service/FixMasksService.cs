@@ -15,7 +15,6 @@ namespace VF.Service {
     internal class FixMasksService {
 
         [VFAutowired] private readonly AnimatorLayerControlOffsetService animatorLayerControlManager;
-        [VFAutowired] private readonly LayerSourceService layerSourceService;
         [VFAutowired] private readonly ControllersService controllers;
         private VFAvatarController fx => controllers.GetFx();
 
@@ -45,7 +44,6 @@ namespace VF.Service {
                 }
 
                 animatorLayerControlManager.Alias(layerForGesture, layerForFx);
-                layerSourceService.CopySource(layerForGesture, layerForFx);
 
                 if (propTypes.Contains(EditorCurveBindingType.Muscle) || propTypes.Contains(EditorCurveBindingType.Aap)) {
                     // We're keeping both layers

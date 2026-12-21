@@ -38,7 +38,7 @@ namespace VF.Service {
                 var model = builder.model;
                 if (!IsForceMergedNameLink(model)) continue;
 
-                BuildScope.Run(globals.DescribeFeature(builder), () => {
+                BuildScope.Run(globals.DescribeFeature(builder), builder.featureBaseObject, () => {
                     var propBone = model.propBone.asVf();
                     if (propBone == null) return;
                     // GetPath throws for a source outside the avatar before we can move or rename it.
@@ -97,7 +97,7 @@ namespace VF.Service {
 
             var report = new List<string>();
             foreach (var builder in builders) {
-                BuildScope.Run(globals.DescribeFeature(builder), () => {
+                BuildScope.Run(globals.DescribeFeature(builder), builder.featureBaseObject, () => {
                     ApplyOne(
                         builder.model,
                         avatarObject,
@@ -141,7 +141,7 @@ namespace VF.Service {
                         if (binding.type != typeof(GameObject) || binding.target == null) continue;
                         foreach (var other in toggleTargets[binding.target]) {
                             var b = binding.WithTarget(other);
-                            clip.SetCurve(b, clip.GetFloatCurve(binding));
+                            clip.SetEntry(b, clip.curveEntries[binding]);
                         }
                     }
                 }

@@ -151,13 +151,11 @@ namespace VF.Tests {
             }
 
             public VF.Utils.Controller.VFBehaviour ControlSet(string name) {
-                var layerSource = new LayerSourceService();
                 var controller = new VFAvatarController(
                     VF.Utils.Controller.VFController.Create(),
                     VRCAvatarDescriptor.AnimLayerType.FX,
                     () => 0,
-                    uniqueParams.GetInternalName,
-                    layerSource
+                    uniqueParams.GetInternalName
                 );
                 var cache = (Dictionary<VRCAvatarDescriptor.AnimLayerType, VFAvatarController>)typeof(ControllersService)
                     .VFField("_controllers").GetValue(controllers);
@@ -188,7 +186,7 @@ namespace VF.Tests {
             private void Add(FeatureBuilder builder) {
                 if (builder is FullControllerBuilder) Inject(builder, "uniqueParams", uniqueParams);
                 globals.allBuildersInRun.Add(builder);
-                Inject(builder, "globals", globals);
+                if (!(builder is BlendShapeLinkBuilder)) Inject(builder, "globals", globals);
                 Inject(builder, "avatar", avatar);
                 Inject(builder, "controllers", controllers);
                 Inject(builder, "faceTracking", faceTracking);

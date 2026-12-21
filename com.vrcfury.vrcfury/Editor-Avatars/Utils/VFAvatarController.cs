@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using JetBrains.Annotations;
 using VF.Builder;
 using VF.Service;
 using VF.Utils.Controller;
@@ -9,9 +8,11 @@ using VRC.SDK3.Avatars.Components;
 
 namespace VF.Utils {
     internal class VFAvatarController : VFControllerWithVrcType {
+        public const string AvatarDescriptorSource = "VRC Avatar Descriptor";
+        public const string VrcDefaultSource = "VRC Default";
+
         private readonly Func<int> currentFeatureNumProvider;
         private readonly Func<string, string> internalParamName;
-        private readonly LayerSourceService layerSourceService;
         internal readonly ExpressionParamsService expressionParams;
 
         public VFAvatarController(
@@ -19,20 +20,12 @@ namespace VF.Utils {
             VRCAvatarDescriptor.AnimLayerType type,
             Func<int> currentFeatureNumProvider,
             Func<string, string> internalParamName,
-            LayerSourceService layerSourceService,
             ExpressionParamsService expressionParams = null,
             bool takeOwnership = false
         ) : base(ctrl, type, takeOwnership) {
             this.currentFeatureNumProvider = currentFeatureNumProvider;
             this.internalParamName = internalParamName;
-            this.layerSourceService = layerSourceService;
             this.expressionParams = expressionParams;
-
-            if (!takeOwnership) {
-                foreach (var pair in ctrl.GetLayers().Zip(GetLayers(), (from, to) => (from, to))) {
-                    layerSourceService.CopySource(pair.from, pair.to);
-                }
-            }
         }
 
         private VFAvatarController(VFAvatarController source) : this(
@@ -40,7 +33,6 @@ namespace VF.Utils {
             source.vrcType,
             source.currentFeatureNumProvider,
             source.internalParamName,
-            source.layerSourceService,
             source.expressionParams
         ) {
             randomPrefix = source.randomPrefix;
@@ -64,12 +56,8 @@ namespace VF.Utils {
             return "[VF" + currentFeatureNumProvider() + "] " + name;
         }
 
-        public override VFLayer NewLayer(string name, int insertAt = -1) {
-            var newLayer = base.NewLayer(name, insertAt);
-            layerSourceService.SetSourceToCurrent(newLayer);
-            layerSourceService.MarkCreated(newLayer);
-            return newLayer;
-        }
+        protected override VFLayer.LayerSource NewLayerSource(string name) =>
+            new(name, vrcType.ToString(), createdByVrcFury: true);
 
         public IList<VFLayer> GetManagedLayers() {
             return GetLayers().Where(l => IsManaged(l)).ToArray();
@@ -79,7 +67,7 @@ namespace VF.Utils {
         }
 
         private bool IsManaged(VFLayer layer) {
-            return layerSourceService.GetSource(layer) != LayerSourceService.AvatarDescriptorSource;
+            return layer.sourceOwner != AvatarDescriptorSource;
         }
 
         private readonly int randomPrefix = (new System.Random()).Next(100_000_000, 999_999_999);
@@ -127,11 +115,6 @@ namespace VF.Utils {
         public VFCondition IsMmd() {
             return GetOrCreateBool("Seated").IsFalse()
                 .And(GetOrCreateBool("InStation").IsTrue());
-        }
-
-        [CanBeNull]
-        public string GetLayerOwner(VFLayer layer) {
-            return layerSourceService.GetSource(layer);
         }
 
         public void ForEachClip(Action<VFClip> action) {

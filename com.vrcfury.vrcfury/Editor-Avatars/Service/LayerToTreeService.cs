@@ -26,7 +26,6 @@ namespace VF.Service {
         private VFAvatarController fx => controllers.GetFx();
         [VFAutowired] private readonly VFGameObject avatarObject;
         [VFAutowired] private readonly ValidateBindingsService validateBindingsService;
-        [VFAutowired] private readonly LayerSourceService layerSourceService;
         [VFAutowired] private readonly CleanupEmptyLayersService cleanupEmptyLayers;
         [VFAutowired] private readonly WorkLogService workLog;
 
@@ -138,7 +137,7 @@ namespace VF.Service {
                 // flattened down to a single clip later on. This means it's unsafe for us to optimize rotations in a blendtree here.
                 // If we didn't create the layer (it came from the descriptor or a full controller), then it should still be safe
                 // to optimize.
-                if (state.motion is VFTree && !layerSourceService.DidCreate(layer)) return false;
+                if (state.motion is VFTree && !layer.source.createdByVrcFury) return false;
                 return new AnimatorIterator.Clips().From(state.motion)
                     .SelectMany(clip => clip.GetAllBindings())
                     .Where(binding => validateBindingsService.IsValid(binding, avatarObject))
@@ -303,7 +302,7 @@ namespace VF.Service {
             if (state.motion == null) return null;
 
             if (state.motion.IsStatic()) {
-                return state.motion.EvaluateMotion(1);
+                return state.motion.EvaluateMotion(1, state);
             }
 
             if (!state.motion.IsTwoState()) {
@@ -322,8 +321,8 @@ namespace VF.Service {
                 throw new DoNotOptimizeException(Tr("layerToTreeService.containsATreeChild", state.name));
             }
 
-            var startMotion = state.motion.EvaluateMotion(0);
-            var endMotion = state.motion.EvaluateMotion(1);
+            var startMotion = state.motion.EvaluateMotion(0, state);
+            var endMotion = state.motion.EvaluateMotion(1, state);
 
             if (state.timeParameterActive) {
                 // TODO: This could also break if the animation tangents are not linear

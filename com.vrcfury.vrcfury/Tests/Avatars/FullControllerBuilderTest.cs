@@ -297,17 +297,19 @@ namespace VF.Tests {
             public readonly GlobalsService globals = new GlobalsService {
                 allBuildersInRun = new List<FeatureBuilder>()
             };
-            private readonly LayerSourceService sources = new LayerSourceService();
             public readonly VFAvatarController controller;
 
-            public Build(VRCAvatarDescriptor.AnimLayerType type = VRCAvatarDescriptor.AnimLayerType.Base,
-                string originalOwner = LayerSourceService.AvatarDescriptorSource) {
-                controller = new VFAvatarController(VFController.Create(), type, () => 0, null, sources);
-                foreach (var name in new[] { "AvatarA", "AvatarB" }) {
-                    var layer = controller.NewLayer(name);
-                    layer.NewState(name);
-                    sources.SetSource(layer, originalOwner);
-                }
+            public Build(
+                VRCAvatarDescriptor.AnimLayerType type = VRCAvatarDescriptor.AnimLayerType.Base,
+                string originalOwner = VFAvatarController.AvatarDescriptorSource
+            ) {
+                var original = VFController.Create();
+                BuildScope.Run(originalOwner, () => {
+                    foreach (var name in new[] { "AvatarA", "AvatarB" }) {
+                        original.NewLayer(name).NewState(name);
+                    }
+                });
+                controller = new VFAvatarController(original, type, () => 0, null);
             }
 
             public void Merge(string name, bool overwrite) {
@@ -315,15 +317,13 @@ namespace VF.Tests {
                     model = new FullController { overwriteLocomotion = overwrite }
                 };
                 typeof(FullControllerBuilder).VFField("globals").SetValue(builder, globals);
-                typeof(FullControllerBuilder).VFField("layerSourceService").SetValue(builder, sources);
                 globals.allBuildersInRun.Add(builder);
-                var from = VFController.Create();
-                from.NewLayer(name + "A").NewState(name + "A");
-                from.NewLayer(name + "B").NewState(name + "B");
-                BuildScope.Run(
-                    name,
-                    () => typeof(FullControllerBuilder).VFMethod("Merge").Invoke(builder, new object[] { from, controller })
-                );
+                BuildScope.Run(name, () => {
+                    var from = VFController.Create();
+                    from.NewLayer(name + "A").NewState(name + "A");
+                    from.NewLayer(name + "B").NewState(name + "B");
+                    typeof(FullControllerBuilder).VFMethod("Merge").Invoke(builder, new object[] { from, controller });
+                });
             }
 
             public string[] States => controller.layers.Select(layer => layer.allStates.Single().name).ToArray();
@@ -339,7 +339,7 @@ namespace VF.Tests {
         [Test]
         public void OptionControlsWhetherDescriptorLayersSurvive(
             [Values] bool overwrite,
-            [Values(LayerSourceService.AvatarDescriptorSource, LayerSourceService.VrcDefaultSource)] string originalOwner,
+            [Values(VFAvatarController.AvatarDescriptorSource, VFAvatarController.VrcDefaultSource)] string originalOwner,
             [ValueSource(nameof(LocomotionTypes))] VRCAvatarDescriptor.AnimLayerType type) {
             var build = new Build(type, originalOwner);
             build.Merge("Imported", overwrite);

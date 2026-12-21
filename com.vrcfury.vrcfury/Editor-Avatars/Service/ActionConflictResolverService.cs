@@ -30,11 +30,11 @@ namespace VF.Service {
             var isValid = validateBindingsService.ForUnchangingHierarchy(avatarObject);
             var animatedLayersByOwner = action.GetLayers()
                 .Where(layer => layer.hasDefaultState && validateBindingsService.HasValidBinding(layer, isValid))
-                .ToLookup(action.GetLayerOwner);
+                .ToLookup(layer => layer.sourceOwner);
 
             foreach (var controller in usedControllers) {
                 foreach (var layer in controller.GetLayers()) {
-                    var layerOwner = controller.GetLayerOwner(layer);
+                    var layerOwner = layer.sourceOwner;
                     layer.RewriteBehaviours<VRCPlayableLayerControl>((behaviour, playableControl) => {
                         if (playableControl.layer != VRC_PlayableLayerControl.BlendableLayer.Action) return behaviour;
                         if (!animatedLayersByOwner.Contains(layerOwner)) return null;

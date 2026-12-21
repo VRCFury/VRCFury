@@ -18,10 +18,10 @@ namespace VF.Utils {
             foreach (var controller in controllers) {
                 foreach (var clip in controller.GetClips()) {
                     // Remove the old names first so a simultaneous rename can swap two shapes.
-                    var curves = clip.GetFloatCurves(Matches);
+                    var curves = clip.curveEntries.Where(p => p.Value.curve.IsFloat && Matches(p.Key)).ToArray();
                     foreach (var (binding, _) in curves) clip.SetCurve(binding, null);
-                    foreach (var (binding, curve) in curves)
-                        clip.SetCurve(binding.WithPropertyName(properties[binding.propertyName]), curve);
+                    foreach (var (binding, entry) in curves)
+                        clip.SetEntry(binding.WithPropertyName(properties[binding.propertyName]), entry);
                 }
             }
         }

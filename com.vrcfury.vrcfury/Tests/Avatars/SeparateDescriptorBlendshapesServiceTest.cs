@@ -4,6 +4,7 @@ using NUnit.Framework;
 using UnityEngine;
 using VF.Builder;
 using VF.Injector;
+using VF.Model;
 using VF.Service;
 using VF.Utils;
 using VF.Utils.Controller;
@@ -73,7 +74,14 @@ namespace VF.Tests {
             avatar.customEyeLookSettings.eyelidsBlendshapes = new[] { 0, 1, -1 };
             var clip = Animate(skin);
 
-            injector.GetService<SeparateDescriptorBlendshapesService>().Apply();
+            var service = injector.GetService<SeparateDescriptorBlendshapesService>();
+            BuildScope.Run("Separate", root, service.Apply);
+            injector.GetService<AnimationBindingReportService>().AddAnimationSources();
+            var changes = skin.owner().GetComponent<VRCFuryDebugInfo>().propertyChanges;
+            Assert.That(changes, Has.Length.EqualTo(2));
+            Assert.That(changes[0].change, Is.EqualTo("blendShape.VF_Animated_Animated   0 → 25"));
+            Assert.That(changes[1].change, Is.EqualTo("blendShape.Animated   25 → 0"));
+            Assert.That(changes[0].owner, Is.EqualTo(root));
 
             Assert.That(clip.GetFloatBindings()[0].propertyName,
                 Is.EqualTo("blendShape." + skin.sharedMesh.GetBlendShapeName(2)));

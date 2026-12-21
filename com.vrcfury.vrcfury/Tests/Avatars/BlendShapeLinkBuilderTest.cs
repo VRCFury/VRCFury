@@ -1,10 +1,48 @@
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
+using VF.Builder;
 using VF.Feature;
+using VF.Feature.Base;
+using VF.Model;
 using VF.Model.Feature;
+using VF.Service;
+using VF.Utils;
+using VRC.SDK3.Avatars.Components;
 
 namespace VF.Tests {
     internal class BlendShapeLinkBuilderTest {
+        [Test]
+        public void ReportsOnlyChangedWeightsUnderTheLinkOwner() {
+            var root = new GameObject("Avatar");
+            var baseMesh = new Mesh();
+            var linkedMesh = new Mesh();
+            try {
+                var injector = VRCFuryInjectorBuilder.GetInjector(root.AddComponent<VRCAvatarDescriptor>());
+                var baseSkin = CreateSkin(root, "Base", baseMesh, "Smile", "Blink");
+                var linked = CreateSkin(root, "Linked", linkedMesh, "Smile", "Blink");
+                baseSkin.SetBlendShapeWeight(0, 75);
+                linked.SetBlendShapeWeight(0, 25);
+                var model = new BlendShapeLink {
+                    baseObj = baseSkin.name,
+                    linkSkins = { new BlendShapeLink.LinkSkin { renderer = linked } }
+                };
+                var builder = (BlendShapeLinkBuilder)FeatureFinder.GetBuilder(model, root, injector);
+                BuildScope.Run("Link", root, builder.Apply);
+                injector.GetService<AnimationBindingReportService>().AddAnimationSources();
+
+                Assert.That(linked.GetBlendShapeWeight(0), Is.EqualTo(75));
+                var change = linked.owner().GetComponent<VRCFuryDebugInfo>().propertyChanges.Single();
+                Assert.That(change.owner, Is.EqualTo(root));
+                Assert.That(change.componentPath, Is.EqualTo("Link"));
+                Assert.That(change.change, Is.EqualTo("Smile   25 → 75"));
+            } finally {
+                Object.DestroyImmediate(root);
+                Object.DestroyImmediate(baseMesh);
+                Object.DestroyImmediate(linkedMesh);
+            }
+        }
+
         [TestCase(false)]
         [TestCase(true)]
         public void MatchesExactNamesBeforeUnambiguousLooseNames(bool exactMatch) {

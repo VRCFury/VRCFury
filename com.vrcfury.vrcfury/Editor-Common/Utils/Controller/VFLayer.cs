@@ -10,6 +10,30 @@ using VF.Utils;
 
 namespace VF.Utils.Controller {
     internal class VFLayer : VFPrettyNamed {
+        internal readonly struct LayerSource {
+            public readonly RuntimeAnimatorController controller;
+            public readonly string name;
+            public readonly string playableLayer;
+            public readonly BuildScope.Snapshot scope;
+            public readonly bool createdByVrcFury;
+
+            public LayerSource(
+                string name,
+                string playableLayer = null,
+                RuntimeAnimatorController controller = null,
+                BuildScope.Snapshot scope = null,
+                bool createdByVrcFury = false
+            ) {
+                this.name = name;
+                this.playableLayer = playableLayer;
+                this.controller = controller;
+                this.scope = scope ?? BuildScope.Capture();
+                this.createdByVrcFury = createdByVrcFury;
+            }
+        }
+
+        internal LayerSource source { get; private set; }
+        internal string sourceOwner => source.scope?.Description ?? "";
         private VFController controller;
         private VFMask maskValue;
         private VFStateMachine stateMachineValue;
@@ -49,6 +73,12 @@ namespace VF.Utils.Controller {
             VFLoadContext context
         ) {
             var layer = new VFLayer(controller);
+            layer.source = new LayerSource(
+                rawLayer.name,
+                context.SourcePlayableLayer,
+                controller.GetSourceAsset() as RuntimeAnimatorController,
+                context.LayerScope
+            );
             layer.name = rawLayer.name;
             layer.weight = rawLayer.defaultWeight;
             layer.blendingMode = rawLayer.blendingMode;
@@ -61,8 +91,9 @@ namespace VF.Utils.Controller {
             return layer;
         }
 
-        public static VFLayer Create(VFController controller, string name) {
+        public static VFLayer Create(VFController controller, string name, LayerSource source) {
             var layer = new VFLayer(controller) {
+                source = source,
                 name = name,
                 weight = 1
             };
@@ -73,6 +104,7 @@ namespace VF.Utils.Controller {
 
         public VFLayer Clone(VFController newController, VFCloneContext context) {
             var output = new VFLayer(newController) {
+                source = source,
                 name = name,
                 weight = weight,
                 blendingMode = blendingMode,

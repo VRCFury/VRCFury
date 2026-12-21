@@ -29,7 +29,11 @@ namespace VF.Builder.Haptics {
             return candidate;
         }
 
-        public void OnAllSetsAvailable(Action<IReadOnlyList<ChannelSet>> callback) { CheckOpen(); allCallbacks.Add(callback); }
+        public void OnAllSetsAvailable(Action<IReadOnlyList<ChannelSet>> callback) {
+            CheckOpen();
+            var scope = BuildScope.Capture();
+            allCallbacks.Add(scope == null ? callback : channels => BuildScope.Run(scope, () => callback(channels)));
+        }
         internal void CheckOpen() {
             if (finished) throw new Exception(Tr("spsChannelContacts.spsChannelsHaveAlready"));
         }
