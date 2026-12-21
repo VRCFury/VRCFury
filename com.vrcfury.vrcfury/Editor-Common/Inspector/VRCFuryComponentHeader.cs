@@ -63,8 +63,6 @@ namespace VF.Inspector {
             var row = new VisualElement {
                 style = {
                     position = Position.Absolute,
-                    // Unity places the native header first in the inspector. Leave its top border visible.
-                    top = 1,
                     height = 20,
                     left = 18,
                     // Leave room for Unity's help, presets, and context menu buttons.
@@ -174,6 +172,12 @@ namespace VF.Inspector {
             }
 
             var row = RenderHeader(title);
+            // Prefab controls can precede the native header. Leave its top border visible.
+            row.style.top = nativeHeader.layout.y + 1;
+            void UpdatePosition(GeometryChangedEvent evt) {
+                row.style.top = evt.newRect.y + 1;
+            }
+            nativeHeader.RegisterCallback<GeometryChangedEvent>(UpdatePosition);
             row.AddToClassList("vrcfHeaderOverlay");
             row.styleSheets.Add(VRCFuryEditorUtils.GetResource<StyleSheet>("VRCFuryStyle.uss"));
             inspectorRoot.Insert(inspectorRoot.IndexOf(nativeHeader) + 1, row);
@@ -187,6 +191,7 @@ namespace VF.Inspector {
             }
 
             void Detach(DetachFromPanelEvent evt) {
+                nativeHeader.UnregisterCallback<GeometryChangedEvent>(UpdatePosition);
                 inspectorRoot.UnregisterCallback<PointerMoveEvent>(UpdateHover, TrickleDown.TrickleDown);
                 inspectorRoot.UnregisterCallback<PointerLeaveEvent>(ClearHover);
                 body.UnregisterCallback<DetachFromPanelEvent>(Detach);

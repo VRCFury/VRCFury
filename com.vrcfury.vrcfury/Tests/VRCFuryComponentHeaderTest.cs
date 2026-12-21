@@ -9,6 +9,29 @@ using VF.Localization;
 
 namespace VF.Tests {
     internal class VRCFuryComponentHeaderTest : InspectorTestBase {
+        [Test]
+        public void OverlayFollowsHeaderBelowPrefabControls() {
+            var owner = ScriptableObject.CreateInstance<Fields>();
+            try {
+                using var panel = new Panel(owner);
+                panel.ApplyEditorTheme();
+                panel.root.style.width = 500;
+                panel.root.style.height = 200;
+                var inspector = AddInspector(panel, "Toggle");
+                var header = inspector.Q("ComponentHeader");
+                var overlay = inspector.Q(className: "vrcfHeaderOverlay");
+                var controls = new VisualElement();
+                inspector.Insert(0, controls);
+                foreach (var height in new[] { 24, 0 }) {
+                    controls.style.height = height;
+                    panel.Layout();
+                    Assert.That(overlay.worldBound.yMin, Is.EqualTo(header.worldBound.yMin + 1));
+                }
+            } finally {
+                Object.DestroyImmediate(owner);
+            }
+        }
+
         [TestCase(false)]
         [TestCase(true)]
         public void BadgePreservesTheNativeHeaderBorders(bool collapsed) {
