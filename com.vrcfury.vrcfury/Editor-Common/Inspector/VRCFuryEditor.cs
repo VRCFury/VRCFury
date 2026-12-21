@@ -21,13 +21,8 @@ namespace VF.Inspector {
             public override VisualElement CreatePropertyGUI(SerializedProperty property) {
                 return FeatureFinder.RenderFeatureEditor(property, (title, bodyContent, builderType) => {
                     var wrapper = new VisualElement();
-
                     wrapper.Add(VRCFuryComponentHeader.CreateHeaderOverlay(title));
-
-                    var body = new VisualElement().AddTo(wrapper);
-                    body.Add(bodyContent);
-                    body.style.marginTop = 5;
-
+                    wrapper.Add(bodyContent);
                     return wrapper;
                 });
             }

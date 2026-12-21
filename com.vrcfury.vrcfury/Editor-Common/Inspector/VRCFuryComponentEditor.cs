@@ -76,12 +76,12 @@ namespace VF.Inspector {
         private readonly List<SerializedObject> previewObjects = new();
 
         public sealed override VisualElement CreateInspectorGUI() {
-            VisualElement versionLabel;
+            var versionRow = new VisualElement();
+            versionRow.AddToClassList("vfVersionRow");
             if (VRCFuryComponentEditor.getDebugLine != null) {
-                versionLabel = new Label(VRCFuryComponentEditor.getDebugLine.Invoke(target as UnityEngine.Component));
+                var versionLabel = new Label(VRCFuryComponentEditor.getDebugLine.Invoke(target as UnityEngine.Component));
                 versionLabel.AddToClassList("vfVersionLabel");
-            } else {
-                versionLabel = new VisualElement();
+                versionRow.Add(versionLabel);
             }
 
             var content = new VisualElement();
@@ -90,17 +90,17 @@ namespace VF.Inspector {
             VRCFuryComponentEditor.AddRepositoryWarnings(content);
 
             try {
-                content.Add(CreateInspectorGUIUnsafe(versionLabel));
+                content.Add(CreateInspectorGUIUnsafe(versionRow));
             } catch (Exception e) {
                 Debug.LogException(new Exception(Tr("vrcFuryComponentEditor.failedToRenderEditor2"), e));
-                content.Add(versionLabel);
                 content.Add(VRCFuryEditorUtils.Error(Tr("vrcFuryComponentEditor.failedToRenderEditor")));
             }
 
+            if (versionRow.childCount > 0) content.Insert(0, versionRow);
             return content;
         }
 
-        private VisualElement CreateInspectorGUIUnsafe(VisualElement versionLabel) {
+        private VisualElement CreateInspectorGUIUnsafe(VisualElement versionRow) {
             if (!(target is UnityEngine.Component c)) {
                 return VRCFuryEditorUtils.Error(Tr("vrcFuryComponentEditor.thisIsnTA"));
             }
@@ -117,20 +117,16 @@ namespace VF.Inspector {
             var isInstance = PrefabUtility.IsPartOfPrefabInstance(v);
 
             var container = new VisualElement();
-
-            if (isInstance) {
-                // We prevent users from adding overrides on prefabs, because it does weird things (at least in unity 2019)
-                // when you apply modifications to an object that lives within a SerializedReference. Some properties not overridden
-                // will just be thrown out randomly, and unity will dump a bunch of errors.
-                container.Add(CreatePrefabInstanceLabel(v));
-            }
-
-            container.Add(versionLabel);
-
             container.Add(CreateOverrideLabel());
 
             VisualElement body;
             if (isInstance) {
+                // We prevent users from adding overrides on prefabs, because it does weird things (at least in unity 2019)
+                // when you apply modifications to an object that lives within a SerializedReference. Some properties not overridden
+                // will just be thrown out randomly, and unity will dump a bunch of errors.
+                versionRow.Insert(0, CreatePrefabInstanceButton(v));
+                versionRow.style.paddingBottom = 2;
+
                 OnDestroy();
                 VRCFuryComponentEditor.CreateUpgradedClone(v, out dummyObject);
                 var copyGameObject = dummyObject.asVf();
@@ -234,32 +230,28 @@ namespace VF.Inspector {
             return overrideLabel;
         }
 
-        private VisualElement CreatePrefabInstanceLabel(UnityEngine.Component component) {
+        private Button CreatePrefabInstanceButton(UnityEngine.Component component) {
             void Open() {
                 var componentInBasePrefab = PrefabUtility.GetCorrespondingObjectFromOriginalSource(component);
                 var prefabPath = AssetDatabase.GetAssetPath(componentInBasePrefab);
                 UnityCompatUtils.OpenPrefab(prefabPath, component.owner());
             }
 
-            var row = new VisualElement().Row();
-            row.Add(new VisualElement().FlexGrow(1));
-
-            var label = new Button()
+            var button = new Button()
                 .OnClick(Open)
                 .Text(Tr("vrcFuryComponentEditor.editInPrefab"))
                 .TextAlign(TextAnchor.MiddleCenter)
                 .TextWrap()
-                .Padding(3, 5)
+                .Padding(2, 5)
                 .BorderColor(Color.black)
                 .BorderRadius(5)
                 .Margin(0, 10)
                 .Border(1);
-            label.style.borderTopRightRadius = 0;
-            label.style.borderTopLeftRadius = 0;
-            label.style.marginTop = -2;
-            label.style.borderTopWidth = 0;
-            row.Add(label);
-            return row;
+            button.style.paddingTop = 4;
+            button.style.borderTopRightRadius = 0;
+            button.style.borderTopLeftRadius = 0;
+            button.style.borderTopWidth = 0;
+            return button;
         }
     }
 }

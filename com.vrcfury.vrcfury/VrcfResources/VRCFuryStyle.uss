@@ -105,12 +105,21 @@ Vector4Field.VrcFuryEditorProp > .unity-vector4-field__input {
     padding-top: 9px;
 }
 
+.vfVersionRow {
+    /* Use InspectorElement's 2px top padding so the prefab tab meets the header. */
+    margin-top: -2px;
+    flex-direction: row-reverse;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
 .vfVersionLabel {
     -unity-text-align: middle-right;
     color: rgba(255,255,255,0.3);
-    font-size: 8px;
-    height: 8px;
-    margin-top: 0px;
-    margin-bottom: -3px;
+    font-size: 9px;
+    min-height: 12px;
+    white-space: normal;
+    margin-top: 0;
+    margin-bottom: 0;
     margin-right: 2px;
 }
