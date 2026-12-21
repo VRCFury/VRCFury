@@ -48,6 +48,73 @@ public class SpsPatcherTest {
         ENDCG
     }";
 
+    [Test]
+    public void LockedPcssShadowBiasCompilesForSpotlights() {
+        var id = Guid.NewGuid().ToString("N");
+        var path = $"Assets/Pcss_{id}.shader";
+        Material material = null;
+        string generated = null;
+        try {
+            File.WriteAllText(
+                path,
+                $@"Shader ""Hidden/Locked/PCSS4VRC/PCSS4Poi/Pro/{id}"" {{
+                SubShader {{ Pass {{
+                    Tags {{ ""LightMode"" = ""ForwardAdd"" }}
+                    CGPROGRAM
+                    #pragma target 5.0
+                    #pragma multi_compile_fwdadd_fullshadows
+                    #pragma vertex vert
+                    #pragma fragment pcssFrag
+                    {Common}
+                    VertexOutput vert(AppData data) {{
+                        VertexOutput output;
+                        output.position = data.vertex;
+                        return output;
+                    }}
+                    #if defined(SPOT) && defined(SHADOWS_DEPTH)
+                    inline float3 OffsetWorldPos(float3 worldPos) {{
+                        float3 worldPosOffset = float3(0, 0.015, 0);
+                        return worldPos + worldPosOffset;
+                    }}
+                    #endif
+                    float4 pcssFrag(VertexOutput input) : SV_Target {{
+                        #if defined(SPOT) && defined(SHADOWS_DEPTH)
+                        float biasStrength = input.position.x;
+                        0.0 *= biasStrength;
+                        0.015 *= biasStrength;
+                        0.0 *= biasStrength;
+                        return float4(OffsetWorldPos(input.position.xyz), 1);
+                        #else
+                        return 0;
+                        #endif
+                    }}
+                    ENDCG
+                }} }} }}"
+            );
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            material = new Material(AssetDatabase.LoadAssetAtPath<Shader>(path));
+            SpsPatcher.Patch(material, keepImports: false, hasBlendshapes: false);
+            generated = AssetDatabase.GetAssetPath(material.shader);
+            var pass = ShaderUtil.GetShaderData(material.shader).GetSerializedSubshader(0).GetPass(0);
+            var compiled = pass.CompileVariant(
+                ShaderType.Fragment,
+                new[] { "SPOT", "SHADOWS_DEPTH" },
+                ShaderCompilerPlatform.D3D,
+                BuildTarget.StandaloneWindows64
+            );
+            Assert.That(
+                compiled.Success,
+                Is.True,
+                string.Join("\n", compiled.Messages.Select(message => message.message))
+            );
+            Assert.That(compiled.ShaderData, Is.Not.Null.And.Not.Empty);
+        } finally {
+            if (material != null) UnityEngine.Object.DestroyImmediate(material);
+            if (generated != null) AssetDatabase.DeleteAsset(generated);
+            AssetDatabase.DeleteAsset(path);
+        }
+    }
+
     /** Compiles shared HLSL through a Category and skips passes excluded by Unity's package rules. */
     [Test]
     public void PatchesCategoryWithSharedHlslAndPackageRequirements() {
@@ -227,6 +294,41 @@ Shader ""{shaderName}"" {{
             foreach (var path in GeneratedShaders().Except(existing)) AssetDatabase.DeleteAsset(path);
             AssetDatabase.DeleteAsset(sourcePath);
             AssetDatabase.DeleteAsset(childPath);
+        }
+    }
+
+    [Test]
+    public void ReplacesRejectedShaderCacheEntry() {
+        var id = Guid.NewGuid().ToString("N");
+        var sourcePath = $"Assets/SpsReplace_{id}.shader";
+        string cachePath = null;
+        Material material = null;
+        try {
+            File.WriteAllText(
+                sourcePath,
+                $"Shader \"Hidden/VRCFury/Tests/{id}\" {{\nSubShader {{\n{UsePassTestPass}\n}}\n}}"
+            );
+            AssetDatabase.ImportAsset(sourcePath, ImportAssetOptions.ForceSynchronousImport);
+            var source = AssetDatabase.LoadAssetAtPath<Shader>(sourcePath);
+            material = new Material(source);
+            SpsPatcher.Patch(material, keepImports: false, hasBlendshapes: false);
+            cachePath = AssetDatabase.GetAssetPath(material.shader);
+            var expectedName = material.shader.name;
+
+            // Leave a cache file with no usable shader, without relying on a GPU compilation error.
+            material.shader = source;
+            Assert.That(AssetDatabase.DeleteAsset(cachePath), Is.True);
+            AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<BinaryContainer>(), cachePath);
+            Assert.That(AssetDatabase.LoadAssetAtPath<Shader>(cachePath), Is.Null);
+            using (VRCFuryAssetDatabase.WithAssetEditing()) {
+                SpsPatcher.Patch(material, keepImports: false, hasBlendshapes: false);
+            }
+            Assert.That(material.shader.name, Is.EqualTo(expectedName));
+            Assert.That(AssetDatabase.LoadAssetAtPath<Shader>(cachePath), Is.EqualTo(material.shader));
+        } finally {
+            if (material != null) UnityEngine.Object.DestroyImmediate(material);
+            if (cachePath != null) AssetDatabase.DeleteAsset(cachePath);
+            AssetDatabase.DeleteAsset(sourcePath);
         }
     }
 
