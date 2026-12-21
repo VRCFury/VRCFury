@@ -31,6 +31,41 @@ public class SpsPatcherTest {
         }
     }
 
+    // Keep HLSL directives outside disabled C# regions, where the compiler treats them as C# directives.
+    private static string LockedPcssShader(string id) => $@"Shader ""Hidden/Locked/PCSS4VRC/PCSS4Poi/Pro/{id}"" {{
+    SubShader {{ Pass {{
+        Tags {{ ""LightMode"" = ""ForwardAdd"" }}
+        CGPROGRAM
+        #pragma target 5.0
+        #pragma multi_compile_fwdadd_fullshadows
+        #pragma vertex vert
+        #pragma fragment pcssFrag
+        {Common}
+        VertexOutput vert(AppData data) {{
+            VertexOutput output;
+            output.position = data.vertex;
+            return output;
+        }}
+        #if defined(SPOT) && defined(SHADOWS_DEPTH)
+        inline float3 OffsetWorldPos(float3 worldPos) {{
+            float3 worldPosOffset = float3(0, 0.015, 0);
+            return worldPos + worldPosOffset;
+        }}
+        #endif
+        float4 pcssFrag(VertexOutput input) : SV_Target {{
+            #if defined(SPOT) && defined(SHADOWS_DEPTH)
+            float biasStrength = input.position.x;
+            0.0 *= biasStrength;
+            0.015 *= biasStrength;
+            0.0 *= biasStrength;
+            return float4(OffsetWorldPos(input.position.xyz), 1);
+            #else
+            return 0;
+            #endif
+        }}
+        ENDCG
+    }} }} }}";
+
 #if VRCSDK_HAS_MATERIAL_CONTACTS
     private const string UsePassTestPass = @"
     Pass {
@@ -55,42 +90,7 @@ public class SpsPatcherTest {
         Material material = null;
         string generated = null;
         try {
-            File.WriteAllText(
-                path,
-                $@"Shader ""Hidden/Locked/PCSS4VRC/PCSS4Poi/Pro/{id}"" {{
-                SubShader {{ Pass {{
-                    Tags {{ ""LightMode"" = ""ForwardAdd"" }}
-                    CGPROGRAM
-                    #pragma target 5.0
-                    #pragma multi_compile_fwdadd_fullshadows
-                    #pragma vertex vert
-                    #pragma fragment pcssFrag
-                    {Common}
-                    VertexOutput vert(AppData data) {{
-                        VertexOutput output;
-                        output.position = data.vertex;
-                        return output;
-                    }}
-                    #if defined(SPOT) && defined(SHADOWS_DEPTH)
-                    inline float3 OffsetWorldPos(float3 worldPos) {{
-                        float3 worldPosOffset = float3(0, 0.015, 0);
-                        return worldPos + worldPosOffset;
-                    }}
-                    #endif
-                    float4 pcssFrag(VertexOutput input) : SV_Target {{
-                        #if defined(SPOT) && defined(SHADOWS_DEPTH)
-                        float biasStrength = input.position.x;
-                        0.0 *= biasStrength;
-                        0.015 *= biasStrength;
-                        0.0 *= biasStrength;
-                        return float4(OffsetWorldPos(input.position.xyz), 1);
-                        #else
-                        return 0;
-                        #endif
-                    }}
-                    ENDCG
-                }} }} }}"
-            );
+            File.WriteAllText(path, LockedPcssShader(id));
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
             material = new Material(AssetDatabase.LoadAssetAtPath<Shader>(path));
             SpsPatcher.Patch(material, keepImports: false, hasBlendshapes: false);
