@@ -24,6 +24,31 @@ namespace VF.Tests {
         }
 
         [Test]
+        public void AttachesPendingChangesOnceAndSkipsDestroyedTargets() {
+            var root = new GameObject("Avatar");
+            try {
+                var injector = VRCFuryInjectorBuilder.GetInjector(CreateAvatarWithFx(root));
+                var state = injector.GetService<AvatarBindingStateService>();
+                var removed = GameObjects.Create("Removed", root);
+                var kept = GameObjects.Create("Kept", root);
+                state.RecordChange(removed, "Scale", 1, 2);
+                state.RecordChange(kept, "Scale", 1, 3);
+                var report = injector.GetService<AnimationBindingReportService>();
+                report.CollectAnimationSources();
+                Assert.That(root.asVf().GetComponentsInSelfAndChildren<VRCFuryDebugInfo>(), Is.Empty);
+
+                Object.DestroyImmediate((GameObject)removed);
+                report.AttachDebugComponents();
+                report.AttachDebugComponents();
+                var debug = root.asVf().GetComponentsInSelfAndChildren<VRCFuryDebugInfo>().Single();
+                Assert.That(debug.owner(), Is.EqualTo(kept));
+                Assert.That(debug.propertyChanges.Single().change, Does.Contain("1 → 3"));
+            } finally {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
         public void SharedLayerReportsOnlySurvivingCurvesWithTheirOwnWriters() {
             var root = new GameObject("Avatar");
             try {
@@ -50,7 +75,9 @@ namespace VF.Tests {
                         : b));
                     controllers.GetFx().NewLayer("Shared").NewState("On").WithAnimation(copy);
                 });
-                injector.GetService<AnimationBindingReportService>().AddAnimationSources();
+                var report = injector.GetService<AnimationBindingReportService>();
+                report.CollectAnimationSources();
+                report.AttachDebugComponents();
                 var sources = target.GetComponent<VRCFuryDebugInfo>().animationSources;
                 Assert.That(sources, Has.Length.EqualTo(2));
                 Assert.That(sources.Single(s => s.owner == (GameObject)first).property, Is.EqualTo("Transform / m_LocalPosition"));
@@ -79,7 +106,9 @@ namespace VF.Tests {
                     skin,
                     new Dictionary<string, string> { ["Old"] = "New" }
                 ));
-                injector.GetService<AnimationBindingReportService>().AddAnimationSources();
+                var report = injector.GetService<AnimationBindingReportService>();
+                report.CollectAnimationSources();
+                report.AttachDebugComponents();
                 var source = skin.owner().GetComponent<VRCFuryDebugInfo>().animationSources.Single();
                 Assert.That(source.owner, Is.EqualTo((GameObject)owner));
                 Assert.That(source.property, Is.EqualTo("SkinnedMeshRenderer / blendShape.New"));
@@ -105,7 +134,9 @@ namespace VF.Tests {
                 layer.mask = VFMask.Empty();
                 layer.mask.SetTransforms(new[] { "Allowed" });
                 layer.NewState("On").WithAnimation(clip);
-                injector.GetService<AnimationBindingReportService>().AddAnimationSources();
+                var report = injector.GetService<AnimationBindingReportService>();
+                report.CollectAnimationSources();
+                report.AttachDebugComponents();
                 var scale = allowed.GetComponent<VRCFuryDebugInfo>().animationSources.Single();
                 Assert.That(scale.property, Is.EqualTo("Transform / m_LocalScale"));
                 var active = blocked.GetComponent<VRCFuryDebugInfo>().animationSources.Single();
@@ -138,7 +169,9 @@ namespace VF.Tests {
                 animators.ApplyBefore();
                 animators.GetSubControllers();
                 moved.SetParent(root, false);
-                injector.GetService<AnimationBindingReportService>().AddAnimationSources();
+                var report = injector.GetService<AnimationBindingReportService>();
+                report.CollectAnimationSources();
+                report.AttachDebugComponents();
                 Assert.That(moved.GetComponent<VRCFuryDebugInfo>(), Is.Null);
                 var sources = jaw.GetComponent<VRCFuryDebugInfo>().animationSources;
                 Assert.That(sources.Single(s => s.owner == root).property, Is.EqualTo("lipSyncJawBone"));
@@ -173,7 +206,9 @@ namespace VF.Tests {
                 pb.rootTransform = chain;
                 pb.ignoreTransforms.Add(ignored);
 
-                VRCFuryInjectorBuilder.GetInjector(avatar).GetService<AnimationBindingReportService>().AddAnimationSources();
+                var report = VRCFuryInjectorBuilder.GetInjector(avatar).GetService<AnimationBindingReportService>();
+                report.CollectAnimationSources();
+                report.AttachDebugComponents();
                 var affected = targetField == null ? host : target;
                 var origin = affected.GetComponent<VRCFuryDebugInfo>().animationSources.Single();
                 Assert.That(origin.owner, Is.EqualTo((GameObject)host));
@@ -202,7 +237,9 @@ namespace VF.Tests {
                 var disabled = GameObjects.Create("Disabled", root).AddComponent<VRCContactReceiver>();
                 disabled.writeToMaterials = false;
                 disabled.shaderTargetRenderers = new Renderer[] { renderer };
-                VRCFuryInjectorBuilder.GetInjector(avatar).GetService<AnimationBindingReportService>().AddAnimationSources();
+                var report = VRCFuryInjectorBuilder.GetInjector(avatar).GetService<AnimationBindingReportService>();
+                report.CollectAnimationSources();
+                report.AttachDebugComponents();
                 var sources = target.GetComponent<VRCFuryDebugInfo>().animationSources;
                 Assert.That(sources.All(s => s.owner == root), Is.True);
                 Assert.That(
@@ -256,7 +293,9 @@ namespace VF.Tests {
                 masked.mask = VFMask.Empty();
                 masked.mask.SetHumanoidBodyPartActive(AvatarMaskBodyPart.LeftFingers, true);
                 masked.NewState("Masked").WithAnimation(clip);
-                injector.GetService<AnimationBindingReportService>().AddAnimationSources();
+                var report = injector.GetService<AnimationBindingReportService>();
+                report.CollectAnimationSources();
+                report.AttachDebugComponents();
                 var bones = injector.GetService<VRCFArmatureCache>().GetAllBones();
                 string Property(HumanBodyBones bone) =>
                     bones[bone].GetComponent<VRCFuryDebugInfo>().animationSources.Single().property;
@@ -317,7 +356,9 @@ namespace VF.Tests {
                 injector.GetService<LayerToTreeService>().Apply();
                 injector.GetService<TreeFlatteningService>().Optimize();
                 Assert.That(fx.GetClips().Count(), Is.EqualTo(1));
-                injector.GetService<AnimationBindingReportService>().AddAnimationSources();
+                var report = injector.GetService<AnimationBindingReportService>();
+                report.CollectAnimationSources();
+                report.AttachDebugComponents();
                 var sources = prop.GetComponent<VRCFuryDebugInfo>().animationSources;
                 Assert.That(sources, Has.Length.EqualTo(2));
                 Assert.That(sources.Single(s => s.state == show).clip, Is.EqualTo(first));
@@ -379,7 +420,8 @@ namespace VF.Tests {
                     fx.TakeOwnershipOf(imported);
                 }
                 var report = injector.GetService<AnimationBindingReportService>();
-                report.AddAnimationSources();
+                report.CollectAnimationSources();
+                report.AttachDebugComponents();
                 var source = target.asVf().GetComponent<VRCFuryDebugInfo>().animationSources.Single();
                 Assert.That(source.layer, Is.EqualTo(moveGestureToFx ? "Gesture / AFK" : "FX / AFK"));
                 Assert.That(source.controller, Is.EqualTo(original));
@@ -424,8 +466,10 @@ namespace VF.Tests {
                 BuildScope.Run("Other toggle", root, () => fx.NewLayer("Other").NewState("On").WithAnimation(on));
 
                 var report = injector.GetService<AnimationBindingReportService>();
-                report.AddAnimationSources();
+                report.CollectAnimationSources();
+                Assert.That(hoodie.asVf().GetComponent<VRCFuryDebugInfo>(), Is.Null);
                 fx.GetLayer(0).Remove();
+                report.AttachDebugComponents();
                 copy = Object.Instantiate(root);
                 var debug = copy.asVf().GetComponentsInSelfAndChildren<VRCFuryDebugInfo>().Single();
                 Assert.That(debug.owner().name, Is.EqualTo("Hoodie"));

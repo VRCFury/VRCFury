@@ -23,7 +23,9 @@ namespace VF.Tests {
                 clip.SetCurve(renderer, "material._Color.r", 0f);
                 clip.SetCurve(renderer, "m_Materials.Array.data[0]", replacement);
                 injector.GetService<AvatarBindingStateService>().ApplyClip(clip, "Swap");
-                injector.GetService<AnimationBindingReportService>().AddAnimationSources();
+                var report = injector.GetService<AnimationBindingReportService>();
+                report.CollectAnimationSources();
+                report.AttachDebugComponents();
 
                 var changes = renderer.owner().GetComponent<VRCFuryDebugInfo>().propertyChanges;
                 Assert.That(changes, Has.Length.EqualTo(2));
@@ -50,7 +52,8 @@ namespace VF.Tests {
                 BuildScope.Run("First", root, () => bindingState.ApplyClip(clip, "First"));
                 bindingState.ApplyClip(clip, "No change");
                 var report = injector.GetService<AnimationBindingReportService>();
-                report.AddAnimationSources();
+                report.CollectAnimationSources();
+                report.AttachDebugComponents();
                 var change = obj.asVf().GetComponent<VRCFuryDebugInfo>().propertyChanges.Single();
                 Assert.That(change.componentPath, Is.EqualTo("First"));
                 Assert.That(change.owner, Is.EqualTo(root));

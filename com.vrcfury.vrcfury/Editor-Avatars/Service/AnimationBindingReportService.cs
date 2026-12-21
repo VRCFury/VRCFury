@@ -18,6 +18,7 @@ using VRC.SDKBase;
 using AnimationSource = VF.Model.VRCFuryDebugInfo.AnimationSource;
 using Bone = UnityEngine.HumanBodyBones;
 using Part = UnityEngine.AvatarMaskBodyPart;
+using PropertyChange = VF.Model.VRCFuryDebugInfo.PropertyChange;
 
 namespace VF.Service {
     [VFService]
@@ -31,8 +32,14 @@ namespace VF.Service {
         [VFAutowired] private readonly VRCAvatarDescriptor avatar;
         [VFAutowired] private readonly VRCFuryInjector injector;
 
+        private readonly List<(VFGameObject target, AnimationSource[] sources, PropertyChange[] changes)> pending = new();
+
+        /**
+         * Capture the original bindings during validation, but wait until after optimization to
+         * expose their asset references. AAO deep-clones a controller per referencing component.
+         */
         [FeatureBuilderAction(FeatureOrder.Validation, 1)]
-        public void AddAnimationSources() {
+        public void CollectAnimationSources() {
             if (IsActuallyUploadingHook.Get()) return;
             var sources = new VFMultimapSet<VFGameObject, AnimationSource>();
             // Show direct drivers before the expanded controller trees push them out of view.
@@ -52,9 +59,11 @@ namespace VF.Service {
             }
             foreach (var obj in sources.GetKeys().Union(bindingState.changes.GetKeys())) {
                 if (obj == null) continue;
-                var debug = obj.AddComponent<VRCFuryDebugInfo>();
-                if (sources.TryGetValue(obj, out var animations)) debug.animationSources = animations.ToArray();
-                if (bindingState.changes.TryGetValue(obj, out var changes)) debug.propertyChanges = changes.ToArray();
+                pending.Add((
+                    obj,
+                    sources.TryGetValue(obj, out var animations) ? animations.ToArray() : null,
+                    bindingState.changes.TryGetValue(obj, out var changes) ? changes.ToArray() : null
+                ));
             }
             bindingState.changes.Clear();
 
@@ -123,6 +132,16 @@ namespace VF.Service {
                     }
                 }
             }
+        }
+
+        public void AttachDebugComponents() {
+            foreach (var (target, sources, changes) in pending) {
+                if (target == null) continue;
+                var debug = target.AddComponent<VRCFuryDebugInfo>();
+                debug.animationSources = sources;
+                debug.propertyChanges = changes;
+            }
+            pending.Clear();
         }
 
         /** Record direct runtime writers, excluding inputs such as constraint sources and contact roots. */

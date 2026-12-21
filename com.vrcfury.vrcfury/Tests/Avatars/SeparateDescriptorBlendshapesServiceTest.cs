@@ -76,7 +76,9 @@ namespace VF.Tests {
 
             var service = injector.GetService<SeparateDescriptorBlendshapesService>();
             BuildScope.Run("Separate", root, service.Apply);
-            injector.GetService<AnimationBindingReportService>().AddAnimationSources();
+            var report = injector.GetService<AnimationBindingReportService>();
+            report.CollectAnimationSources();
+            report.AttachDebugComponents();
             var changes = skin.owner().GetComponent<VRCFuryDebugInfo>().propertyChanges;
             Assert.That(changes, Has.Length.EqualTo(2));
             Assert.That(changes[0].change, Is.EqualTo("blendShape.VF_Animated_Animated   0 → 25"));

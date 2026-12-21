@@ -29,7 +29,9 @@ namespace VF.Tests {
                 };
                 var builder = (BlendShapeLinkBuilder)FeatureFinder.GetBuilder(model, root, injector);
                 BuildScope.Run("Link", root, builder.Apply);
-                injector.GetService<AnimationBindingReportService>().AddAnimationSources();
+                var report = injector.GetService<AnimationBindingReportService>();
+                report.CollectAnimationSources();
+                report.AttachDebugComponents();
 
                 Assert.That(linked.GetBlendShapeWeight(0), Is.EqualTo(75));
                 var change = linked.owner().GetComponent<VRCFuryDebugInfo>().propertyChanges.Single();
