@@ -38,54 +38,26 @@ namespace VF.Tests {
 
         [Test]
         public void ParallelImportUsesCurrentKaiserSettings() {
-            if (HarmonyTest.PatchingError != null) Assert.Ignore(HarmonyTest.PatchingError);
-            const string settingsPath = "ProjectSettings/Packages/com.vrchat.base/settings.json";
-            var path = AssetDatabase.GenerateUniqueAssetPath("Assets/VRCFuryKaiserTest.png");
-            var mode = AssetDatabase.ActiveRefreshImportMode;
-            var workers = AssetDatabase.DesiredWorkerCount;
-            var originalFile = File.Exists(settingsPath) ? File.ReadAllBytes(settingsPath) : null;
-            var type = ReflectionUtils.GetTypeFromAnyAssembly("VRC.SDKBase.Editor.VRCPackageSettings");
-            var settings = type.VFStaticMethod("get_Instance").Invoke(null, null);
-            var originalSettings = EditorJsonUtility.ToJson(settings);
-            try {
-                AssetDatabase.DesiredWorkerCount = 2;
-                AssetDatabase.ActiveRefreshImportMode = AssetDatabase.RefreshImportMode.OutOfProcessPerQueue;
-                WriteTexture(path);
-                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
-
-                Hash128 Import(bool enabled, bool conservative = false, bool box = false) {
-                    type.VFField("dpidMipmaps").SetValue(settings, enabled);
-                    type.VFField("dpidConservative").SetValue(settings, conservative);
-                    typeof(FixParallelImportSettingsHook).VFStaticMethod("SaveSettings").Invoke(null, null);
-                    var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-                    importer.mipmapEnabled = true;
-                    importer.textureCompression = TextureImporterCompression.Uncompressed;
-                    importer.mipmapFilter = box ? TextureImporterMipFilter.BoxFilter : TextureImporterMipFilter.KaiserFilter;
-                    importer.SaveAndReimport();
-                    return AssetDatabase.LoadAssetAtPath<Texture2D>(path).imageContentsHash;
+            ParallelTextureImport.Run(
+                "VRCFuryKaiserTest.png",
+                WriteTexture,
+                importer => importer.textureCompression = TextureImporterCompression.Uncompressed,
+                import => {
+                    var kaiser = import(false);
+                    var dpid = import(true);
+                    var conservative = import(true, conservative: true);
+                    if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null || !SystemInfo.supportsComputeShaders) {
+                        Assert.AreEqual(kaiser, dpid);
+                        Assert.AreEqual(kaiser, conservative);
+                    } else {
+                        Assert.AreNotEqual(kaiser, dpid);
+                        Assert.AreNotEqual(kaiser, conservative);
+                        Assert.AreNotEqual(dpid, conservative);
+                    }
+                    Assert.AreEqual(kaiser, import(false));
+                    Assert.AreEqual(import(false, box: true), import(true, box: true));
                 }
-
-                var kaiser = Import(false);
-                var dpid = Import(true);
-                var conservative = Import(true, conservative: true);
-                if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null || !SystemInfo.supportsComputeShaders) {
-                    Assert.AreEqual(kaiser, dpid);
-                    Assert.AreEqual(kaiser, conservative);
-                } else {
-                    Assert.AreNotEqual(kaiser, dpid);
-                    Assert.AreNotEqual(kaiser, conservative);
-                    Assert.AreNotEqual(dpid, conservative);
-                }
-                Assert.AreEqual(kaiser, Import(false));
-                Assert.AreEqual(Import(false, box: true), Import(true, box: true));
-            } finally {
-                AssetDatabase.ActiveRefreshImportMode = mode;
-                AssetDatabase.DesiredWorkerCount = workers;
-                EditorJsonUtility.FromJsonOverwrite(originalSettings, settings);
-                if (originalFile == null) File.Delete(settingsPath);
-                else File.WriteAllBytes(settingsPath, originalFile);
-                AssetDatabase.DeleteAsset(path);
-            }
+            );
         }
 
         private static void WriteTexture(string path) {

@@ -74,6 +74,11 @@
     },
     {
       "name": "com.vrchat.base",
+      "expression": "3.7.1",
+      "define": "VRCSDK_HAS_DPID"
+    },
+    {
+      "name": "com.vrchat.base",
       "expression": "3.7.5",
       "define": "VRCSDK_HAS_PACKAGE_SETTINGS"
     },
