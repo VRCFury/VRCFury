@@ -10,6 +10,8 @@ namespace VF.Hooks.VrcsdkFixes {
      * Unity imports normals as linear even when the serialized sRGB flag is set.
      * For PSDs the SDK samples that linear texture in place, then encodes the
      * generated mips as sRGB, turning a neutral 0.5 into roughly 0.74.
+     *
+     * https://feedback.vrchat.com/sdk-bug-reports/p/kaiser-dpid-filtering-causes-texture-corruption-on-normal-map-saved-as-psd
      */
     internal static class FixDpidNormalMapHook {
         private abstract class Reflection : ReflectionHelper {
