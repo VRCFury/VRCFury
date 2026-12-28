@@ -653,12 +653,27 @@ namespace VF.Tests {
             }
         }
 
-        [TestCase(false)]
-        [TestCase(true)]
-        public void FullControllerRejectsFaceTrackingMeshesConfiguredOnDescriptor(bool enabled) {
+        [Test]
+        public void FullControllerIgnoresDescriptorMeshesWhenFaceTrackingIsDisabled() {
             using (var build = new Build()) {
                 var skin = build.Skin("BaseMesh");
-                build.avatar.enableFaceTracking = enabled;
+                build.avatar.enableFaceTracking = false;
+                build.NativeMesh(skin);
+                build.NativeMesh(build.Skin("Unused"));
+                build.Full(skin.gameObject);
+                build.Run();
+                Assert.That(build.avatar.enableFaceTracking, Is.True);
+                Assert.That(build.avatar.faceTrackingMeshes, Is.EqualTo(new[] { skin }));
+                var set = build.avatar.faceTrackingBlendshapesSetList.Single();
+                Assert.That(skin.HasBlendshape(set.faceTrackingBlendshapeNames[(int)VRCAvatarDescriptor.FaceTrackingKey.JawOpen]), Is.True);
+            }
+        }
+
+        [Test]
+        public void FullControllerRejectsMeshesWhenDescriptorFaceTrackingIsEnabled() {
+            using (var build = new Build()) {
+                var skin = build.Skin("BaseMesh");
+                build.avatar.enableFaceTracking = true;
                 build.NativeMesh(skin);
                 var error = Assert.Throws<VF.Exceptions.VRCFBuilderException>(() => build.Full(skin.gameObject));
                 Assert.That(error.Message, Does.Contain("BaseMesh").And.Contain("already configured on the avatar descriptor"));

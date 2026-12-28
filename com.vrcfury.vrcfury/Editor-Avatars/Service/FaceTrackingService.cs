@@ -109,11 +109,11 @@ namespace VF.Service {
         public void CaptureInitialState() {
             if (captured) return;
             captured = true;
+            NormalizeDescriptor();
+            if (!avatar.enableFaceTracking) return;
             var nativeMeshes = (avatar.faceTrackingMeshes ?? Enumerable.Empty<SkinnedMeshRenderer>())
                 .Where(skin => skin != null).Distinct().ToArray();
             foreach (var skin in nativeMeshes) meshOwnerKeys[skin] = "faceTrackingService.meshOwnerAvatarDescriptor";
-            NormalizeDescriptor();
-            if (!avatar.enableFaceTracking) return;
             meshes.AddRange(nativeMeshes);
             var scope = meshes.ToArray();
             foreach (var set in avatar.faceTrackingBlendshapesSetList ?? Enumerable.Empty<FtSet>()) {
