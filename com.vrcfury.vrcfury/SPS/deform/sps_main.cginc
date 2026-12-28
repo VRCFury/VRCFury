@@ -138,7 +138,10 @@ void sps_apply_real(
 	float3 sampledWorldRight = cross(sampledWorldUp, sampledWorldForward);
 
 	float3 deformedWorldVertex = sampledWorldPos + sampledWorldRight * bakedVertex.x * radiusMult + sampledWorldUp * bakedVertex.y * radiusMult;
-	vertex.xyz = lerp(origVertex, sps_toLocal(deformedWorldVertex), blendWeight);
+	// ForwardBase and ForwardAdd must agree on depth. Reordering deformation math
+	// between passes can make patches of the mesh fail the point light's depth test.
+	precise float3 deformedVertex = lerp(origVertex, sps_toLocal(deformedWorldVertex), blendWeight);
+	vertex.xyz = deformedVertex;
 	if (!sps_is_zero(bakedNormal)) {
 		float3 deformedWorldNormal = sampledWorldRight * bakedNormal.x + sampledWorldUp * bakedNormal.y + sampledWorldForward * bakedNormal.z;
 		normal.xyz = lerp(origNormal, sps_direction_toLocal(deformedWorldNormal), blendWeight);

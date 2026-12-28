@@ -28,7 +28,7 @@ namespace VF.Service {
         public void Apply() {
             foreach (var entry in trees.Values) {
                 var bindings = new AnimatorIterator.Clips().From(entry.tree)
-                    .SelectMany(c => c.GetAllCurves().Select(pair => (binding: pair.Item1, isFloat: pair.Item2.IsFloat)))
+                    .SelectMany(clip => clip.GetBindingTypes())
                     .Distinct();
                 foreach (var (binding, isFloat) in bindings) {
                     if (binding.GetPropType() == EditorCurveBindingType.Aap) {

@@ -198,13 +198,16 @@ namespace VF.Utils.Controller {
             return name;
         }
 
-        public virtual VFLayer NewLayer(string name, int insertAt = -1) {
+        protected virtual VFLayer.LayerSource NewLayerSource(string name) => new(name);
+
+        public VFLayer NewLayer(string name, int insertAt = -1) {
+            var source = NewLayerSource(name);
             name = NewLayerName(name);
 
             // Unity breaks if name contains .
             name = name.Replace(".", "");
 
-            var layer = VFLayer.Create(this, name);
+            var layer = VFLayer.Create(this, name, source);
             _layers.Add(layer);
             if (insertAt >= 0) {
                 layer.Move(insertAt);

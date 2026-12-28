@@ -68,12 +68,16 @@ namespace VF.Hooks.UnityFixes {
             var path = AssetDatabase.GetAssetPath(clip);
             if (string.IsNullOrEmpty(path) || AssetImporter.GetAtPath(path) is ModelImporter) return false;
             if (Reflection.RefreshSelection == null) return false;
+            return FocusClip(clip);
+        }
 
+        internal static bool FocusClip(AnimationClip clip) {
             // Keep the Animation window's selection in sync when it receives focus.
             Selection.activeObject = clip;
             var window = EditorWindow.GetWindow<AnimationWindow>();
+            window.Focus();
             if (window.animationClip == clip) return true;
-            Reflection.RefreshSelection.Invoke(window, null);
+            Reflection.RefreshSelection?.Invoke(window, null);
             return window.animationClip == clip;
         }
     }

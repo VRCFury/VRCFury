@@ -1592,8 +1592,8 @@ namespace VF.Tests {
                 var faceTracking = new FaceTrackingService();
                 Inject(faceTracking, "avatar", avatar);
                 Inject(faceTracking, "controllers", controllers);
+                Inject(full, "globals", globals);
                 foreach (var builder in new object[] { full, link }) {
-                    Inject(builder, "globals", globals);
                     Inject(builder, "avatar", avatar);
                     Inject(builder, "controllers", controllers);
                     Inject(builder, "faceTracking", faceTracking);

@@ -63,7 +63,6 @@ namespace VF.Inspector {
             var row = new VisualElement {
                 style = {
                     position = Position.Absolute,
-                    top = -21,
                     height = 20,
                     left = 18,
                     // Leave room for Unity's help, presets, and context menu buttons.
@@ -120,12 +119,9 @@ namespace VF.Inspector {
         }
 
         private static ToolbarMenu CreateLanguageMenu() {
-            // Keep the existing display code for Japanese while using the culture code for lookup.
-            static string CodeFor(string language) => language == "ja" ? "jp" : language;
-
             var menu = new ToolbarMenu {
                 name = "vrcfLanguageMenu",
-                text = CodeFor(VFLocale.SelectedLanguage),
+                text = VFLocale.SelectedLanguage,
                 style = {
                     flexShrink = 0,
                     alignSelf = Align.Center
@@ -137,7 +133,7 @@ namespace VF.Inspector {
                     label,
                     _ => {
                         if (!VFLocale.SetLanguage(languageOverride)) return;
-                        menu.text = CodeFor(VFLocale.SelectedLanguage);
+                        menu.text = VFLocale.SelectedLanguage;
                         // Rebuild after the menu closes, including locked inspectors.
                         EditorApplication.delayCall += () => {
                             if (Reflection.ForceRebuildInspectors != null) Reflection.ForceRebuildInspectors();
@@ -151,11 +147,11 @@ namespace VF.Inspector {
                 );
             }
 
-            AddChoice(Tr("vrcFuryComponentHeader.systemDefault", CodeFor(VFLocale.SystemLanguage)), null);
+            AddChoice(Tr("vrcFuryComponentHeader.systemDefault", VFLocale.SystemLanguage), null);
             menu.menu.AppendSeparator();
             foreach (var language in VFLocale.SupportedLanguages) {
                 var nativeName = CultureInfo.GetCultureInfo(language).NativeName;
-                AddChoice($"{nativeName} ({CodeFor(language)})", language);
+                AddChoice($"{nativeName} ({language})", language);
             }
             return menu;
         }
@@ -176,11 +172,15 @@ namespace VF.Inspector {
             }
 
             var row = RenderHeader(title);
-            var overlay = new VisualElement { pickingMode = PickingMode.Ignore };
-            overlay.AddToClassList("vrcfHeaderOverlay");
-            overlay.styleSheets.Add(VRCFuryEditorUtils.GetResource<StyleSheet>("VRCFuryStyle.uss"));
-            overlay.Add(row);
-            inspectorRoot.Insert(inspectorRoot.IndexOf(nativeHeader) + 1, overlay);
+            // Prefab controls can precede the native header. Leave its top border visible.
+            row.style.top = nativeHeader.layout.y + 1;
+            void UpdatePosition(GeometryChangedEvent evt) {
+                row.style.top = evt.newRect.y + 1;
+            }
+            nativeHeader.RegisterCallback<GeometryChangedEvent>(UpdatePosition);
+            row.AddToClassList("vrcfHeaderOverlay");
+            row.styleSheets.Add(VRCFuryEditorUtils.GetResource<StyleSheet>("VRCFuryStyle.uss"));
+            inspectorRoot.Insert(inspectorRoot.IndexOf(nativeHeader) + 1, row);
 
             void UpdateHover(PointerMoveEvent evt) {
                 row.EnableInClassList("vrcfHeaderHovered", nativeHeader.worldBound.Contains(evt.position));
@@ -191,10 +191,11 @@ namespace VF.Inspector {
             }
 
             void Detach(DetachFromPanelEvent evt) {
+                nativeHeader.UnregisterCallback<GeometryChangedEvent>(UpdatePosition);
                 inspectorRoot.UnregisterCallback<PointerMoveEvent>(UpdateHover, TrickleDown.TrickleDown);
                 inspectorRoot.UnregisterCallback<PointerLeaveEvent>(ClearHover);
                 body.UnregisterCallback<DetachFromPanelEvent>(Detach);
-                overlay.RemoveFromHierarchy();
+                row.RemoveFromHierarchy();
             }
 
             inspectorRoot.RegisterCallback<PointerMoveEvent>(UpdateHover, TrickleDown.TrickleDown);

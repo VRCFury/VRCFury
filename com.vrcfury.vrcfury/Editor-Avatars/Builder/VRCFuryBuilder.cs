@@ -112,6 +112,7 @@ namespace VF.Builder {
             injector.Set("componentObject", new Func<VFGameObject>(() => currentServiceGameObject));
 
             var globals = injector.GetService<GlobalsService>();
+            var describeOwners = !IsActuallyUploadingHook.Get();
             globals.addOtherFeature = (feature) => AddComponent(feature, currentServiceGameObject, currentServiceNumber);
             globals.allBuildersInRun = collectedBuilders;
             
@@ -268,7 +269,12 @@ namespace VF.Builder {
                 UpdateProgress(1 - (actions.Count / (float)totalActionCount), statusMessage);
 
                 timings.StartStep(statusMessage);
-                BuildScope.Run(actionName, action.Call);
+                var scope = BuildScope.Capture(
+                    actionName,
+                    action.configObject,
+                    describeOwners && service is FeatureBuilder feature ? globals.DescribeFeature(feature) : actionName
+                );
+                BuildScope.Run(scope, action.Call);
                 timings.StartStep(scheduling);
             }
 

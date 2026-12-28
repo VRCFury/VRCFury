@@ -24,6 +24,7 @@ namespace VF.Hooks {
             public static readonly RemoveMenuItem_ RemoveMenuItem = typeof(UnityEditor.Menu).GetMatchingDelegate<RemoveMenuItem_>("RemoveMenuItem");
             public static readonly AddMenuItem_ AddMenuItem = typeof(UnityEditor.Menu).GetMatchingDelegate<AddMenuItem_>("AddMenuItem");
             public static readonly GetMenuItems_ GetMenuItems = typeof(UnityEditor.Menu).GetMatchingDelegate<GetMenuItems_>("GetMenuItems");
+            public static readonly Action UpdateAllMenus = typeof(EditorUtility).GetMatchingDelegate<Action>("Internal_UpdateAllMenus");
         }
 
         private static readonly Dictionary<Type, string> componentTitleKeys = new();
@@ -132,6 +133,10 @@ namespace VF.Hooks {
             foreach (var path in commandMenuPaths) Remove(path);
             commandMenuPaths.Clear();
             MenuItems.AddCommonCommands();
+            // Flush dynamic registrations after updating the menu registry.
+            // This must be called after any calls to AddMenuItem at least on linux
+            // (although it somehow still works without it on win/mac)
+            Reflection.UpdateAllMenus?.Invoke();
         }
 
         internal static void AddHierarchyCommand(

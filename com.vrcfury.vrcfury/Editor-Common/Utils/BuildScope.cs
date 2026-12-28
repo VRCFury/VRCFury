@@ -9,20 +9,34 @@ namespace VF.Utils {
 
         public sealed class Snapshot {
             public string Description { get; }
+            public VFGameObject Owner { get; }
+            public string OwnerDescription { get; }
 
-            internal Snapshot(string description) {
+            internal Snapshot(string description, VFGameObject owner, string ownerDescription) {
                 Description = description;
+                Owner = owner;
+                OwnerDescription = ownerDescription;
             }
         }
 
         public static string CurrentDescription => current?.Description ?? "";
 
-        public static Snapshot Capture(string name = null) {
+        public static Snapshot Capture(
+            string name = null,
+            VFGameObject owner = null,
+            string ownerDescription = null
+        ) {
             if (string.IsNullOrEmpty(name)) return current;
-            return new Snapshot(current == null ? name : $"{current.Description} → {name}");
+            return new Snapshot(
+                current == null ? name : $"{current.Description} → {name}",
+                owner ?? current?.Owner,
+                owner == null ? current?.OwnerDescription : ownerDescription ?? name
+            );
         }
 
         public static void Run(string name, Action action) => Run(Capture(name), action);
+
+        public static void Run(string name, VFGameObject owner, Action action) => Run(Capture(name, owner), action);
 
         public static T Run<T>(string name, Func<T> action) => Run(Capture(name), action);
 

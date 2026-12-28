@@ -6,6 +6,8 @@ using VF.Builder;
 
 namespace VF.Utils.Controller {
     internal sealed class VFLoadContext {
+        public string SourcePlayableLayer;
+        public BuildScope.Snapshot LayerScope;
         public VFGameObject OwnerObject;
         public VFGameObject AnimatorObject;
         public bool RootBindingsApplyToAvatar;

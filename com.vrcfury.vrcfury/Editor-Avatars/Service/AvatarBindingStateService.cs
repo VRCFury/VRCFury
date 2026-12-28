@@ -5,7 +5,9 @@ using UnityEditor;
 using UnityEngine;
 using VF.Builder;
 using VF.Feature.Base;
+using VF.Hooks;
 using VF.Injector;
+using VF.Model;
 using VF.Utils;
 using VF.Utils.Controller;
 using Object = UnityEngine.Object;
@@ -20,13 +22,66 @@ namespace VF.Service {
         [VFAutowired] private readonly GlobalsService globals;
         private VFGameObject avatarObject => globals.avatarObject;
 
+        internal readonly VFMultimapList<VFGameObject, VRCFuryDebugInfo.PropertyChange> changes = new();
+        private bool? recordChanges;
+        internal bool RecordChanges => recordChanges ??= !IsActuallyUploadingHook.Get();
+
+        internal void RecordChange<T>(
+            VFGameObject target,
+            string property,
+            T before,
+            T after,
+            string reason = null,
+            AnimationClip clip = null
+        ) {
+            if (!RecordChanges || EqualityComparer<T>.Default.Equals(before, after)) return;
+            var scope = BuildScope.Capture();
+            changes.Put(
+                target,
+                new VRCFuryDebugInfo.PropertyChange {
+                    owner = scope?.Owner,
+                    componentPath = scope?.OwnerDescription ?? reason ?? scope?.Description,
+                    clip = scope?.Owner == null ? clip : null,
+                    change = $"{property}   {before.ToString() ?? "∅"} → {after.ToString() ?? "∅"}"
+                }
+            );
+        }
+
         public void ApplyClip(VFClip clip, string reason) {
-            var raw = clip?.Save(avatarObject) as AnimationClip;
-            raw?.SampleAnimation(avatarObject, 0);
             if (clip == null) return;
+            var raw = clip.Save(avatarObject) as AnimationClip;
+            // SampleAnimation writes the entire clip at once. Read only the properties it touches.
+            List<(VFBinding, FloatOrObject)> before = null;
+            if (RecordChanges && clip.curveEntries.Count > 0) {
+                before = new List<(VFBinding, FloatOrObject)>(clip.curveEntries.Count);
+                foreach (var (binding, isFloat) in clip.GetBindingTypes()) {
+                    if (binding.target != null && Read(binding, isFloat, out var value)) before.Add((binding, value));
+                }
+            }
+            raw?.SampleAnimation(avatarObject, 0);
             foreach (var (binding, value) in clip.GetLastValues()) {
                 HandleMaterialSwaps(binding, value);
                 HandleMaterialProperties(binding, value, reason);
+            }
+            if (before == null) return;
+            foreach (var (binding, old) in before) {
+                if (!Read(binding, old.IsFloat(), out var current)) continue;
+                RecordChange(
+                    binding.target,
+                    $"{binding.type.Name} / {binding.propertyName}",
+                    old,
+                    current,
+                    reason,
+                    clip.GetSourceAsset() as AnimationClip
+                );
+            }
+
+            bool Read(VFBinding binding, bool isFloat, out FloatOrObject data) {
+                if (binding.type == typeof(GameObject) && binding.propertyName == "m_IsActive") {
+                    data = binding.target.active ? 1f : 0f;
+                    return true;
+                }
+                return Get(binding, isFloat, out data);
             }
         }
 

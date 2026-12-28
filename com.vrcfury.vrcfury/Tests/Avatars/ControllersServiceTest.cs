@@ -114,8 +114,9 @@ namespace VF.Tests {
                 var layer = fx.layers.Single();
                 var duplicateLayer = duplicate.layers.Single();
                 Assert.That(fx.GetSourceAsset(), Is.SameAs(raw));
-                Assert.That(fx.GetLayerOwner(layer), Is.EqualTo(LayerSourceService.AvatarDescriptorSource));
-                Assert.That(duplicate.GetLayerOwner(duplicateLayer), Is.EqualTo(LayerSourceService.AvatarDescriptorSource));
+                Assert.That(layer.sourceOwner, Is.EqualTo(VFAvatarController.AvatarDescriptorSource));
+                Assert.That(duplicateLayer.sourceOwner, Is.EqualTo(VFAvatarController.AvatarDescriptorSource));
+                Assert.That(duplicateLayer.source.createdByVrcFury, Is.False);
                 Assert.That(fx.parameters.Single().Controller, Is.SameAs(fx));
                 Assert.That(duplicate.parameters.Single().Controller, Is.SameAs(duplicate));
 
@@ -130,6 +131,14 @@ namespace VF.Tests {
                 Assert.That(fx.layers, Is.Empty);
                 Assert.That(duplicate.layers.Count, Is.EqualTo(1));
                 Assert.That(raw.layers, Has.Length.EqualTo(1));
+
+                BuildScope.Run("Toggle", root, () => fx.NewLayer("Outfit"));
+                var generated = fx.Clone().layers.Single();
+                Assert.That(generated.source.createdByVrcFury, Is.True);
+                Assert.That(generated.sourceOwner, Is.EqualTo("Toggle"));
+                Assert.That(generated.source.scope.Owner, Is.EqualTo(root.asVf()));
+                Assert.That(generated.source.name, Is.EqualTo("Outfit"));
+                Assert.That(generated.source.playableLayer, Is.EqualTo("FX"));
             } finally {
                 Object.DestroyImmediate(root);
                 AssetDatabase.DeleteAsset(folder);

@@ -64,7 +64,8 @@ namespace VF.Service {
             var desktop = BuildTargetUtils.IsDesktop();
             var legacy = spsOptions.GetOptions().legacySocketCompatibility;
             foreach (var plug in avatarObject.GetComponentsInSelfAndChildren<VRCFuryHapticPlug>()) {
-                BuildScope.Run(Tr("bakeHapticPlugsService.spsPlugOn", plug.owner().GetDebugPath()), () => {
+                var source = Tr("bakeHapticPlugsService.spsPlugOn", plug.owner().GetDebugPath());
+                BuildScope.Run(source, plug.owner(), () => {
                     PhysboneUtils.RemoveFromPhysbones(plug.owner());
                     var path = plug.owner().GetPath(avatarObject, true);
                     if (!desktop) {
@@ -123,6 +124,7 @@ namespace VF.Service {
                 if (!bakeResults.TryGetValue(plug, out var bakeInfo)) continue;
                 BuildScope.Run(
                     Tr("bakeHapticPlugsService.spsPlugOn", plug.owner().GetDebugPath()),
+                    plug.owner(),
                     () => ApplyPlug(plug, bakeInfo, addDpsTipLight, usedNames)
                 );
             }
@@ -370,11 +372,11 @@ namespace VF.Service {
             foreach (var rewrite in spsRewritesToDo) {
                 var rendererObject = rewrite.skin.owner();
                 void RewriteClip(VFClip clip) {
-                    foreach (var pair in clip.GetAllCurves(
-                        binding => binding.Targets(rendererObject) || binding.Targets(rewrite.plugObject)
-                    )) {
-                        var binding = pair.Item1;
-                        var curve = pair.Item2;
+                    var entries = clip.curveEntries
+                        .Where(p => p.Key.Targets(rendererObject) || p.Key.Targets(rewrite.plugObject))
+                        .ToArray();
+                    foreach (var (binding, entry) in entries) {
+                        var curve = entry.curve;
                         var isRendererBinding = binding.Targets(rendererObject);
                         var isPlugBinding = binding.Targets(rewrite.plugObject);
                         var finalBinding = binding;
@@ -383,8 +385,12 @@ namespace VF.Service {
                             isRendererBinding && binding.propertyName == "material._TPS_AnimatedToggle"
                             || isPlugBinding && binding.propertyName == "spsAnimatedEnabled"
                         )) {
-                            clip.SetCurve(rewrite.skin, $"material.{SpsConfigurer.SpsEnabled}", curve);
-                            clip.SetAap(GetEnabledWeight(rewrite.plugObject.GetComponent<VRCFuryHapticPlug>()), curve);
+                            var enabled = binding.WithTarget(rendererObject)
+                                .WithType(rewrite.skin.GetType())
+                                .WithPropertyName($"material.{SpsConfigurer.SpsEnabled}");
+                            clip.SetEntry(enabled, entry);
+                            var weight = GetEnabledWeight(rewrite.plugObject.GetComponent<VRCFuryHapticPlug>());
+                            clip.SetEntry(VFBinding.MakeAnimatorBinding(weight), entry);
                         }
 
                         if (isRendererBinding) finalBinding = GetRendererBinding(binding, rewrite.skin);
@@ -400,18 +406,15 @@ namespace VF.Service {
                                 )
                             );
                             clip.SetCurve(binding, null);
-                            clip.SetCurve(finalBinding, curve);
+                            clip.SetEntry(finalBinding, entry);
                         }
 
                         if (curve.IsFloat && isRendererBinding && finalBinding.type == typeof(SkinnedMeshRenderer) && finalBinding.propertyName.StartsWith("blendShape.")) {
                             var blendshapeName = binding.propertyName.Substring(11);
                             var blendshapeMeshIndex = rewrite.spsBlendshapes.IndexOf(blendshapeName);
                             if (blendshapeMeshIndex >= 0) {
-                                clip.SetCurve(
-                                    rewrite.skin,
-                                    $"material._SPS_Blendshape{blendshapeMeshIndex}",
-                                    curve
-                                );
+                                var property = $"material._SPS_Blendshape{blendshapeMeshIndex}";
+                                clip.SetEntry(finalBinding.WithPropertyName(property), entry);
                             }
                         }
 
@@ -420,7 +423,7 @@ namespace VF.Service {
                                 if (frame.value is Material m) frame.value = rewrite.configureMaterial(slotNum, m);
                                 return frame;
                             }).ToArray();
-                            clip.SetCurve(finalBinding, newKeys);
+                            clip.SetEntry(finalBinding, entry.WithCurve(newKeys));
                         }
                     }
                 }

@@ -26,7 +26,7 @@ namespace VF.Feature {
     internal class BlendShapeLinkBuilder : FeatureBuilder<BlendShapeLink> {
         [VFAutowired] private readonly VFGameObject avatarObject;
         [VFAutowired] private readonly ControllersService controllers;
-        [VFAutowired] private readonly GlobalsService globals;
+        [VFAutowired] private readonly AvatarBindingStateService bindingState;
         [VFAutowired] private readonly WorkLogService workLog;
 #if VRCSDK_HAS_FACE_TRACKING
         [VFAutowired] private readonly VRCAvatarDescriptor avatar;
@@ -298,6 +298,9 @@ namespace VF.Feature {
                     var linkedI = linked.GetBlendShapeIndex(linkedName);
                     if (baseI < 0 || linkedI < 0) continue;
                     var baseWeight = baseSkin.GetBlendShapeWeight(baseI);
+                    if (bindingState?.RecordChanges == true) {
+                        bindingState.RecordChange(linkedObject, linkedName, linked.GetBlendShapeWeight(linkedI), baseWeight);
+                    }
                     linked.SetBlendShapeWeight(linkedI, baseWeight);
                 }
 
@@ -312,7 +315,7 @@ namespace VF.Feature {
                                     .WithTarget(linkedObject)
                                     .WithPropertyName("blendShape." + linkedName);
 
-                                clip.SetCurve(newBinding, clip.GetFloatCurve(binding));
+                                clip.SetEntry(newBinding, clip.curveEntries[binding]);
                             }
                         }
                     }

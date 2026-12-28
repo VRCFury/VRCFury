@@ -8,6 +8,28 @@ using VF.Utils;
 namespace VF.Tests {
     internal class BuildScopeTest {
         [Test]
+        public void DeferredStepInheritsItsOwnerAndRestoresTheOuterOwner() {
+            var outer = new UnityEngine.GameObject("Avatar");
+            var plug = new UnityEngine.GameObject("Plug");
+            try {
+                BuildScope.Run("Build", outer, () => {
+                    BuildScope.Snapshot queued = null;
+                    BuildScope.Run("SPS Plug", plug, () => queued = BuildScope.Capture("Post bake"));
+                    BuildScope.Run(queued, () => {
+                        Assert.That(BuildScope.Capture().Owner, Is.EqualTo(plug.asVf()));
+                        Assert.That(BuildScope.Capture().OwnerDescription, Is.EqualTo("SPS Plug"));
+                        Assert.That(BuildScope.CurrentDescription, Is.EqualTo("Build → SPS Plug → Post bake"));
+                    });
+                    Assert.That(BuildScope.Capture().Owner, Is.EqualTo(outer.asVf()));
+                });
+                Assert.That(BuildScope.Capture(), Is.Null);
+            } finally {
+                UnityEngine.Object.DestroyImmediate(plug);
+                UnityEngine.Object.DestroyImmediate(outer);
+            }
+        }
+
+        [Test]
         public void DeferredWorkUsesItsOriginAndRestoresTheActiveScope() {
             var captured = BuildScope.Run("Origin", () => BuildScope.Capture("Component"));
             Assert.That(BuildScope.CurrentDescription, Is.Empty);

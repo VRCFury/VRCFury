@@ -98,7 +98,8 @@ namespace VF.Service {
             var bakedSockets = new List<(string path, VRCFuryHapticSocketEditor.BakeResult baked)>();
             foreach (var socket in sockets) {
                 var obj = socket.owner();
-                BuildScope.Run(Tr("bakeHapticSocketsService.spsSocketOn", obj.GetDebugPath()), () => {
+                var source = Tr("bakeHapticSocketsService.spsSocketOn", obj.GetDebugPath());
+                BuildScope.Run(source, obj, () => {
                     PhysboneUtils.RemoveFromPhysbones(obj);
 
                     var preferredMenuName = VRCFuryHapticSocketEditor.GetMenuName(socket);

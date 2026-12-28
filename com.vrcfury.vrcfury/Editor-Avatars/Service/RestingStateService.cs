@@ -70,7 +70,11 @@ namespace VF.Service {
             }
             foreach (var component in avatarObject.GetComponentsInSelfAndChildren<VRCFuryComponent>()) {
                 var path = component.owner().GetPath(avatarObject, true);
-                BuildScope.Run(Tr("restingStateService.on", component.GetType().Name, path), () => {
+                var description = Tr("restingStateService.on", component.GetType().Name, path);
+                var source = component is VRCFury { content: Toggle toggle } && !string.IsNullOrEmpty(toggle.name)
+                    ? Tr("restingStateService.on", toggle.name, path)
+                    : description;
+                BuildScope.Run(BuildScope.Capture(description, component.owner(), source), () => {
                     UnitySerializationUtils.Iterate(component, visit => {
                         if (ShouldSkip(visit.field)) {
                             return UnitySerializationUtils.IterateResult.Skip;

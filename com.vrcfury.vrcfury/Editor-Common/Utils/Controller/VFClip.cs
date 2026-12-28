@@ -10,7 +10,21 @@ using VF.Utils;
 
 namespace VF.Utils.Controller {
     internal sealed class VFClip : VFMotion {
-        private Dictionary<VFBinding, FloatOrObjectCurve> curves = new Dictionary<VFBinding, FloatOrObjectCurve>();
+        // Replacing a binding must replace its writer too, even when the dictionary keeps the old key.
+        internal struct CurveEntry {
+            public FloatOrObjectCurve curve;
+            public BuildScope.Snapshot scope;
+            public AnimationClip clip;
+            public VFState state;
+
+            public CurveEntry WithCurve(FloatOrObjectCurve replacement) {
+                var copy = this;
+                copy.curve = replacement;
+                return copy;
+            }
+        }
+
+        private Dictionary<VFBinding, CurveEntry> curves = new();
         private AnimationClip originalSourceClip;
         private List<string> bindingChanges;
         private bool changedFromOriginalSourceClip;
@@ -40,7 +54,6 @@ namespace VF.Utils.Controller {
             if (raw == null) return null;
             var output = new VFClip(raw);
             context.Motions[raw] = output;
-            output.curves = new Dictionary<VFBinding, FloatOrObjectCurve>();
             output.originalSourceClip = raw;
             output.changedFromOriginalSourceClip = false;
             output.originalSourceIsProxyClip = false;
@@ -63,6 +76,7 @@ namespace VF.Utils.Controller {
                 output.changedFromOriginalSourceClip = true;
             }
 
+            var scope = BuildScope.Capture();
             foreach (var rawPair in rawPairs) {
                 var rawBinding = rawPair.Item1;
                 var curve = rawPair.Item2;
@@ -75,8 +89,9 @@ namespace VF.Utils.Controller {
                     output.changedFromOriginalSourceClip = true;
                     continue;
                 }
+                var entry = new CurveEntry { curve = curve, scope = scope, clip = raw };
                 if (VFBinding.IsAnimatorBinding(rawBinding)) {
-                    output.curves[context.GetAnimatorBinding(rawBinding.propertyName)] = curve;
+                    output.curves[context.GetAnimatorBinding(rawBinding.propertyName)] = entry;
                     continue;
                 }
                 var resolvedObject = VFResolvedObject.Load(rawBinding.path, context, rawBinding.type);
@@ -99,10 +114,10 @@ namespace VF.Utils.Controller {
                     && binding.propertyName.StartsWith("m_LocalScale.")
                     && binding.TryGetCurrentFloat(context.AnimatorObject, out var rootScale)
                     && rootScale != 1) {
-                    curve = curve.Scale(rootScale);
+                    entry.curve = curve.Scale(rootScale);
                     output.changedFromOriginalSourceClip = true;
                 }
-                output.curves[binding] = curve;
+                output.curves[binding] = entry;
             }
             return output;
         }
@@ -138,7 +153,8 @@ namespace VF.Utils.Controller {
             context.Motions[this] = clip;
             var savableCurves = new List<(EditorCurveBinding binding, FloatOrObjectCurve curve)>(curves.Count);
             var keyCount = 0L;
-            foreach (var (binding, curve) in curves) {
+            foreach (var (binding, entry) in curves) {
+                var curve = entry.curve;
                 var rawBinding = binding.ToEditorCurveBindingForSave(saveBindingRoot, context.BindingPaths);
                 if (!rawBinding.HasValue) {
                     context.ReportBindingChange?.Invoke(
@@ -244,7 +260,8 @@ namespace VF.Utils.Controller {
 
         private VFMotion CloneWithCurves(
             VFCloneContext context,
-            Func<FloatOrObjectCurve, FloatOrObjectCurve> copyCurve
+            Func<FloatOrObjectCurve, FloatOrObjectCurve> copyCurve,
+            VFState sourceState = null
         ) {
             if (context == null) context = new VFCloneContext();
             if (context.Motions.TryGetValue(this, out var existing)) {
@@ -252,7 +269,17 @@ namespace VF.Utils.Controller {
             }
             var clone = new VFClip(sourceRaw as AnimationClip);
             context.Motions[this] = clone;
-            clone.curves = curves.ToDictionary(pair => pair.Key, pair => copyCurve(pair.Value));
+            var scope = BuildScope.Capture();
+            clone.curves = curves.ToDictionary(
+                pair => pair.Key,
+                pair => {
+                    var copy = pair.Value;
+                    copy.curve = copyCurve(copy.curve);
+                    copy.scope ??= scope;
+                    copy.state ??= sourceState;
+                    return copy;
+                }
+            );
             clone.originalSourceClip = originalSourceClip;
             if (bindingChanges != null) clone.bindingChanges = new List<string>(bindingChanges);
             clone.changedFromOriginalSourceClip = changedFromOriginalSourceClip;
@@ -270,12 +297,13 @@ namespace VF.Utils.Controller {
                 ? curves.ToArray()
                 : curves.Where(pair => rewriter.Matches(pair.Key)).ToArray();
             if (beforeCurves.Length == 0) return;
-            var changes = new List<(VFBinding, FloatOrObjectCurve)>();
-            foreach (var (binding, curve) in beforeCurves) {
+            var changes = new List<(VFBinding, CurveEntry)>();
+            foreach (var (binding, entry) in beforeCurves) {
+                var curve = entry.curve;
                 var (newBinding, newCurve, curveUpdated) = rewriter.RewriteMatchedCurve(binding, curve);
                 if (newCurve == null) {
                     if (originalSourceClip != null) RecordBindingChange(Tr("vfClip.droppedDuringAnAnimation", DescribeSourceBinding(binding)));
-                    changes.Add((binding, null));
+                    changes.Add((binding, default));
                 } else if (binding != newBinding) {
                     if (originalSourceClip != null && (binding.type != newBinding.type || binding.propertyName != newBinding.propertyName)) {
                         RecordBindingChange(
@@ -287,13 +315,13 @@ namespace VF.Utils.Controller {
                             )
                         );
                     }
-                    changes.Add((binding, null));
-                    changes.Add((newBinding, newCurve));
+                    changes.Add((binding, default));
+                    changes.Add((newBinding, entry.WithCurve(newCurve)));
                 } else if (curve != newCurve || curveUpdated) {
-                    changes.Add((binding, newCurve));
+                    changes.Add((binding, entry.WithCurve(newCurve)));
                 }
             }
-            SetCurves(changes);
+            foreach (var (binding, entry) in changes) SetEntry(binding, entry);
         }
 
         private void RecordBindingChange(string change) => (bindingChanges ??= new List<string>()).Add(change);
@@ -328,8 +356,10 @@ namespace VF.Utils.Controller {
 
         internal IReadOnlyCollection<VFBinding> GetAllBindings() => curves.Keys;
 
+        internal IReadOnlyDictionary<VFBinding, CurveEntry> curveEntries => curves;
+
         internal IEnumerable<(VFBinding binding, bool isFloat)> GetBindingTypes() {
-            return curves.Select(pair => (pair.Key, pair.Value.IsFloat));
+            return curves.Select(pair => (pair.Key, pair.Value.curve.IsFloat));
         }
 
         internal bool SharesBindingWith(VFClip other) {
@@ -356,18 +386,18 @@ namespace VF.Utils.Controller {
         internal (VFBinding, FloatOrObjectCurve)[] GetAllCurves(Func<VFBinding, bool> filter = null) {
             return curves
                 .Where(pair => filter == null || filter(pair.Key))
-                .Select(pair => (pair.Key, pair.Value.Clone()))
+                .Select(pair => (pair.Key, pair.Value.curve.Clone()))
                 .ToArray();
         }
 
         internal IEnumerable<(VFBinding binding, FloatOrObject value)> GetLastValues() {
-            return curves.Select(pair => (pair.Key, pair.Value.GetLast()));
+            return curves.Select(pair => (pair.Key, pair.Value.curve.GetLast()));
         }
 
         internal (VFBinding, AnimationCurve)[] GetFloatCurves(Func<VFBinding, bool> filter = null) {
             return curves
-                .Where(pair => pair.Value.IsFloat && (filter == null || filter(pair.Key)))
-                .Select(pair => (pair.Key, pair.Value.FloatCurve))
+                .Where(pair => pair.Value.curve.IsFloat && (filter == null || filter(pair.Key)))
+                .Select(pair => (pair.Key, pair.Value.curve.FloatCurve))
                 .ToArray();
         }
 
@@ -375,7 +405,7 @@ namespace VF.Utils.Controller {
 
         internal IEnumerable<string> GetAnimatedParameters() {
             foreach (var pair in curves) {
-                if (pair.Value.IsFloat && pair.Key.GetPropType() == EditorCurveBindingType.Aap) {
+                if (pair.Value.curve.IsFloat && pair.Key.GetPropType() == EditorCurveBindingType.Aap) {
                     yield return pair.Key.propertyName;
                 }
             }
@@ -383,20 +413,25 @@ namespace VF.Utils.Controller {
 
         internal VFBinding[] GetFloatBindings(Func<VFBinding, bool> filter) {
             return curves
-                .Where(pair => pair.Value.IsFloat && (filter == null || filter(pair.Key)))
+                .Where(pair => pair.Value.curve.IsFloat && (filter == null || filter(pair.Key)))
                 .Select(pair => pair.Key)
                 .ToArray();
         }
 
         internal VFBinding[] GetObjectBindings() {
             return curves
-                .Where(pair => !pair.Value.IsFloat)
+                .Where(pair => !pair.Value.curve.IsFloat)
                 .Select(pair => pair.Key)
                 .ToArray();
         }
 
         internal void SetCurve(VFBinding binding, FloatOrObjectCurve curve) {
-            SetCurves(new[] { (binding, curve) });
+            var entry = new CurveEntry {
+                curve = curve,
+                scope = BuildScope.Capture(),
+                clip = sourceRaw as AnimationClip
+            };
+            SetEntry(binding, entry);
         }
 
         internal void SetCurve(VFGameObject target, Type type, string propertyName, FloatOrObjectCurve curve) {
@@ -436,18 +471,15 @@ namespace VF.Utils.Controller {
             SetCurve(VFBinding.MakeAnimatorBinding(paramName), curve);
         }
 
-        internal void SetCurves(IEnumerable<(VFBinding, FloatOrObjectCurve)> newCurves) {
-            var longestNewCurve = 0f;
-            foreach (var (binding, curve) in newCurves) {
-                changedFromOriginalSourceClip = true;
-                if (curve == null) {
-                    curves.Remove(binding);
-                } else {
-                    longestNewCurve = Math.Max(longestNewCurve, curve.lengthInSeconds);
-                    curves[binding] = curve.Clone();
-                }
+        internal void SetEntry(VFBinding binding, CurveEntry entry) {
+            changedFromOriginalSourceClip = true;
+            if (entry.curve == null) {
+                curves.Remove(binding);
+            } else {
+                UpdateLengthIfLonger(entry.curve.lengthInSeconds);
+                entry.curve = entry.curve.Clone();
+                curves[binding] = entry;
             }
-            UpdateLengthIfLonger(longestNewCurve);
         }
 
         internal void UpdateLengthIfLonger(float length) {
@@ -486,7 +518,8 @@ namespace VF.Utils.Controller {
 
         internal override bool IsStatic() {
             if (originalSourceIsProxyClip) return false;
-            foreach (var curve in curves.Values) {
+            foreach (var entry in curves.Values) {
+                var curve = entry.curve;
                 if (curve.IsFloat) {
                     var keys = curve.FloatCurve.keys;
                     if (keys.All(key => key.time != 0)) return false;
@@ -502,7 +535,8 @@ namespace VF.Utils.Controller {
 
         internal override bool IsTwoState() {
             var times = new HashSet<float>();
-            foreach (var curve in curves.Values) {
+            foreach (var entry in curves.Values) {
+                var curve = entry.curve;
                 if (curve.IsFloat) {
                     times.UnionWith(curve.FloatCurve.keys.Select(key => key.time));
                 } else {
@@ -521,7 +555,7 @@ namespace VF.Utils.Controller {
             if (length > 0) {
                 output.curves = output.curves.ToDictionary(
                     pair => pair.Key,
-                    pair => pair.Value.ScaleTime(1 / length)
+                    pair => pair.Value.WithCurve(pair.Value.curve.ScaleTime(1 / length))
                 );
             }
             output.lengthInSeconds = length > 0 ? 1 : 0;
@@ -533,9 +567,9 @@ namespace VF.Utils.Controller {
             return GetLengthInSeconds() == 0 || curves.Count == 0;
         }
 
-        internal override VFMotion EvaluateMotion(float fraction) {
+        internal override VFMotion EvaluateMotion(float fraction, VFState sourceState = null) {
             var timeSeconds = fraction * GetLengthInSeconds();
-            var output = (VFClip)CloneWithCurves(null, curve => {
+            FloatOrObjectCurve Sample(FloatOrObjectCurve curve) {
                 if (curve.IsFloat) {
                     return curve.FloatCurve.Evaluate(timeSeconds);
                 }
@@ -544,7 +578,8 @@ namespace VF.Utils.Controller {
                     if (timeSeconds >= keys[i].time) return keys[i].value;
                 }
                 return keys.Length > 0 ? keys[0].value : null;
-            });
+            }
+            var output = (VFClip)CloneWithCurves(null, Sample, sourceState);
             output.name = $"{name} (sampled at {timeSeconds}s)";
             output.lengthInSeconds = 0;
             return output;
@@ -588,25 +623,25 @@ namespace VF.Utils.Controller {
         }
 
         internal AnimationCurve GetFloatCurve(VFBinding binding) {
-            if (curves.TryGetValue(binding, out var curve) && curve.IsFloat) {
-                return curve.FloatCurve;
+            if (curves.TryGetValue(binding, out var entry) && entry.curve.IsFloat) {
+                return entry.curve.FloatCurve;
             }
             return null;
         }
 
         internal FloatOrObjectCurve GetCurve(VFBinding binding, bool isFloat) {
-            if (!curves.TryGetValue(binding, out var curve)) return null;
-            if (curve.IsFloat != isFloat) return null;
-            return curve.Clone();
+            if (!curves.TryGetValue(binding, out var entry)) return null;
+            if (entry.curve.IsFloat != isFloat) return null;
+            return entry.curve.Clone();
         }
 
         internal bool HasCurve(VFBinding binding, bool isFloat) {
-            return curves.TryGetValue(binding, out var curve) && curve != null && curve.IsFloat == isFloat;
+            return curves.TryGetValue(binding, out var entry) && entry.curve.IsFloat == isFloat;
         }
 
         internal ObjectReferenceKeyframe[] GetObjectCurve(VFBinding binding) {
-            if (curves.TryGetValue(binding, out var curve) && !curve.IsFloat) {
-                return curve.ObjectCurve.ToArray();
+            if (curves.TryGetValue(binding, out var entry) && !entry.curve.IsFloat) {
+                return entry.curve.ObjectCurve.ToArray();
             }
             return null;
         }
@@ -618,9 +653,9 @@ namespace VF.Utils.Controller {
         }
 
         internal void CopyFrom(VFClip clip) {
-            if (clip == null) return;
-            foreach (var (binding, curve) in clip.GetAllCurves()) {
-                curves[binding] = curve;
+            if (clip == null || clip == this) return;
+            foreach (var (binding, entry) in clip.curves) {
+                curves[binding] = entry.WithCurve(entry.curve.Clone());
             }
             lengthInSeconds = Math.Max(lengthInSeconds, clip.lengthInSeconds);
             changedFromOriginalSourceClip = true;
@@ -630,7 +665,7 @@ namespace VF.Utils.Controller {
             var length = GetLengthInSeconds();
             curves = curves.ToDictionary(
                 pair => pair.Key,
-                pair => pair.Value.Reverse(length)
+                pair => pair.Value.WithCurve(pair.Value.curve.Reverse(length))
             );
             changedFromOriginalSourceClip = true;
         }

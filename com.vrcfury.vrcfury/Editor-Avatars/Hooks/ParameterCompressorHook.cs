@@ -22,7 +22,9 @@ namespace VF.Hooks {
                     // This is the last VRCFury pass that saves avatar assets.
                     var workLog = injector.GetService<WorkLogService>();
                     expressionParams.WriteBuildReport(workLog);
-                    injector.GetService<AnimationBindingReportService>().WriteTo(workLog);
+                    var bindingReport = injector.GetService<AnimationBindingReportService>();
+                    bindingReport.AttachDebugComponents();
+                    bindingReport.WriteTo(workLog);
                     workLog.Write(injector.GetService<SaveAssetsService>().Session.OutputDir);
                 });
             }

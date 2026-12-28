@@ -67,6 +67,6 @@ namespace VF.Utils.Controller {
         internal abstract bool IsTwoState();
         internal abstract bool IsEmptyOrZeroLength();
         internal abstract VFClip FlattenToClip(VFMotionFlattenMode mode);
-        internal abstract VFMotion EvaluateMotion(float fraction);
+        internal abstract VFMotion EvaluateMotion(float fraction, VFState sourceState = null);
     }
 }

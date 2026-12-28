@@ -48,8 +48,7 @@ namespace VF.Service {
             foreach (var controller in controllers.GetAllUsedControllers()) {
                 foreach (var l in controller.GetLayers()) {
                     if (l.HasBehaviour<VRCAnimatorTrackingControl>()) {
-                        var layerOwner = controller.GetLayerOwner(l);
-                        usedOwners.Add(layerOwner);
+                        usedOwners.Add(l.sourceOwner);
                     }
                 }
             }
@@ -65,7 +64,7 @@ namespace VF.Service {
                     Tr(hasInhibitors ? "trackingConflictResolverService.present" : "trackingConflictResolverService.absent"),
                     usedOwners.Count > 0
                         ? "\n" + usedOwners.OrderBy(owner => owner)
-                            .Select(owner => owner == LayerSourceService.VrcDefaultSource
+                            .Select(owner => owner == VFAvatarController.VrcDefaultSource
                                 ? Tr("trackingConflictResolverService.vrcDefault")
                                 : owner)
                             .Select(owner => $"* {owner}").Join('\n')
@@ -78,7 +77,7 @@ namespace VF.Service {
 
             foreach (var controller in controllers.GetAllUsedControllers()) {
                 foreach (var l in controller.GetLayers()) {
-                    var layerOwner = controller.GetLayerOwner(l);
+                    var layerOwner = l.sourceOwner;
                     l.RewriteBehaviours<VRCAnimatorTrackingControl>(trackingControl => {
                         var driver = VrcfObjectFactory.Create<VRCAvatarParameterDriver>();
                         foreach (var type in allTypes) {

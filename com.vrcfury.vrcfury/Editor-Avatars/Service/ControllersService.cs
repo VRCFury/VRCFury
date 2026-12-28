@@ -13,7 +13,6 @@ namespace VF.Service {
     [VFService]
     internal class ControllersService {
         [VFAutowired] private readonly GlobalsService globals;
-        [VFAutowired] private readonly LayerSourceService layerSourceService;
         [VFAutowired] private readonly VRCAvatarDescriptor avatar;
         [VFAutowired] private readonly VRCFObjectPathCache objectPaths;
         [VFAutowired] private readonly ExpressionParamsService expressionParams;
@@ -47,7 +46,9 @@ namespace VF.Service {
 
             VFController ctrl = null;
             if (existingController != null) {
+                var owner = isDefault ? VFAvatarController.VrcDefaultSource : VFAvatarController.AvatarDescriptorSource;
                 var context = new VFLoadContext {
+                    LayerScope = new BuildScope.Snapshot(owner, null, null),
                     OwnerObject = globals.avatarObject,
                     AnimatorObject = globals.avatarObject,
                     RootBindingsApplyToAvatar = true,
@@ -55,9 +56,12 @@ namespace VF.Service {
                     ObjectPaths = objectPaths,
                     ReverseObjectPaths = true
                 };
-                ctrl = applyBaseMask && !globals.useOriginalAssets
-                    ? VFControllerWithVrcType.Load(existingController, type, context)
-                    : VFController.Load(existingController, context);
+                if (applyBaseMask && !globals.useOriginalAssets) {
+                    ctrl = VFControllerWithVrcType.Load(existingController, type, context);
+                } else {
+                    context.SourcePlayableLayer = type.ToString();
+                    ctrl = VFController.Load(existingController, context);
+                }
             }
             if (ctrl == null) {
                 ctrl = VFController.Create();
@@ -68,16 +72,9 @@ namespace VF.Service {
                 type,
                 () => globals.currentFeatureNum,
                 name => uniqueParams.Value.GetInternalName(name),
-                layerSourceService,
                 expressionParams,
                 takeOwnership: true
             );
-            if (existingController != null && !skipAnimationClips) {
-                foreach (var layer in output.GetLayers()) {
-                    layerSourceService.SetSource(layer,
-                        isDefault ? LayerSourceService.VrcDefaultSource : LayerSourceService.AvatarDescriptorSource);
-                }
-            }
             if (globals.useOriginalAssets) {
                 originals[output] = (new HashSet<VFLayer>(output.GetLayers()), new HashSet<string>(output.parameters.Select(p => p.name)));
             }

@@ -173,6 +173,14 @@ namespace VF.Utils.Controller {
 
         public bool allowsAllTransforms => allowAllTransforms;
 
+        internal bool AllowsTransform(VFGameObject target, VFGameObject root) {
+            if (allowAllTransforms || transforms.Contains(new VFResolvedObject(target, null, null))) return true;
+            // Unity treats the Animator root as a match for any enabled path.
+            if (target == root) return transforms.Count > 0;
+            return transforms.Count > 0 && target.IsSameOrChildOf(root)
+                && transforms.Contains(new VFResolvedObject(null, null, target.GetPath(root)));
+        }
+
         public bool AllowsAnyMuscles() {
             return humanoidBodyParts.Any(active => active);
         }

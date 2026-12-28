@@ -34,7 +34,7 @@ namespace VF.Builder.Haptics.Patcher {
 
         internal const string ShaderNamePrefix = "Hidden/SPSPatched/";
         internal const string LockedShaderNamePrefix = "Hidden/Locked/SPSPatched/";
-        private const string HashBuster = "80";
+        private const string HashBuster = "81";
         internal const string ShaderCacheDirectory = "SPS-" + HashBuster;
         internal const string ShaderCacheFolder = TmpFilePackage.TmpDirPath + "/" + ShaderCacheDirectory + "/";
         // Leave fallback selection to Unity until SPS needs to rewrite a fallback pass.
@@ -74,18 +74,44 @@ namespace VF.Builder.Haptics.Patcher {
             }
         }
 
-        /**
-         * PCSS has a broken META pass which does not compile.
-         * Rather than wait, we can just patch it here.
-         */
         private static string ApplyPcssFix(Shader shader, string contents) {
             if (shader == null) return contents;
             if (shader.name.IndexOf("PCSS", StringComparison.OrdinalIgnoreCase) < 0) return contents;
+            if (shader.name.StartsWith("Hidden/Locked/PCSS4VRC/PCSS4Poi/", StringComparison.Ordinal)) {
+                contents = FixLockedPcssBias(contents);
+            }
+            // PCSS for lilToon has a broken META pass.
             return PcssCustomIncludeRegex.Replace(
                 contents,
                 "$1\n#undef LIL_V2F_POSITION_WS",
                 1
             );
+        }
+
+        /**
+         * PCSS scales three offsets in the shadowed spotlight variant. When Poiyomi locks
+         * any of them to a literal, the assignment becomes invalid (e.g. 0.015 *= biasStrength).
+         * Scale the combined offset instead so the shadow bias mask still works.
+         */
+        private static string FixLockedPcssBias(string contents) {
+            const string function = "inline float3 OffsetWorldPos(float3 worldPos)";
+            const string result = "return worldPos + worldPosOffset;";
+            if (!contents.Contains(function) || !contents.Contains(result)) return contents;
+
+            const string literal = @"(?<literal>[-+]?\d+\.?\d*(?:[eE][-+]?\d+)?[fF]?)";
+            const string scale = @"\s*\*=\s*biasStrength;";
+            const string assignments = @"(?m)^[ \t]*(?:_MinusNormalOffset|" + literal + ")" + scale
+                + @"\s*(?:_PlusNormalOffset|" + literal + ")" + scale
+                + @"\s*(?:_ShadowcoordzOffset|" + literal + ")" + scale;
+            var fixedContents = Regex.Replace(
+                contents,
+                assignments,
+                match => match.Groups["literal"].Success ? "spsPcssBiasStrength = biasStrength;" : match.Value
+            );
+            if (fixedContents == contents) return contents;
+            return fixedContents
+                .Replace(function, "static float spsPcssBiasStrength = 1;\n" + function)
+                .Replace(result, "return worldPos + worldPosOffset * spsPcssBiasStrength;");
         }
 
         private void PatchUnsafe(Material mat, bool keepImports, bool hasBlendshapes) {
@@ -424,7 +450,7 @@ namespace VF.Builder.Haptics.Patcher {
                     ValidatePatchedShader(patch, shader);
                     // Unity's YAML writer can produce unreadable files for large generated shaders.
                     container = ScriptableObject.CreateInstance<BinaryContainer>();
-                    VRCFuryAssetDatabase.SaveAsset(container, patch.path, subAssets: new[] { shader });
+                    ShaderCacheSaveProcessor.Save(container, patch.path, shader);
                     if (!shader.IsSaved()) {
                         throw new VRCFBuilderException(Tr("spsPatcher.failedToSaveThe", patch.path));
                     }
@@ -453,12 +479,25 @@ namespace VF.Builder.Haptics.Patcher {
         }
 
         private sealed class ShaderCacheSaveProcessor : AssetModificationProcessor {
+            private static string savingPath;
+
+            public static void Save(BinaryContainer container, string path, Shader shader) {
+                // Unity also calls OnWillSaveAssets when CreateAssetFromObjects replaces a rejected entry.
+                var previous = savingPath;
+                savingPath = path;
+                try {
+                    VRCFuryAssetDatabase.SaveAsset(container, path, subAssets: new[] { shader });
+                } finally {
+                    savingPath = previous;
+                }
+            }
+
             /**
              * Cache entries are written in full when created. Unity can mark them dirty each time
              * it resolves shader fallbacks. Skip old caches too, since they remain until the next build.
              */
             private static string[] OnWillSaveAssets(string[] paths) {
-                return paths.Where(path => !IsShaderCacheAsset(path)).ToArray();
+                return paths.Where(path => path == savingPath || !IsShaderCacheAsset(path)).ToArray();
             }
         }
 

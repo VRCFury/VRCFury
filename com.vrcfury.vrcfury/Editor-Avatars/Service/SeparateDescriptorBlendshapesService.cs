@@ -18,6 +18,7 @@ namespace VF.Service {
         [VFAutowired] private readonly ControllersService controllers;
         [VFAutowired] private readonly AllClipsService allClips;
         [VFAutowired] private readonly AnimatorHolderService animators;
+        [VFAutowired] private readonly AvatarBindingStateService bindingState;
 
         [FeatureBuilderAction(FeatureOrder.SeparateDescriptorBlendshapes)]
         public void Apply() {
@@ -46,7 +47,12 @@ namespace VF.Service {
                     reserved.Add(copyName);
                     frames.CopyShape(mesh, originalIndex, mesh, copyName);
                     // Move the resting weight with the animations to preserve the initial pose.
-                    skin.SetBlendShapeWeight(mesh.GetBlendShapeIndex(copyName), weight);
+                    var copyIndex = mesh.GetBlendShapeIndex(copyName);
+                    if (bindingState.RecordChanges) {
+                        bindingState.RecordChange(skin.owner(), Prefix + copyName, skin.GetBlendShapeWeight(copyIndex), weight);
+                        bindingState.RecordChange(skin.owner(), Prefix + name, weight, 0f);
+                    }
+                    skin.SetBlendShapeWeight(copyIndex, weight);
                     skin.SetBlendShapeWeight(originalIndex, 0);
                     rewrites.Add((skin.owner(), Prefix + name), Prefix + copyName);
                 }
@@ -71,7 +77,7 @@ namespace VF.Service {
             && binding.propertyName.StartsWith(Prefix, StringComparison.Ordinal)
             && binding.target != null;
 
-        private Dictionary<SkinnedMeshRenderer, HashSet<string>> GetDescriptorShapes() {
+        internal Dictionary<SkinnedMeshRenderer, HashSet<string>> GetDescriptorShapes() {
             var output = new Dictionary<SkinnedMeshRenderer, HashSet<string>>();
             void Add(SkinnedMeshRenderer skin, IEnumerable<string> names) {
                 if (skin == null || names == null) return;

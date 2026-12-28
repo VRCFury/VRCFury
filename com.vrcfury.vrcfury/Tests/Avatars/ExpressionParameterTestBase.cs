@@ -24,7 +24,6 @@ namespace VF.Tests {
                 VRCAvatarDescriptor.AnimLayerType.FX,
                 () => 0,
                 null,
-                new LayerSourceService(),
                 expressions
             );
 

@@ -9,7 +9,7 @@ using VF.Utils;
 
 namespace VF.Utils.Controller {
     internal class VFState {
-        private readonly VFLayer layer;
+        internal readonly VFLayer layer;
         private AnimatorState sourceRaw;
         private VFStateMachine stateMachine;
         private VFMotion motionValue;
